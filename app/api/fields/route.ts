@@ -136,7 +136,7 @@ async function changeTokens(database: any, userId: string, delta: number) {
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const { data: profile } = await database.from('profiles').select('tokens').eq('id', userId).maybeSingle();
     const tokens = Number(profile?.tokens || 0);
-    if (tokens + delta < 0) return { error: 'You do not have enough Bread Bucks for that.' };
+    if (tokens + delta < 0) return { error: 'You do not have enough Tokens for that.' };
     const { data } = await database.from('profiles').update({ tokens: tokens + delta }).eq('id', userId).eq('tokens', tokens).select('tokens');
     if (data?.length) return { tokens: tokens + delta };
   }
@@ -232,7 +232,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ earnedToday: butterfliesEarnedToday(mine.butterflies), limit: BUTTERFLY_DAILY_LIMIT });
   }
   if (body.action === 'butterflyStart') {
-    if (butterfliesEarnedToday(mine.butterflies) >= BUTTERFLY_DAILY_LIMIT) return fail(`You've caught today's ${BUTTERFLY_DAILY_LIMIT.toLocaleString()} Bread Bucks of butterflies. Come back tomorrow!`);
+    if (butterfliesEarnedToday(mine.butterflies) >= BUTTERFLY_DAILY_LIMIT) return fail(`You've caught today's ${BUTTERFLY_DAILY_LIMIT.toLocaleString()} Tokens of butterflies. Come back tomorrow!`);
     const round = rollRound(random);
     const problem = await updateMine((state) => {
       state.butterflies = { day: state.butterflies.day, amount: state.butterflies.amount, round };
@@ -274,7 +274,7 @@ export async function POST(request: Request) {
       payout: pay, caught, earnedToday, limit: BUTTERFLY_DAILY_LIMIT,
       tokens: 'tokens' in paid ? paid.tokens : undefined,
       message: caught
-        ? `You caught ${caught} butterfl${caught === 1 ? 'y' : 'ies'} for ${pay} Bread Bucks!${earnedToday >= BUTTERFLY_DAILY_LIMIT ? ` That's today's ${BUTTERFLY_DAILY_LIMIT.toLocaleString()} limit.` : ''}`
+        ? `You caught ${caught} butterfl${caught === 1 ? 'y' : 'ies'} for ${pay} Tokens!${earnedToday >= BUTTERFLY_DAILY_LIMIT ? ` That's today's ${BUTTERFLY_DAILY_LIMIT.toLocaleString()} limit.` : ''}`
         : 'No butterflies this time. Try again!',
     });
   }
@@ -386,7 +386,7 @@ export async function POST(request: Request) {
     const problem = await updateMine((state) => {
       const already = earnedToday(state);
       let room = DAILY_EARN_LIMIT - already;
-      if (room <= 0) return `You've hit today's ${DAILY_EARN_LIMIT.toLocaleString()} Bread Bucks garden limit. Your crops will keep until tomorrow.`;
+      if (room <= 0) return `You've hit today's ${DAILY_EARN_LIMIT.toLocaleString()} Tokens garden limit. Your crops will keep until tomorrow.`;
       const picked = body.all ? state.crops.map((crop) => crop.id) : [String(body.crop || '')];
       if (!body.all && !state.crops.some((crop) => crop.id === picked[0])) return 'That crop is not in your basket.';
       pay = 0;
@@ -411,7 +411,7 @@ export async function POST(request: Request) {
     return respond({
       tokens: 'tokens' in paid ? paid.tokens : undefined,
       payout: pay,
-      message: `Sold ${sold} crop${sold === 1 ? '' : 's'} for ${pay} Bread Bucks.`
+      message: `Sold ${sold} crop${sold === 1 ? '' : 's'} for ${pay} Tokens.`
         + (capped ? ` That's today's ${DAILY_EARN_LIMIT.toLocaleString()} limit${body.all && left ? `, so ${left} crop${left === 1 ? '' : 's'} stayed in your basket` : ''}.` : ''),
     });
   }
@@ -433,7 +433,7 @@ export async function POST(request: Request) {
     const taken = await updateMine((state) => {
       if (!state.crops.some((item) => item.id === crop.id)) return 'That crop is not in your basket.';
       const already = earnedToday(state);
-      if (already + worth > DAILY_EARN_LIMIT) return `Giving a crop counts toward your ${DAILY_EARN_LIMIT.toLocaleString()} Bread Bucks a day garden limit, and this one (worth ${worth}) would go over it. Try again tomorrow.`;
+      if (already + worth > DAILY_EARN_LIMIT) return `Giving a crop counts toward your ${DAILY_EARN_LIMIT.toLocaleString()} Tokens a day garden limit, and this one (worth ${worth}) would go over it. Try again tomorrow.`;
       state.crops = state.crops.filter((item) => item.id !== crop.id);
       state.earned = { day: gardenDay(), amount: already + worth };
     });
@@ -479,7 +479,7 @@ export async function POST(request: Request) {
   if (body.action === 'buyProp') {
     const def = propNamed(body.kind);
     if (!def) return fail('Pick a prop.');
-    // Props cost Garden Tokens (from picking crops), not Bread Bucks.
+    // Props cost Garden Tokens (from picking crops), not Tokens.
     const problem = await updateMine((state) => {
       if (state.gardenTokens < def.cost) return `A ${def.kind} costs ${def.cost} Garden Tokens and you have ${state.gardenTokens}. Pick crops to get more.`;
       state.gardenTokens -= def.cost;

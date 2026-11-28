@@ -1,4 +1,4 @@
-// Opening a Goodybag and selling everything in it must lose Bread Bucks on average, every day, in and
+// Opening a Goodybag and selling everything in it must lose Tokens on average, every day, in and
 // out of Power Hour. This runs before every build (package.json), so a bag that players could farm
 // (like the Candy Bag at ~27 back for 25) can never ship.
 const fs = require('node:fs');

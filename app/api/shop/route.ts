@@ -6,7 +6,7 @@ import { limitedItemsOnSale } from '../../../lib/limited-shop';
 // What Supabase answers until migration 0083 has been run.
 const NOT_INSTALLED = new Set(['PGRST202', '42883']);
 
-// Buy a limited Breadlet off Ted's shelf (lib/limited-shop.ts) for Bread Bucks.
+// Buy a limited Breadlet off Ted's shelf (lib/limited-shop.ts) for Tokens.
 export async function POST(request: Request) {
   const supabase = await createClient();
   const database = createAdminClient();

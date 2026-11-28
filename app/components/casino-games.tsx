@@ -8,7 +8,7 @@ import { CASINO_MAX_BET, RED_NUMBERS, SLOT_SYMBOLS, type CasinoGame, type Casino
 
 const BLURBS: Record<CasinoGame, string> = {
   roulette: "Red, black, odd, even, or one lucky number for 36x.",
-  slots: "Line up three Breadlets. Three Bread Bucks pays 150x.",
+  slots: "Line up three Breadlets. Three Tokens pays 150x.",
   dice: "Roll two dice: low, high, or a seven for 5x.",
 };
 
@@ -154,8 +154,8 @@ export function CasinoStation({ station, tokens, chips, setChips, onBalance }: {
   const exchange = async () => {
     if (busy) return;
     const amount = Math.floor(exchangeAmount);
-    if (!(amount >= 1)) return setError("Enter at least 1 Bread Buck.");
-    if (amount > tokens) return setError("You don't have enough Bread Bucks for that.");
+    if (!(amount >= 1)) return setError("Enter at least 1 Token.");
+    if (amount > tokens) return setError("You don't have enough Tokens for that.");
     setBusy(true);
     setError("");
     setExchanged(0);
@@ -283,9 +283,9 @@ export function CasinoStation({ station, tokens, chips, setChips, onBalance }: {
       {station === "cashier" && (
         <section className="casino-table casino-cashier" aria-label="Cashier">
           <h2>Cashier</h2>
-          <p>1 Bread Buck buys 1 chip. Chips stay in the casino: bet them at the tables or spend them in the Chip Shop. They can&apos;t be turned back into Bread Bucks.</p>
+          <p>1 Token buys 1 chip. Chips stay in the casino: bet them at the tables or spend them in the Chip Shop. They can&apos;t be turned back into Tokens.</p>
           <div className="casino-bet">
-            <label>Bread Bucks
+            <label>Tokens
               <input type="number" min={1} max={tokens} value={exchangeAmount} onChange={(event) => setExchangeAmount(Math.max(0, Math.floor(Number(event.target.value) || 0)))} disabled={busy} />
             </label>
             <div className="casino-quick">

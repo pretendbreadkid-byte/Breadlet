@@ -31,7 +31,7 @@ export function GardenBook({ seedArt, artFor, onClose }: { seedArt: Record<SeedN
       pictures: [{ src: seedArt.Carrot }],
       lines: [
         "Welcome to your garden!",
-        "Grow crops on the two dirt rows, pick them into your basket, then sell them for Bread Bucks or give them to friends.",
+        "Grow crops on the two dirt rows, pick them into your basket, then sell them for Tokens or give them to friends.",
         "Turn the page to learn how.",
       ],
     },
@@ -63,7 +63,7 @@ export function GardenBook({ seedArt, artFor, onClose }: { seedArt: Record<SeedN
         "When a crop is fully grown, walk up and press E (or click it) to pick it.",
         "Every crop grows to a random size, from Tiny to Giant. Bigger crops sell for more!",
         `Picked crops go into your basket (the last hotbar slot, or key 6). It holds ${MAX_BASKET} crops.`,
-        `Sell one at a time or press Sell all. You can earn up to ${DAILY_EARN_LIMIT.toLocaleString()} Bread Bucks a day from gardens.`,
+        `Sell one at a time or press Sell all. You can earn up to ${DAILY_EARN_LIMIT.toLocaleString()} Tokens a day from gardens.`,
       ],
     },
     {

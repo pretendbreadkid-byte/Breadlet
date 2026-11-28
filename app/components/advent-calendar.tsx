@@ -8,7 +8,7 @@ import { Gift, Snowflake } from "lucide-react";
 
 type Prize = { kind: "breadlet"; name: string } | { kind: "bucks"; amount: number };
 
-// What's behind each door, December 1-25. Breadlets from the Winter Bag, plus Bread Bucks.
+// What's behind each door, December 1-25. Breadlets from the Winter Bag, plus Tokens.
 const DOORS: Prize[] = [
   { kind: "bucks", amount: 50 },
   { kind: "breadlet", name: "Snowball" },
@@ -71,7 +71,7 @@ export function AdventCalendar({ artFor }: { artFor: (name: string) => string })
           return (
             <button key={day} type="button" onClick={() => open(day)} className={`advent-door${isOpen ? " is-open" : ""}${day === 25 ? " is-big" : ""}`} aria-label={`December ${day}${isOpen ? " (opened)" : ""}`}>
               <span className="advent-inside" aria-hidden="true">
-                {behind.kind === "breadlet" ? <img src={artFor(behind.name)} alt="" /> : <img src="/assets/Bread%20bucks.svg" alt="" />}
+                {behind.kind === "breadlet" ? <img src={artFor(behind.name)} alt="" /> : <img src="/assets/token.svg" alt="" />}
               </span>
               <span className="advent-flap"><b>{day}</b>{day === 25 && <Gift size={22} aria-hidden="true" />}</span>
             </button>
@@ -83,8 +83,8 @@ export function AdventCalendar({ artFor }: { artFor: (name: string) => string })
         <div className="advent-pop" role="dialog" aria-label={`December ${peek}`} onClick={() => setPeek(null)}>
           <div className="advent-pop-card" onClick={(event) => event.stopPropagation()}>
             <small>December {peek}</small>
-            {prize.kind === "breadlet" ? <img src={artFor(prize.name)} alt="" /> : <img src="/assets/Bread%20bucks.svg" alt="" />}
-            <b>{prize.kind === "breadlet" ? prize.name : `${prize.amount} Bread Bucks`}</b>
+            {prize.kind === "breadlet" ? <img src={artFor(prize.name)} alt="" /> : <img src="/assets/token.svg" alt="" />}
+            <b>{prize.kind === "breadlet" ? prize.name : `${prize.amount} Tokens`}</b>
             <p>Preview only. Nothing was added to your account.</p>
             <button type="button" onClick={() => setPeek(null)}>Close</button>
           </div>

@@ -1,4 +1,4 @@
-// Bread Bucks milestone badges stack (10K, 100K, 1M), but only the highest one is shown.
+// Tokens milestone badges stack (10K, 100K, 1M), but only the highest one is shown.
 const TOKEN_BADGES = ['1M Tokens', '100K Tokens', '10K Tokens'];
 
 export function onlyTopTokenBadge(badges: string[]): string[] {

@@ -34,8 +34,8 @@ async function settle(admin: any) {
   for (const row of data) {
     const name = nameOf(blooks, row.blook, row.shiny);
     if (row.status === 'sold') {
-      await notify(admin, row.seller, 'bazaar_sale', { title: `Your ${name} auction sold!`, message: `It went for ${Number(row.price).toLocaleString()} Bread Bucks. You got ${(row.price - row.fee).toLocaleString()} after the 10% fee.` });
-      await notify(admin, row.winner, 'bazaar_sale', { title: `You won the ${name} auction!`, message: `It's in your Breadlets now. You paid ${Number(row.price).toLocaleString()} Bread Bucks.` });
+      await notify(admin, row.seller, 'bazaar_sale', { title: `Your ${name} auction sold!`, message: `It went for ${Number(row.price).toLocaleString()} Tokens. You got ${(row.price - row.fee).toLocaleString()} after the 10% fee.` });
+      await notify(admin, row.winner, 'bazaar_sale', { title: `You won the ${name} auction!`, message: `It's in your Breadlets now. You paid ${Number(row.price).toLocaleString()} Tokens.` });
     } else {
       await notify(admin, row.seller, 'bazaar_sale', { title: `Nobody bid on your ${name}`, message: 'The auction ended with no bids, so it is back in your Breadlets.' });
     }
@@ -117,9 +117,9 @@ export async function POST(request: Request) {
       const { data: me } = await admin.from('profiles').select('username').eq('id', userId).maybeSingle();
       const { data: blook } = await admin.from('blooks').select('name').eq('id', data.auction?.blook_id).maybeSingle();
       const name = `${data.auction?.shiny ? 'Shiny ' : ''}${blook?.name || 'Breadlet'}`;
-      await notify(admin, data.outbid, 'bazaar_sale', { title: `You were outbid on ${name}`, message: `${me?.username || 'Someone'} bid ${amount.toLocaleString()} Bread Bucks. Your ${Number(data.outbidAmount).toLocaleString()} is back in your balance.`, from: me?.username || '' });
+      await notify(admin, data.outbid, 'bazaar_sale', { title: `You were outbid on ${name}`, message: `${me?.username || 'Someone'} bid ${amount.toLocaleString()} Tokens. Your ${Number(data.outbidAmount).toLocaleString()} is back in your balance.`, from: me?.username || '' });
     }
-    return NextResponse.json({ ...data, message: body.action === 'bid' ? `You bid ${amount.toLocaleString()} Bread Bucks.` : 'Auction taken down. The Breadlet is back in your Breadlets.' });
+    return NextResponse.json({ ...data, message: body.action === 'bid' ? `You bid ${amount.toLocaleString()} Tokens.` : 'Auction taken down. The Breadlet is back in your Breadlets.' });
   }
   return NextResponse.json({ error: 'Invalid action.' }, { status: 400 });
 }

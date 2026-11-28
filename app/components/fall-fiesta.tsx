@@ -172,7 +172,7 @@ export function EventTab({ isGuest, onBought }: { isGuest: boolean; onBought: ()
 }
 
 // After the Fiesta: the whole Event tab is Breadlet Breaks Bad, with a "Redeem leaves" button in
-// the corner for leftover leaves (Fall Breadlets, a Fall clan theme, a BlookBerry code or Bread Bucks).
+// the corner for leftover leaves (Fall Breadlets, a Fall clan theme, a BlookBerry code or Tokens).
 function BreakingBadEventTab({ isGuest, onBought }: { isGuest: boolean; onBought: () => void }) {
   const [redeemOpen, setRedeemOpen] = useState(false);
   return (
@@ -250,11 +250,11 @@ function LeafRedeem({ onClose, onBought }: { onClose: () => void; onBought: () =
             </button>
           </li>
           <li>
-            <img src="/assets/Bread%20bucks.svg" alt="" aria-hidden="true" />
-            <div><b>Bread Bucks</b><small>Every leaf you have left becomes {LEFTOVER_BUCKS_PER_LEAF} Bread Bucks.</small></div>
+            <img src="/assets/token.svg" alt="" aria-hidden="true" />
+            <div><b>Tokens</b><small>Every leaf you have left becomes {LEFTOVER_BUCKS_PER_LEAF} Tokens.</small></div>
             {confirmBucks
-              ? <button type="button" disabled={Boolean(busy)} onClick={() => { setConfirmBucks(false); void run("Bread Bucks", { action: "redeem", item: "bucks" }); }}>Yes, swap all</button>
-              : <button type="button" disabled={leaves < 1 || Boolean(busy)} onClick={() => setConfirmBucks(true)}>{(leaves * LEFTOVER_BUCKS_PER_LEAF).toLocaleString()} Bread Bucks</button>}
+              ? <button type="button" disabled={Boolean(busy)} onClick={() => { setConfirmBucks(false); void run("Tokens", { action: "redeem", item: "bucks" }); }}>Yes, swap all</button>
+              : <button type="button" disabled={leaves < 1 || Boolean(busy)} onClick={() => setConfirmBucks(true)}>{(leaves * LEFTOVER_BUCKS_PER_LEAF).toLocaleString()} Tokens</button>}
           </li>
         </ul>
         {shownCode && (
@@ -373,10 +373,10 @@ function BattlePassPreview() {
             <span className="bp-tier-reward">
               {tier.breadlet
                 ? <img src={breadletArt(tier.breadlet)} alt="" />
-                : <img src="/assets/Bread%20bucks.svg" alt="" className="bp-bucks" />}
+                : <img src="/assets/token.svg" alt="" className="bp-bucks" />}
             </span>
-            <span className="bp-tier-name">{tier.breadlet || "Bread Bucks"}</span>
-            <span className="bp-tier-tokens"><img src="/assets/Bread%20bucks.svg" alt="" />{tier.tokens.toLocaleString()}</span>
+            <span className="bp-tier-name">{tier.breadlet || "Tokens"}</span>
+            <span className="bp-tier-tokens"><img src="/assets/token.svg" alt="" />{tier.tokens.toLocaleString()}</span>
             {tier.badge && <span className="bp-tier-badge"><img src={BREAKING_BAD_BADGE.art} alt="" />+ Badge</span>}
             <span className="bp-tier-cost"><img src={CRYSTAL_ART[index % CRYSTAL_ART.length]} alt="" />{tier.crystals}</span>
           </li>

@@ -193,7 +193,7 @@ export async function POST(request: Request) {
     const earned = Number(listing.price) - Math.floor(Number(listing.price) * 0.1);
     await notify(admin, listing.profile_id, 'bazaar_sale', {
       title: `Your ${blookName} sold!`,
-      message: `${buyer?.username || 'A player'} bought it on the Bazaar for ${Number(listing.price).toLocaleString()} Bread Bucks. You got ${earned.toLocaleString()} after the 10% fee.`,
+      message: `${buyer?.username || 'A player'} bought it on the Bazaar for ${Number(listing.price).toLocaleString()} Tokens. You got ${earned.toLocaleString()} after the 10% fee.`,
       from: buyer?.username || '',
     });
   }
@@ -203,7 +203,7 @@ export async function POST(request: Request) {
     if (wishers?.length) {
       await notify(admin, wishers.map((row: any) => row.id), 'wishlist', {
         title: `${blookName} is on the Bazaar!`,
-        message: `${sellerName || 'A player'} listed one for ${price.toLocaleString()} Bread Bucks. It's on your wishlist.`,
+        message: `${sellerName || 'A player'} listed one for ${price.toLocaleString()} Tokens. It's on your wishlist.`,
         from: sellerName,
       });
     }

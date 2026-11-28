@@ -151,20 +151,20 @@ export const materialNames = [
 
 export const dismantleMaterialNames = materialNames.filter((material) => material !== "Gold" && material !== "Gem");
 
-// Halved to slow inflation: the hourly claim was the biggest source of new Bread Bucks.
-// The hourly claim. It only gives Bread Bucks now; "material" rewards (Gold, Gem) went with crafting.
+// Halved to slow inflation: the hourly claim was the biggest source of new Tokens.
+// The hourly claim. It only gives Tokens now; "material" rewards (Gold, Gem) went with crafting.
 export type WheelReward = { label: string; type: "tokens" | "material"; material?: string; amount: number; chance: number };
 export const wheelRewards: WheelReward[] = [
-  { label: "50 Bread Bucks", type: "tokens", amount: 50, chance: 8 },
-  { label: "100 Bread Bucks", type: "tokens", amount: 100, chance: 14 },
-  { label: "150 Bread Bucks", type: "tokens", amount: 150, chance: 19 },
-  { label: "200 Bread Bucks", type: "tokens", amount: 200, chance: 21 },
-  { label: "250 Bread Bucks", type: "tokens", amount: 250, chance: 17 },
-  { label: "300 Bread Bucks", type: "tokens", amount: 300, chance: 11 },
-  { label: "400 Bread Bucks", type: "tokens", amount: 400, chance: 4 },
-  { label: "500 Bread Bucks", type: "tokens", amount: 500, chance: 2.5 },
-  { label: "600 Bread Bucks", type: "tokens", amount: 600, chance: 2.5 },
-  { label: "750 Bread Bucks", type: "tokens", amount: 750, chance: 1 },
+  { label: "50 Tokens", type: "tokens", amount: 50, chance: 8 },
+  { label: "100 Tokens", type: "tokens", amount: 100, chance: 14 },
+  { label: "150 Tokens", type: "tokens", amount: 150, chance: 19 },
+  { label: "200 Tokens", type: "tokens", amount: 200, chance: 21 },
+  { label: "250 Tokens", type: "tokens", amount: 250, chance: 17 },
+  { label: "300 Tokens", type: "tokens", amount: 300, chance: 11 },
+  { label: "400 Tokens", type: "tokens", amount: 400, chance: 4 },
+  { label: "500 Tokens", type: "tokens", amount: 500, chance: 2.5 },
+  { label: "600 Tokens", type: "tokens", amount: 600, chance: 2.5 },
+  { label: "750 Tokens", type: "tokens", amount: 750, chance: 1 },
 ];
 
 export const materialFor = (name: string, rarity: string) =>
@@ -218,7 +218,7 @@ export const craftRecipeFor = (name: string) =>
 export const craftedRarityFor = (name: string) =>
   name === "Rainbow Astro" || name === "Phantom King" ? "Mythic" : "Legendary";
 
-// Crafted Breadlets only cost materials, so selling them at full rarity value printed Bread Bucks.
+// Crafted Breadlets only cost materials, so selling them at full rarity value printed Tokens.
 // They sell for a tenth of normal (Legendary 15, Mythic 30).
 export const CRAFTED_SELL_RATE = 0.1;
 export const sellValueForBlook = (name: string, rarity: string) =>
@@ -433,7 +433,7 @@ export const liveCapsules: Capsule[] = [
     // and selling is a small profit. No Breadled yet.
     name: "Candy Bag",
     price: 25,
-    // Average resale was ~27 (above the price, so open-and-sell made Bread Bucks); now ~17 like the others.
+    // Average resale was ~27 (above the price, so open-and-sell made Tokens); now ~17 like the others.
     rarityChances: { Epic: 6, Legendary: 1.5, Mythic: 0.3, Secret: 0.09 },
     art: "/assets/candy/candy-bag.svg",
     pool: rewards([
@@ -465,7 +465,7 @@ export const liveCapsules: Capsule[] = [
     }),
   },
   {
-    // Same tier odds as the Candy Bag, so opening and selling everything loses Bread Bucks on
+    // Same tier odds as the Candy Bag, so opening and selling everything loses Tokens on
     // average (npm run test:packs). The Toxic Dragon is the Breadled, fixed at 0.005% like the
     // other Breadled dragons.
     name: "Toxic Bag",
@@ -520,7 +520,9 @@ export const liveCapsules: Capsule[] = [
       ["Santa Hat", "Uncommon"],
       ["Ornament", "Uncommon"],
       ["Chimney", "Uncommon"],
+      ["Snowman", "Uncommon"],
       ["Stocking", "Rare"],
+      ["Snow Globe", "Rare"],
       ["Chocolate Candy Cookie", "Rare"],
       ["Sugar Cookie", "Rare"],
       ["Macadamia Nut Cookie", "Rare"],
@@ -686,7 +688,7 @@ export const powerHourAt = (now: number) => {
   const endsAt = startsAt + POWER_HOUR_LENGTH;
   return { live: now < endsAt, startsAt, endsAt, nextAt: startsAt + POWER_HOUR_EVERY };
 };
-// Opening a bag and selling what's inside must always lose Bread Bucks on average, or players farm
+// Opening a bag and selling what's inside must always lose Tokens on average, or players farm
 // it (the Candy Bag paid back ~27 for 25, Lost and Found paid ~34 in Power Hour). A bag's average
 // resale has to stay under this share of its price; tests/pack-economy.test.cjs checks every bag on
 // every day (with and without Power Hour) and fails the build if one doesn't, and the server refuses
@@ -696,7 +698,7 @@ const resaleOf = (reward: Reward) => sellValueForBlook(reward.name, reward.rarit
 
 // Garden seeds from Goodybags. Every paid bag has a 1 in 8 chance of a bonus seed (it goes to your
 // garden's seed pouch). Then a second roll: most are Carrots or Potatoes, and only 4% are one of the
-// good seeds. value: the Bread Bucks the seed is worth on average once grown and sold (the crop's
+// good seeds. value: the Tokens the seed is worth on average once grown and sold (the crop's
 // payout in lib/fields.ts x the average crop size, 1.067; peppers keep fruiting, so they count as 10
 // picks). tests/pack-economy.test.cjs checks these match lib/fields.ts. The seed's value counts
 // toward the bag's payback, so bags still can't be farmed.
@@ -714,7 +716,7 @@ export const PACK_SEEDS: { name: string; weight: number; payout: number; picks: 
   { name: "Pumpkin Dragon", weight: 0.1, payout: 420, picks: 1, rarity: "Mythic" },
 ];
 const seedWeightTotal = PACK_SEEDS.reduce((sum, seed) => sum + seed.weight, 0);
-// What the bonus seed adds to one bag on average, in Bread Bucks.
+// What the bonus seed adds to one bag on average, in Tokens.
 export const PACK_SEED_VALUE = PACK_SEED_CHANCE * PACK_SEEDS.reduce((sum, seed) => sum + (seed.weight / seedWeightTotal) * seed.payout * seed.picks * AVERAGE_CROP_SIZE, 0);
 // Rolls a bag's bonus seed: null (7 in 8), or the seed's name.
 export const rollPackSeed = (random: () => number) => {

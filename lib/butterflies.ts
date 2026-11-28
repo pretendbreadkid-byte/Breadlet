@@ -1,6 +1,6 @@
 // Butterfly Catching, the Garden's second mini-game. The server rolls each round (which butterflies
 // fly and when), so a player can only be paid for butterflies that were really in their round and
-// had already flown in when they finished. Pays up to BUTTERFLY_DAILY_LIMIT Bread Bucks a day.
+// had already flown in when they finished. Pays up to BUTTERFLY_DAILY_LIMIT Tokens a day.
 
 export const BUTTERFLY_DAILY_LIMIT = 1500;
 // How long a round lasts, and how long each butterfly stays in the meadow before flying off.

@@ -68,9 +68,10 @@ const isForcedInStock = (name: string, date: Date, forced: ForcedStock) =>
 export const isSeasonalPackLocked = (name: string, date = new Date(), forced: ForcedStock = {}) =>
   !isForcedInStock(name, date, forced) && name in seasonalPackOpensAt && date.getTime() < Date.parse(seasonalPackOpensAt[name]);
 
+// The hourly stock roll is gone: every bag is always in stock (seasonal bags once they open).
+// marketStockFor and marketPackStock are left for old callers but no longer decide anything.
 export const isMarketPackInStock = (name: string, date = new Date(), forced: ForcedStock = {}) =>
-  isForcedInStock(name, date, forced) ||
-  (name in seasonalPackOpensAt ? !isSeasonalPackLocked(name, date) : marketStockFor(date)[name] === true);
+  isForcedInStock(name, date, forced) || !isSeasonalPackLocked(name, date);
 
 export const nextMarketRefreshAt = (date = new Date()) => {
   const next = new Date(date);

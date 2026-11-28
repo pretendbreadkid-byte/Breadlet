@@ -1,7 +1,7 @@
 "use client";
 
 // Admin tools on another player's profile: mute, ban / unban, delete, and their history
-// (Bread Bucks, trades, Bazaar, bans, chat and alts). Only rendered for admins; the server checks too.
+// (Tokens, trades, Bazaar, bans, chat and alts). Only rendered for admins; the server checks too.
 import { useCallback, useEffect, useState } from "react";
 import { KillButton } from "./staff-player-panel";
 import { Ban, History, KeyRound, MicOff, ShieldCheck, Trash2 } from "lucide-react";
@@ -21,7 +21,7 @@ type Section = "money" | "trades" | "bazaar" | "bans" | "chat" | "alts";
 
 const when = (value: string | null) => (value ? new Date(value).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
 const offerText = (offer: Offer) => [
-  ...(offer.tokens ? [`${offer.tokens.toLocaleString()} Bread Bucks`] : []),
+  ...(offer.tokens ? [`${offer.tokens.toLocaleString()} Tokens`] : []),
   ...offer.blooks.map((item) => `${item.quantity > 1 ? `${item.quantity}x ` : ""}${item.name}`),
 ].join(", ") || "nothing";
 const MUTES = [{ label: "30 min", minutes: 30 }, { label: "1 hour", minutes: 60 }, { label: "1 day", minutes: 1440 }, { label: "7 days", minutes: 10080 }];
@@ -112,7 +112,7 @@ export function AdminPlayerPanel({ target, openPlayerProfile }: { target: { id: 
   const profile = data?.profile;
   const mutedUntil = profile?.chatMutedUntil && new Date(profile.chatMutedUntil).getTime() > Date.now() ? profile.chatMutedUntil : null;
   const tabs: { id: Section; label: string; count: number }[] = data ? [
-    { id: "money", label: "Bread Bucks", count: data.money.length },
+    { id: "money", label: "Tokens", count: data.money.length },
     { id: "trades", label: "Trades", count: data.trades.length },
     { id: "bazaar", label: "Bazaar", count: data.listings.length },
     { id: "bans", label: "Bans", count: data.bans.length },
@@ -183,7 +183,7 @@ export function AdminPlayerPanel({ target, openPlayerProfile }: { target: { id: 
           <div className="admin-player-tabs"><History size={16} />{tabs.map((tab) => <button key={tab.id} type="button" aria-pressed={section === tab.id} onClick={() => setSection((open) => (open === tab.id ? null : tab.id))}>{tab.label} ({tab.count})</button>)}</div>
           {section && (
             <div className="admin-player-log">
-              {section === "money" && (data.money.length ? data.money.map((row) => <div key={row.id}><span>{when(row.created_at)}</span><b className={row.delta >= 0 ? "is-good" : "is-bad"}>{row.delta >= 0 ? "+" : ""}{row.delta.toLocaleString()}</b><span>{row.reason || row.type}</span></div>) : <p>No Bread Bucks history.</p>)}
+              {section === "money" && (data.money.length ? data.money.map((row) => <div key={row.id}><span>{when(row.created_at)}</span><b className={row.delta >= 0 ? "is-good" : "is-bad"}>{row.delta >= 0 ? "+" : ""}{row.delta.toLocaleString()}</b><span>{row.reason || row.type}</span></div>) : <p>No Tokens history.</p>)}
               {section === "trades" && (data.trades.length ? data.trades.map((row) => <div key={row.id}><span>{when(row.at)}</span><b>{row.status}</b><span>with <button type="button" onClick={() => void openPlayerProfile(row.with)}>{row.with}</button>: gave {offerText(row.gave)}; got {offerText(row.got)}</span></div>) : <p>No trades.</p>)}
               {section === "bazaar" && (data.listings.length ? data.listings.map((row) => <div key={row.id}><span>{when(row.sold_at || row.created_at)}</span><b>{row.status}</b><span>{row.quantity > 1 ? `${row.quantity}x ` : ""}{row.shiny ? "Shiny " : ""}{row.name} for {row.price.toLocaleString()}</span></div>) : <p>No Bazaar listings.</p>)}
               {section === "bans" && (data.bans.length ? data.bans.map((row) => <div key={row.id}><span>{when(row.started_at)}</span><b>{row.is_permanent ? "forever" : `until ${when(row.expires_at)}`}</b><span>{row.reason}</span></div>) : <p>Never banned.</p>)}

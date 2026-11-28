@@ -105,7 +105,7 @@ export async function POST(request: Request) {
     else if (reward?.rewarded && referrerId) {
       const count = Number(reward.count) || 0;
       const extra = count === 25 ? ' You also earned the Verified badge!' : count === 50 ? ' You can now set your own custom code in Refer a Friend!' : '';
-      await notify(admin, referrerId, 'referral', { title: `${username} used your referral code`, message: `+500 Bread Bucks (${count}/50 invited).${extra}`, from: username });
+      await notify(admin, referrerId, 'referral', { title: `${username} used your referral code`, message: `+500 Tokens (${count}/50 invited).${extra}`, from: username });
     }
   }
 

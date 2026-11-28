@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 
-// Catch one bread during a Bread Rain (+10 Bread Bucks, max 5 per player per rain).
+// Catch one bread during a Bread Rain (+10 Tokens, max 5 per player per rain).
 export async function POST(request: Request) {
   const supabase = await createClient();
   const database = createAdminClient();

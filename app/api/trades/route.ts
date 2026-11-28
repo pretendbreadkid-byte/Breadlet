@@ -43,7 +43,7 @@ async function validateOffer(admin: ReturnType<typeof createAdminClient> & {}, p
   if (offer.tokens < 0 || offer.tokens > 100000000) return 'Token amount is invalid.';
   const { data: profile, error: profileError } = await admin.from('profiles').select('tokens').eq('id', profileId).single();
   if (profileError || !profile) return 'Player profile was not found.';
-  if (offer.tokens > profile.tokens) return 'You do not have enough Bread Bucks for this offer.';
+  if (offer.tokens > profile.tokens) return 'You do not have enough Tokens for this offer.';
   if (offer.blooks.length > 20) return 'You can include at most 20 Bread types in one offer.';
   const names = offer.blooks.map((item) => item.name.replace(/^Shiny /, ''));
   const { data: blooks, error: blookError } = names.length
@@ -179,7 +179,7 @@ export async function POST(request: Request) {
     const { data: names } = await session.admin.from('profiles').select('id, username').in('id', [trade.sender_profile_id, trade.receiver_profile_id]);
     const nameOf = (id: string) => (names || []).find((row: any) => row.id === id)?.username || 'a player';
     for (const [me, other] of [[trade.sender_profile_id, trade.receiver_profile_id], [trade.receiver_profile_id, trade.sender_profile_id]]) {
-      await notify(session.admin, me, 'trade_completed', { title: `Trade with ${nameOf(other)} completed`, message: 'Your Breadlets and Bread Bucks were swapped. Check your collection.', from: nameOf(other) });
+      await notify(session.admin, me, 'trade_completed', { title: `Trade with ${nameOf(other)} completed`, message: 'Your Breadlets and Tokens were swapped. Check your collection.', from: nameOf(other) });
     }
   }
   return NextResponse.json(data);

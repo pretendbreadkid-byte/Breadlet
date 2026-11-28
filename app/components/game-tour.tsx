@@ -9,7 +9,7 @@ export type TourTab = "profile" | "wheel" | "capsules" | "inventory" | "crafting
 const allSteps: { title: string; description: string; tab: TourTab; target?: TourTab; icon: typeof Hand }[] = [
   { title: "Welcome to Breadlet!", description: "Take a quick tour of your profile, Goodybags, collection, and the rest of Breadlet. You can skip at any time.", tab: "profile", icon: Hand },
   { title: "Your Profile", description: "Click the Breadlet logo to open your profile. View your tokens, owned Breadlets, badges, and activity. Find players here to send friend and trade requests.", tab: "profile", target: "profile", icon: CircleUserRound },
-  { title: "Claim Tokens", description: "Claim free Bread Bucks. Signed-in players can claim once per UTC day.", tab: "wheel", target: "wheel", icon: Package },
+  { title: "Claim Tokens", description: "Claim free Tokens. Signed-in players can claim once per UTC day.", tab: "wheel", target: "wheel", icon: Package },
   { title: "Goodybags", description: "Open Goodybags with tokens to collect Breadlets. The info button shows a bag's rewards and odds. Mass Open lets you open several at once. Legacy bags return from 17:00 to 18:00 UTC.", tab: "capsules", target: "capsules", icon: Store },
   { title: "Your Collection", description: "Browse your Breadlets and select an owned item to see details, equip it, or sell extra copies. Mass Sell keeps one copy of every selected Breadlet.", tab: "inventory", target: "inventory", icon: Backpack },
   { title: "Clans", description: "Find a clan to join or create your own. Donate tokens to its treasury and work together. You can leave a clan from its panel.", tab: "clan", target: "clan", icon: Users },

@@ -65,7 +65,7 @@ async function leaderboard(database: any) {
   const { data: profiles } = top.length ? await database.from('profiles').select('id, username').in('id', top.map(([id]) => id)) : { data: [] };
   const names = new Map((profiles || []).map((row: any) => [row.id, row.username]));
   const lines = top.map(([id, entry], index) =>
-    `${index + 1}. ${names.get(id) || 'Deleted player'}: ${num(entry.total)} flips · ${entry.wins}W ${entry.total - entry.wins}L · ${percent(entry.wins, entry.total)} wins · ${signed(entry.net)} Bread Bucks`);
+    `${index + 1}. ${names.get(id) || 'Deleted player'}: ${num(entry.total)} flips · ${entry.wins}W ${entry.total - entry.wins}L · ${percent(entry.wins, entry.total)} wins · ${signed(entry.net)} Tokens`);
   const text = `🪙 Coin flip leaderboard (most flips)\n${lines.join('\n') || 'No coin flips yet.'}`;
   boardCache = { at: Date.now(), text };
   return text;
@@ -89,9 +89,9 @@ async function playerStats(database: any, profile: any) {
   const clan = profile.stats?.clanTag ? ` [${profile.stats.clanTag}]` : '';
   return [
     `📊 ${profile.username}${clan}`,
-    `Bread Bucks: ${num(Number(profile.tokens) || 0)}`,
+    `Tokens: ${num(Number(profile.tokens) || 0)}`,
     `Breadlets: ${num(breadlets)} · Bags opened: ${num(opened)}`,
-    `Coin flips: ${num(coin.total)} · ${coin.wins}W ${coin.losses}L · ${percent(coin.wins, coin.total)} wins · ${signed(coin.net)} Bread Bucks`,
+    `Coin flips: ${num(coin.total)} · ${coin.wins}W ${coin.losses}L · ${percent(coin.wins, coin.total)} wins · ${signed(coin.net)} Tokens`,
     profile.created_at ? `Joined ${new Date(profile.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : '',
   ].filter(Boolean).join('\n');
 }
@@ -112,7 +112,7 @@ async function coinflipHistory(database: any, profile: any) {
   });
   return [
     `🪙 ${profile.username}'s coin flips`,
-    `Total made: ${signed(coin.net)} Bread Bucks · ${coin.wins}W ${coin.losses}L (${percent(coin.wins, coin.total)}) · biggest win ${num(coin.biggestWin)}`,
+    `Total made: ${signed(coin.net)} Tokens · ${coin.wins}W ${coin.losses}L (${percent(coin.wins, coin.total)}) · biggest win ${num(coin.biggestWin)}`,
     `Last ${recent.length}:`,
     ...lines,
   ].join('\n');

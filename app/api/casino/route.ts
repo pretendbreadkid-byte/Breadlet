@@ -30,7 +30,7 @@ export async function GET() {
   return NextResponse.json({ chips: Number(data?.chips || 0) });
 }
 
-// POST { action: 'exchange', amount }: buys chips with Bread Bucks, 1 for 1. There's no way back.
+// POST { action: 'exchange', amount }: buys chips with Tokens, 1 for 1. There's no way back.
 // POST { game, bet, pick }: plays one round of roulette, slots or dice for chips.
 export async function POST(request: Request) {
   const session = await signedIn();
@@ -40,13 +40,13 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}));
   if (body.action === 'exchange') {
     const amount = Math.floor(Number(body.amount));
-    if (!Number.isSafeInteger(amount) || amount < 1) return fail('Exchange at least 1 Bread Buck.');
+    if (!Number.isSafeInteger(amount) || amount < 1) return fail('Exchange at least 1 Token.');
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const { data: profile, error: readError } = await database.from('profiles').select('tokens, chips').eq('id', userId).maybeSingle();
       if (readError) return readFailure(readError.code);
       const tokens = Number(profile?.tokens || 0);
       const chips = Number(profile?.chips || 0);
-      if (tokens < amount) return fail('You do not have enough Bread Bucks for that.');
+      if (tokens < amount) return fail('You do not have enough Tokens for that.');
       if (chips + amount > MAX_CHIPS) return fail('You are holding as many chips as the cage allows.');
       const { data: updated, error } = await database.from('profiles').update({ tokens: tokens - amount, chips: chips + amount }).eq('id', userId).eq('tokens', tokens).eq('chips', chips).select('id');
       if (error) return fail(error.message, 500);

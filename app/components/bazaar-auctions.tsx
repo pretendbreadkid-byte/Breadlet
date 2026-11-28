@@ -108,7 +108,7 @@ export function BazaarAuctions({ ownedBlooks, tokens, onChanged, BlookArt, searc
                 <span className="auction-seller">by {auction.seller}</span>
                 <div className="auction-price">
                   <small>{auction.topBid == null ? "Starting bid" : `Top bid · ${auction.bids} bid${auction.bids === 1 ? "" : "s"}`}</small>
-                  <span><img src="/assets/Bread%20bucks.svg" alt="" />{(auction.topBid ?? auction.startBid).toLocaleString()}</span>
+                  <span><img src="/assets/token.svg" alt="" />{(auction.topBid ?? auction.startBid).toLocaleString()}</span>
                   {auction.topBidder && <small>{auction.mineWinning ? "You're winning!" : `by ${auction.topBidder}`}</small>}
                 </div>
                 {auction.mineSelling ? (

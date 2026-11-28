@@ -423,7 +423,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
             );
           }), [props, draft, editing, editId, propMenu, placing, busy, fields]);
   const gardenMoney = <span className="garden-money garden-token-money" title="Garden Tokens"><img src={GARDEN_TOKEN_ART} alt="Garden Tokens" />{(fields?.gardenTokens || 0).toLocaleString()}</span>;
-  const money = <span className="garden-money"><img src="/assets/Bread%20bucks.svg" alt="" />{tokens.toLocaleString()}</span>;
+  const money = <span className="garden-money"><img src="/assets/token.svg" alt="" />{tokens.toLocaleString()}</span>;
 
   return createPortal(
     <div className="garden-screen">
@@ -476,7 +476,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
             ? <span key={item.id} className="garden-puff" style={{ left: item.x, top: item.y }} aria-hidden="true"><i /><i /><i /><i /><i /></span>
             : item.kind === "crop" && item.seed
             ? <span key={item.id} className="garden-floater" style={{ left: item.x, top: item.y }}><img src={artFor(item.seed)} alt="" className="garden-floater-crop" />{item.text}</span>
-            : <span key={item.id} className="garden-floater" style={{ left: item.x, top: item.y }}><span className="garden-burst" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span><img src="/assets/Bread%20bucks.svg" alt="" />{item.text}</span>)}
+            : <span key={item.id} className="garden-floater" style={{ left: item.x, top: item.y }}><span className="garden-burst" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span><img src="/assets/token.svg" alt="" />{item.text}</span>)}
         </div>
       </div>
 
@@ -580,7 +580,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
             <small>{picked.breadlet ? "WOW! A Breadlet grew!" : "You picked"}</small>
             <b>{picked.breadlet ? `${picked.breadlet} Breadlet` : cropName(picked.crop)}</b>
             <span className="garden-pick-tags">
-              <span><img src="/assets/Bread%20bucks.svg" alt="" />{cropValue(picked.crop.seed, picked.crop.size)}</span>
+              <span><img src="/assets/token.svg" alt="" />{cropValue(picked.crop.seed, picked.crop.size)}</span>
               {picked.tokens ? <span><img src={GARDEN_TOKEN_ART} alt="" />+{picked.tokens}</span> : null}
             </span>
             {picked.breadlet && <small>It&apos;s in your Breadlets, and a {cropName(picked.crop)} went in your basket.</small>}
@@ -598,7 +598,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
               <div><small>{crops.length} / {MAX_BASKET} crops</small><h2 id="garden-basket-title">Your basket</h2></div>
               <button type="button" onClick={() => setPanel(null)} aria-label="Close">×</button>
             </header>
-            <p className={`garden-earned${fields.earnedToday >= DAILY_EARN_LIMIT ? " is-capped" : ""}`} title="Resets at midnight UTC"><Sprout size={15} />Sold today: <b>{fields.earnedToday.toLocaleString()} / {DAILY_EARN_LIMIT.toLocaleString()}</b> Bread Bucks</p>
+            <p className={`garden-earned${fields.earnedToday >= DAILY_EARN_LIMIT ? " is-capped" : ""}`} title="Resets at midnight UTC"><Sprout size={15} />Sold today: <b>{fields.earnedToday.toLocaleString()} / {DAILY_EARN_LIMIT.toLocaleString()}</b> Tokens</p>
             <p className="garden-earned garden-token-line"><img src={GARDEN_TOKEN_ART} alt="" />Garden Tokens: <b>{fields.gardenTokens.toLocaleString()}</b> (spend them on props)</p>
             {crops.length === 0
               ? <p className="garden-basket-empty">Nothing here yet. Grow something and pick it to fill your basket!</p>
@@ -606,7 +606,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
                 <>
                   <div className="garden-basket-all">
                     <span>Bigger crops sell for more. Hold one, then hover a player to give it to them (gifts count toward your daily limit).</span>
-                    <button type="button" disabled={busy} onClick={() => sell({ all: true })}>Sell all<img src="/assets/Bread%20bucks.svg" alt="" />{basketValue.toLocaleString()}</button>
+                    <button type="button" disabled={busy} onClick={() => sell({ all: true })}>Sell all<img src="/assets/token.svg" alt="" />{basketValue.toLocaleString()}</button>
                   </div>
                   <div className="garden-shop-list">
                     {crops.map((crop) => (
@@ -619,7 +619,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
                         </span>
                         <span className="garden-shop-buy">
                           <button type="button" onClick={() => { holdCrop(crop.id === heldId ? null : crop.id); if (crop.id !== heldId) setPanel(null); }}>{crop.id === heldId ? "Put away" : "Hold"}</button>
-                          <button type="button" disabled={busy} onClick={() => sell({ crop: crop.id })}>Sell<img src="/assets/Bread%20bucks.svg" alt="" />{cropValue(crop.seed, crop.size)}</button>
+                          <button type="button" disabled={busy} onClick={() => sell({ crop: crop.id })}>Sell<img src="/assets/token.svg" alt="" />{cropValue(crop.seed, crop.size)}</button>
                           <button type="button" className="garden-trash" disabled={busy} onClick={() => { if (window.confirm(`Throw away this ${cropName(crop)}? You won't get anything for it.`)) { if (crop.id === heldId) holdCrop(null); void post({ action: "discard", crop: crop.id }); } }} aria-label={`Throw away ${cropName(crop)}`} title="Throw away"><Trash2 size={15} /></button>
                         </span>
                       </div>

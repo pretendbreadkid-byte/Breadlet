@@ -140,7 +140,7 @@ function BreadRain({ event, onReward }: { event: AdminEvent; onReward: () => voi
         </button>
       ))}
       {pops.map((item) => <span key={item.id} className="admin-bread-pop" style={{ left: item.x, top: item.y }}>{item.text}</span>)}
-      <p className="admin-rain-counter">🍞 Bread Rain! {done ? "You caught the max: +50 Bread Bucks!" : `Click the breads · ${count}/${MAX_CATCHES} caught`}</p>
+      <p className="admin-rain-counter">🍞 Bread Rain! {done ? "You caught the max: +50 Tokens!" : `Click the breads · ${count}/${MAX_CATCHES} caught`}</p>
     </div>
   );
 }

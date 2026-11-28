@@ -61,7 +61,7 @@ export const inRow = (x: number, y: number) => ROWS.some((row) => x >= row.x + 2
 
 export const MAX_SEEDS_PER_BUY = 10;
 export const MAX_HELPERS = 20;
-// The most Bread Bucks one player can earn from gardens each day (UTC). Selling past it is blocked
+// The most Tokens one player can earn from gardens each day (UTC). Selling past it is blocked
 // (your crops wait in the basket).
 export const DAILY_EARN_LIMIT = 1000;
 export const gardenDay = (time = Date.now()) => new Date(time).toISOString().slice(0, 10);
@@ -140,7 +140,7 @@ export type FieldsView = {
   seeds: Record<SeedName, number>;
   crops: Crop[];
   propBag: Record<PropKind, number>;
-  // Bread Bucks the viewer has earned from gardens today.
+  // Tokens the viewer has earned from gardens today.
   earnedToday: number;
   // The viewer's Garden Tokens.
   gardenTokens: number;

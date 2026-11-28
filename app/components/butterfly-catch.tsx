@@ -278,9 +278,9 @@ export function ButterflyCatch({ player, onBalance, onExit, onGarden, artFor }: 
         </div>
         <img src="/assets/butterflies/butterfly-catching-logo.svg" alt="Butterfly Catching" className="bf-logo" />
         <div className="bm-top-right">
-          <div className="bf-meter" aria-label={`${shown} of ${limit} Bread Bucks earned today`}>
+          <div className="bf-meter" aria-label={`${shown} of ${limit} Tokens earned today`}>
             <span style={{ width: `${Math.min(100, (shown / limit) * 100)}%` }} />
-            <b><img src="/assets/Bread%20bucks.svg" alt="" />{shown.toLocaleString()} / {limit.toLocaleString()} today</b>
+            <b><img src="/assets/token.svg" alt="" />{shown.toLocaleString()} / {limit.toLocaleString()} today</b>
           </div>
           {round && <div className="bf-round"><span>⏱ {left}s</span><span>+{score}</span></div>}
         </div>
@@ -298,7 +298,7 @@ export function ButterflyCatch({ player, onBalance, onExit, onGarden, artFor }: 
           <button type="button" className="bf-start" disabled={busy || full} onClick={() => void start()}>
             {full ? "Come back tomorrow" : message ? "Play again" : "Start catching"}
           </button>
-          <small>Up to {limit.toLocaleString()} Bread Bucks a day from butterflies.{connected ? "" : " Connecting…"}</small>
+          <small>Up to {limit.toLocaleString()} Tokens a day from butterflies.{connected ? "" : " Connecting…"}</small>
         </div>
       )}
 
@@ -326,7 +326,7 @@ export function GardenChooser({ onPick, onClose }: { onPick: (mode: "garden" | "
         <button type="button" className="garden-choice is-butterflies" onClick={() => onPick("butterflies")}>
           <img src="/assets/butterflies/butterfly-catching-logo.svg" alt="" />
           <b>Butterfly Catching</b>
-          <span>Walk the meadow and catch butterflies for up to 1,500 Bread Bucks a day.</span>
+          <span>Walk the meadow and catch butterflies for up to 1,500 Tokens a day.</span>
         </button>
       </div>
     </div>

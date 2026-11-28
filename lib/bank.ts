@@ -1,4 +1,4 @@
-// Bread Bucks spent by players flow into the shared bank (the breadblook account balance).
+// Tokens spent by players flow into the shared bank (the breadblook account balance).
 export async function depositBankSpend(admin: any, userId: string, spent: number) {
   if (!admin || !Number.isFinite(spent) || spent <= 0) return;
   const { error } = await admin.rpc('bank_deposit', { p_profile_id: userId, p_amount: Math.floor(spent) });

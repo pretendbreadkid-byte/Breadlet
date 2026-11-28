@@ -2271,7 +2271,7 @@ main.breadlet-blue-theme.breadlet-blue-theme .profile-metric-icon * { color: #ff
     radial-gradient(ellipse 55% 45% at 50% 0, rgba(255, 214, 140, .28), transparent 70%),
     repeating-linear-gradient(90deg, #3b2112 0 3px, #4d2c17 3px 120px, #553119 120px 123px, #4d2c17 123px 240px);
 }
-/* Claim Bread Bucks: a carnival tent. Red stripes fanning out from a golden glow. */
+/* Claim Tokens: a carnival tent. Red stripes fanning out from a golden glow. */
 .breadlet-blue-theme .game-workspace[data-tab="wheel"] {
   background:
     radial-gradient(ellipse 45% 40% at 50% 40%, rgba(255, 200, 90, .35), transparent 70%),
@@ -4252,7 +4252,7 @@ main.breadlet-blue-theme.breadlet-blue-theme .shop-header-right .power-hour.is-l
 .blook-card-art > * { width: 100% !important; height: 100% !important; min-height: 0; }
 .blook-card-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
 
-/* The Bread Bucks claim pop-up: warm Breadlet orange and brown instead of blue. */
+/* The Tokens claim pop-up: warm Breadlet orange and brown instead of blue. */
 .claim-pop-layer { background: radial-gradient(circle at 50% 40%, rgba(60, 28, 8, .55), rgba(0, 0, 0, .86)); }
 .claim-pop { background: linear-gradient(180deg, #f08a2c, #b4540f 72%); }
 .claim-pop-rays { background: repeating-conic-gradient(from 0deg, rgba(255, 236, 200, .16) 0 12deg, transparent 12deg 24deg); }
@@ -4504,7 +4504,7 @@ html main.breadlet-blue-theme > aside.breadlet-sidebar nav.sidebar-nav button[ar
   main.nav-rail > aside.breadlet-sidebar nav.sidebar-nav .nav-unread-badge { position: absolute; top: -4px; right: -4px; margin: 0; }
 }
 
-/* The account button and Bread Bucks box (top right): solid dark orange like the sidebar. */
+/* The account button and Tokens box (top right): solid dark orange like the sidebar. */
 main.breadlet-blue-theme.breadlet-blue-theme .workspace-account-button,
 main.breadlet-blue-theme.breadlet-blue-theme .workspace-island .workspace-tokens { border: 2px solid #7d3406 !important; background: #9a420a !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 main.breadlet-blue-theme.breadlet-blue-theme .workspace-account-button:hover { background: #a9490c !important; }
@@ -4747,3 +4747,47 @@ main.breadlet-blue-theme.breadlet-blue-theme [data-nav-id="calendar"] svg { anim
 @keyframes garden-pick-up { from { transform: translateY(16px); opacity: 0; } }
 @keyframes garden-pick-fade { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .garden-pick, .garden-pick-art, .garden-pick-rays, .garden-pick-burst i, .garden-pick-text { animation: none !important; } }
+
+/* My Breadlets: a board of bags (each with its Breadlets, missing ones as locked silhouettes) and an
+   info panel for the picked Breadlet. Warm Breadlet colours. */
+.inv-page { display: flex; flex-direction: column; gap: 14px; }
+.inv-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.inv-title { font-size: 2.6rem; font-weight: 900; }
+.inv-toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.inv-check, .inv-select { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border: 3px solid #7a3300; border-radius: 14px; background: #c8611f; color: #fff; font-weight: 800; box-shadow: 0 4px 0 #5a2600; }
+.inv-check span { display: inline-grid; width: 20px; height: 20px; place-items: center; border-radius: 6px; background: #8a3c0c; font-size: .8rem; }
+.inv-check[aria-pressed="true"] span { background: #fff; color: #c8611f; }
+.inv-check.is-action { background: #e77d22; }
+.inv-check:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #5a2600; }
+.inv-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 1100px) { .inv-layout { grid-template-columns: minmax(0, 1fr) 330px; } }
+.inv-board { max-height: calc(100vh - 230px); min-height: 360px; overflow-y: auto; padding: 18px 22px 24px; border: 5px solid #7a3300; border-radius: 22px; background: #b4561c; box-shadow: 0 6px 0 #5a2600, inset 0 0 0 3px rgba(255, 210, 150, .15); scrollbar-color: #f3c08a #8a3c0c; }
+@media (max-width: 1099px) { .inv-board { max-height: none; } }
+.inv-pack { position: relative; padding-bottom: 18px; }
+.inv-pack-head { position: relative; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 0 8px; border-bottom: 4px solid rgba(255, 240, 220, .85); overflow: hidden; }
+.inv-pack-head::before { content: ""; position: absolute; inset: 0; background-image: var(--pack-art); background-size: 34px 34px; background-repeat: space; opacity: .14; filter: grayscale(.2); pointer-events: none; }
+.inv-pack-head h2 { position: relative; font-size: 1.9rem; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #5a2600; }
+.inv-pack-progress { position: relative; padding: 2px 10px; border-radius: 999px; background: #7a3300; font-size: .85rem; font-weight: 900; color: #ffe3c2; }
+.inv-pack-progress.is-complete { background: #2f8a2c; color: #fff; }
+.inv-pack-retired { position: relative; margin-left: auto; padding: 2px 10px; border-radius: 999px; background: #3a1a05; font-size: .7rem; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: #ffd27a; }
+.inv-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px; }
+.inv-tile { position: relative; display: grid; aspect-ratio: 1; place-items: center; padding: 0; border-radius: 12px; background: transparent; cursor: pointer; transition: transform .12s ease; }
+.inv-tile:hover { transform: translateY(-3px); }
+.inv-tile.is-selected { outline: 4px solid #fff3df; outline-offset: 2px; }
+.inv-tile.is-missing { cursor: pointer; }
+.inv-tile-shadow { width: 100%; height: 100%; object-fit: contain; filter: brightness(0); opacity: .92; }
+.inv-tile-lock { position: absolute; color: #8f8a84; }
+.inv-tile-count { position: absolute; left: -4px; bottom: -4px; min-width: 22px; padding: 1px 6px; border: 2px solid #fff; border-radius: 999px; background: var(--rarity, #8f8a84); font-size: .72rem; font-weight: 900; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
+.inv-tile-equipped { position: absolute; right: -4px; top: -4px; display: grid; width: 20px; height: 20px; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #e9bd67; font-size: .7rem; font-weight: 900; color: #3a1a05; }
+.inv-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 5px solid #7a3300; border-radius: 22px; background: #b4561c; box-shadow: 0 6px 0 #5a2600; }
+.inv-side .blook-card.is-inline { width: 100%; max-width: none; margin: 0; box-shadow: none; }
+.inv-side-empty { padding: 40px 10px; text-align: center; font-weight: 800; color: #ffe3c2; }
+.inv-side-stats { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 3px solid rgba(255, 240, 220, .5); }
+.inv-side-rarities { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; }
+.inv-side-rarities span { display: flex; align-items: center; gap: 6px; font-weight: 900; color: #fff; }
+.inv-side-rarities i { width: 16px; height: 16px; border: 2px solid #fff; border-radius: 5px; background: var(--rarity); transform: rotate(45deg); }
+.inv-side-totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+.inv-side-totals b { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 1.4rem; font-weight: 900; color: #fff; }
+.inv-side-totals b img { width: 22px; height: 22px; }
+.inv-side-totals small { font-weight: 800; color: #ffe3c2; }
+.inv-side .blook-card.is-inline { padding: 22px 16px 18px; } .inv-side .blook-card.is-inline .blook-card-art { width: 160px; height: 160px; }

@@ -5,7 +5,7 @@ import { createAdminClient } from '../../../../lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
 
-// A player's history for admins (opened from their profile): Bread Bucks changes, trades, Bazaar
+// A player's history for admins (opened from their profile): Tokens changes, trades, Bazaar
 // listings, bans and recent chat. GET ?targetId=<profile id>
 export async function GET(request: Request) {
   const sessionClient = await createClient();

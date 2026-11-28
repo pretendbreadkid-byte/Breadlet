@@ -148,7 +148,7 @@ export async function POST(request: Request) {
     const amount = Math.floor(Number(args[1]));
     if (!Number.isSafeInteger(amount) || amount < 1 || amount > 10000000) return reply('Usage: /give <player> <amount> (1 to 10,000,000)', 400);
     const { error } = await database.from('profiles').update({ tokens: Math.min(2147483647, Number(target.tokens || 0) + amount) }).eq('id', target.id);
-    return error ? reply(error.message, 500) : reply(`Gave ${target.username} ${amount.toLocaleString()} Bread Bucks.`);
+    return error ? reply(error.message, 500) : reply(`Gave ${target.username} ${amount.toLocaleString()} Tokens.`);
   }
   return reply('Unknown command.', 400);
 }

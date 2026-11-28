@@ -240,9 +240,9 @@ const badgeDescriptions: Record<string, string> = {
   "First 50": "Awarded to the first 50 players to join Breadlet.",
   Verified: "A verified badge for trusted, well-known community members.",
   BlookTuber: "Awarded to YouTubers who create Breadlet content or similar collectible-game content.",
-  "10K Tokens": "Reach a balance of 10,000 Bread Bucks.",
-  "100K Tokens": "Reach a balance of 100,000 Bread Bucks.",
-  "1M Tokens": "Reach a balance of 1,000,000 Bread Bucks.",
+  "10K Tokens": "Reach a balance of 10,000 Tokens.",
+  "100K Tokens": "Reach a balance of 100,000 Tokens.",
+  "1M Tokens": "Reach a balance of 1,000,000 Tokens.",
   OG: "Awarded to the original Breadlet players who joined before October 22, 2026.",
   Moderator: "Trusted community moderator who keeps the chat friendly.",
   Owner: "The creator and owner of Breadlet.",
@@ -252,7 +252,7 @@ const badgeDescriptions: Record<string, string> = {
   Birthday: "Happy birthday! Given by an admin on your birthday.",
   "Fall Fiesta": "Earned in the Breadlet Fall Fiesta.",
   "Breadlet Breaks Bad": "From the Breadlet Breaks Bad event.",
-  "High Roller": "Given to players who do a coin flip over 100K Bread Bucks.",
+  "High Roller": "Given to players who do a coin flip over 100K Tokens.",
 };
 // Badges an admin can hand out. Token milestones are automatic and kept once earned, OG from the
 // account age, and Owner / Moderator / Admin are tied to the staff usernames, so granting those by hand
@@ -264,7 +264,7 @@ const tokenBadgesFor = (tokens: number) => [
   ...(tokens >= 100000 ? ["100K Tokens"] : []),
   ...(tokens >= 1000000 ? ["1M Tokens"] : []),
 ];
-// Your badges as other players see them: only the highest Bread Bucks badge, none if you hid them.
+// Your badges as other players see them: only the highest Tokens badge, none if you hid them.
 const chatBadgesFor = (who: { badges: string[]; tokens: number; hideBadges?: boolean }) => who.hideBadges ? [] : onlyTopTokenBadge(Array.from(new Set([...who.badges, ...tokenBadgesFor(who.tokens)])));
 const badgeIconFor = (badge: string) => ({
   "First 50": "/assets/badges/first-50.svg",
@@ -449,7 +449,9 @@ const artFor = (name: string) =>
     "Sugar Cookie": "/assets/breadlets/winter-bag/sugar-cookie.svg",
     "Macadamia Nut Cookie": "/assets/breadlets/winter-bag/macadamia-nut-cookie.svg",
     "Gingerbread Cookie": "/assets/breadlets/winter-bag/gingerbread-cookie.svg",
-    Present: "/assets/breadlets/winter-bag/present.svg",
+    Present: "/assets/breadlets/winter-bag/present-2.svg",
+    Snowman: "/assets/breadlets/winter-bag/snowman.webp",
+    "Snow Globe": "/assets/breadlets/winter-bag/snow-globe.webp",
     "Festive Breadlet": "/assets/breadlets/winter-bag/festive-breadlet.svg",
     "Minti's Holiday Edition": "/assets/breadlets/winter-bag/minti-s-holiday-edition.webp",
     Reindeer: "/assets/breadlets/winter-bag/reindeer.svg",
@@ -652,7 +654,7 @@ const mineCapFor = (pickaxe: number) => [500, 1500, 2500, 3500, 4250, 5000][pick
 // Pack opening timeline (ms): the bag pops in, then drops off the screen, then the result shows.
 const REVEAL_DROP_AT_MS = 1500;
 const REVEAL_DONE_AT_MS = 2700;
-// Auto open keeps going until Bread Bucks run out or the player stops it; these are only safety caps.
+// Auto open keeps going until Tokens run out or the player stops it; these are only safety caps.
 const AUTO_OPEN_LIMIT = 1000;
 const AUTO_OPEN_GUEST_LIMIT = 100;
 
@@ -837,7 +839,7 @@ function MainPage() {
   const [badgeInfo, setBadgeInfo] = useState<string | null>(null);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
   const [stockOddsOpen, setStockOddsOpen] = useState(false);
-  // Quick open (faster animation) and auto open (keeps opening until out of Bread Bucks or stopped).
+  // Quick open (faster animation) and auto open (keeps opening until out of Tokens or stopped).
   const [quickOpen, setQuickOpen] = useState(false);
   const [autoOpen, setAutoOpen] = useState(false);
   const [autoCount, setAutoCount] = useState<number | null>(null);
@@ -1513,7 +1515,7 @@ function MainPage() {
     await playReveal(capsule, finalReward);
     return true;
   };
-  // Opens the same pack again and again until Bread Bucks run out, it sells out, or the player clicks.
+  // Opens the same pack again and again until Tokens run out, it sells out, or the player clicks.
   const startAutoOpen = async (capsule: Capsule) => {
     if (autoRef.current) return;
     autoRef.current = true;
@@ -1526,7 +1528,7 @@ function MainPage() {
       const current = latestPlayerRef.current;
       if (!current) break;
       if (!isMarketPackInStock(capsule.name, new Date(), forcedStockRef.current)) { reason = `${capsule.name} sold out`; break; }
-      if (!isGuest && current.tokens < capsule.price) { reason = "you ran out of Bread Bucks"; break; }
+      if (!isGuest && current.tokens < capsule.price) { reason = "you ran out of Tokens"; break; }
       if (opened >= (isGuest ? AUTO_OPEN_GUEST_LIMIT : AUTO_OPEN_LIMIT)) { reason = "that's the most for one session"; break; }
       if (!(await openCapsule(capsule))) { failed = true; break; }
       opened += 1;
@@ -1572,7 +1574,7 @@ function MainPage() {
   }, []);
   // Chat message to scroll to when chat opens (from an @mention in the Inbox).
   const [chatJump, setChatJump] = useState("");
-  // Claim reminder: a button (and one chime) once the hourly Bread Bucks claim is ready again.
+  // Claim reminder: a button (and one chime) once the hourly Tokens claim is ready again.
   const [claimReady, setClaimReady] = useState(false);
   const [claimOpen, setClaimOpen] = useState(false);
   const closeClaim = useCallback(() => setClaimOpen(false), []);
@@ -1649,7 +1651,7 @@ function MainPage() {
       inventory,
       equipped: inventory.includes(player.equipped) ? player.equipped : inventory[0],
     }, { inventory: true });
-    setNotice(`${amount > 1 ? `${amount}x ` : ""}${name} sold for ${value.toLocaleString()} Bread Bucks.`);
+    setNotice(`${amount > 1 ? `${amount}x ` : ""}${name} sold for ${value.toLocaleString()} Tokens.`);
   };
   const massSell = async (quantities: Record<string, number>) => {
     if (!player) return false;
@@ -1663,7 +1665,7 @@ function MainPage() {
     if (!isGuest) {
       const result = await playAction({ action: "sell", quantities: requested });
       if (!result) return false;
-      setNotice(`Breadlets sold for ${result.tokensEarned.toLocaleString()} Bread Bucks.`);
+      setNotice(`Breadlets sold for ${result.tokensEarned.toLocaleString()} Tokens.`);
       return true;
     }
     if (isGuest) {
@@ -1677,7 +1679,7 @@ function MainPage() {
       });
       if (!tokensEarned) return false;
       save({ ...player, tokens: player.tokens + tokensEarned, inventory: remaining }, { inventory: true });
-      setNotice(`Breadlets sold for ${tokensEarned.toLocaleString()} Bread Bucks.`);
+      setNotice(`Breadlets sold for ${tokensEarned.toLocaleString()} Tokens.`);
       return true;
     }
     return false;
@@ -1716,7 +1718,7 @@ function MainPage() {
     if (!player || index <= player.pickaxe) return;
     const upgrade = upgrades[index];
     if (!isGuest && player.tokens < upgrade.cost) {
-      setNotice(`You need ${upgrade.cost} Bread Bucks for ${upgrade.name}.`);
+      setNotice(`You need ${upgrade.cost} Tokens for ${upgrade.name}.`);
       return;
     }
     save({ ...player, tokens: isGuest ? player.tokens : player.tokens - upgrade.cost, pickaxe: index });
@@ -1786,7 +1788,7 @@ function MainPage() {
   const buyListing = async (listing: Listing) => {
     if (!player) return;
     if (!isGuest && player.tokens < listing.price) {
-      setNotice("You need more Bread Bucks for this listing.");
+      setNotice("You need more Tokens for this listing.");
       return;
     }
     if (supabaseClient && !isGuest) {
@@ -1835,7 +1837,7 @@ function MainPage() {
       }
       setPlayer((current) => current ? { ...current, tokens: current.tokens + Number(result.amount || 1000) } : current);
       setPromoCode("");
-      setNotice("Promo redeemed: +1,000 Bread Bucks.");
+      setNotice("Promo redeemed: +1,000 Tokens.");
     } else if (code.toLowerCase() === "bad") {
       const response = await fetch("/api/promo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
       const result = await response.json().catch(() => ({}));
@@ -2278,8 +2280,8 @@ function MainPage() {
         <div className="workspace-island pointer-events-none fixed right-3 top-3 z-30 flex w-fit max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-2xl border border-[#3d91cd]/50 bg-[#103f75] px-2 py-2 shadow-xl sm:right-5 sm:top-5 sm:gap-3 sm:px-3">
           <div className="workspace-summary flex min-w-0 items-center gap-2 sm:gap-4">
             {/* Tokens Balance Counter */}
-            <div className="workspace-tokens flex items-center gap-2 font-black text-[#ffe2a0]" aria-label={`${player.tokens.toLocaleString()} Bread Bucks`}>
-              <img src="/assets/Bread%20bucks.svg" alt="" className="h-8 w-8" />
+            <div className="workspace-tokens flex items-center gap-2 font-black text-[#ffe2a0]" aria-label={`${player.tokens.toLocaleString()} Tokens`}>
+              <img src="/assets/token.svg" alt="" className="h-8 w-8" />
               <span className="text-xl">{player.tokens.toLocaleString()}</span>
             </div>
 
@@ -2407,8 +2409,8 @@ function MainPage() {
             </div>
           )}
           {claimReady && !claimOpen && tab !== "wheel" && tab !== "capsules" && (
-            <button type="button" onClick={() => setClaimOpen(true)} className={`claim-ready-pill ${tab === "chat" ? "claim-ready-pill-top" : ""}`} title="Your hourly Bread Bucks claim is ready">
-              <img src="/assets/Bread%20bucks.svg" alt="" aria-hidden="true" />Claim ready!
+            <button type="button" onClick={() => setClaimOpen(true)} className={`claim-ready-pill ${tab === "chat" ? "claim-ready-pill-top" : ""}`} title="Your hourly Tokens claim is ready">
+              <img src="/assets/token.svg" alt="" aria-hidden="true" />Claim ready!
             </button>
           )}
           {inboxToast && (
@@ -2539,7 +2541,7 @@ function MainPage() {
       {capsuleToConfirm && <ConfirmOpenModal
         title={capsuleToConfirm.name}
         description={`Are you sure you want to open ${capsuleToConfirm.name}?`}
-        confirmLabel={isGuest ? "Open for free" : `Open for ${capsuleToConfirm.price} Bread Bucks`}
+        confirmLabel={isGuest ? "Open for free" : `Open for ${capsuleToConfirm.price} Tokens`}
         cancel={() => setCapsuleToConfirm(null)}
         confirm={() => {
           const capsule = capsuleToConfirm;
@@ -3084,7 +3086,7 @@ function ProfileTab({
   const offerSummary = (offer: any) => {
     const blooks = Array.isArray(offer?.blooks) ? offer.blooks : [];
     const tokens = Number(offer?.tokens) || 0;
-    return [tokens ? `${tokens.toLocaleString()} Bread Bucks` : "", ...blooks.map((item: any) => `${item.name} ×${item.quantity}`)].filter(Boolean).join(" · ") || "No items or Bread Bucks offered";
+    return [tokens ? `${tokens.toLocaleString()} Tokens` : "", ...blooks.map((item: any) => `${item.name} ×${item.quantity}`)].filter(Boolean).join(" · ") || "No items or Tokens offered";
   };
   const tokenBadges = tokenBadgesFor(profileTokens);
   const displayedBadges = onlyTopTokenBadge(Array.from(new Set([...profileBadges, ...tokenBadges])));
@@ -3098,7 +3100,7 @@ function ProfileTab({
           <div className="profile-avatar-frame profile-avatar-float"><span className="profile-float-inner">{profileEquipped ? <BlookImg name={profileEquipped} className="h-full w-full" /> : <img src="/assets/breadlet-icon.svg" alt="" className="h-full w-full object-contain" />}</span></div>
           <div className="profile-player-copy"><span className="profile-subtitle">Player profile</span><h1>{profileName}{(viewingOther ? viewedProfile?.clanTag : player.clanTag) && <span> [{viewingOther ? viewedProfile?.clanTag : player.clanTag}]</span>}</h1>{viewingOther && friendsData.relation === "friends" && <span className="profile-friended">(You&apos;ve friended)</span>}<p>{profileEquipped ? `${profileEquipped} · ${rarityFor(profileEquipped)}` : "No Bread equipped"}</p>
             {viewingOther && <button onClick={closeViewedProfile} className="mt-2 text-xs font-bold text-sky-200 hover:text-white">Back to my profile</button>}
-            <div className="profile-quick-actions">{viewingOther ? !kidMode && <><button onClick={() => void requestTrade(viewedProfile!.id, viewedProfile!.username)}><ShoppingBag size={17} />Trade</button>{!isGuest && <button onClick={() => toggleBlock({ id: viewedProfile!.id, username: viewedProfile!.username })} className="profile-block-button">{blockedThem ? "Unblock" : "Block"}</button>}</> : <button onClick={openClaim}><Package size={17} />Claim Bread Bucks</button>}<button onClick={openLookup}><Search size={17} />Find Player</button>{!viewingOther && !isGuest && <button onClick={openInbox} className="profile-inbox-button">📬 Inbox{inboxUnreadCount > 0 && <span className="nav-unread-badge">{inboxUnreadCount > 9 ? "9+" : inboxUnreadCount}</span>}</button>}</div>
+            <div className="profile-quick-actions">{viewingOther ? !kidMode && <><button onClick={() => void requestTrade(viewedProfile!.id, viewedProfile!.username)}><ShoppingBag size={17} />Trade</button>{!isGuest && <button onClick={() => toggleBlock({ id: viewedProfile!.id, username: viewedProfile!.username })} className="profile-block-button">{blockedThem ? "Unblock" : "Block"}</button>}</> : <button onClick={openClaim}><Package size={17} />Claim Tokens</button>}<button onClick={openLookup}><Search size={17} />Find Player</button>{!viewingOther && !isGuest && <button onClick={openInbox} className="profile-inbox-button">📬 Inbox{inboxUnreadCount > 0 && <span className="nav-unread-badge">{inboxUnreadCount > 9 ? "9+" : inboxUnreadCount}</span>}</button>}</div>
           </div>
         </section>
         <section className="profile-badges-panel"><div className="profile-section-label">Badges</div><div className="profile-badge-row">{displayedBadges.length ? displayedBadges.map((badge) => <button key={badge} title={badge} onClick={() => showBadge(badge)}><img src={badgeIconFor(badge)} alt={badge} /></button>) : <span className="profile-empty">No badges yet</span>}</div><div className="profile-token-rank">{["1M Tokens", "100K Tokens", "10K Tokens"].find((badge) => displayedBadges.includes(badge)) || "Token milestones: 10K · 100K · 1M"}</div>{!viewingOther && !isGuest && <button onClick={() => savePrefs({ hideBadges: !player.hideBadges })} className="profile-hide-badges" aria-pressed={Boolean(player.hideBadges)}>{player.hideBadges ? "Badges hidden from others · Show them" : "Hide my badges"}</button>}</section>
@@ -3106,7 +3108,7 @@ function ProfileTab({
       {isAdmin && viewingOther && viewedProfile && <AdminPlayerPanel target={{ id: viewedProfile.id, username: viewedProfile.username }} openPlayerProfile={openPlayerProfile} />}
       {!isAdmin && isBanMod && viewingOther && viewedProfile && <StaffPlayerPanel target={{ id: viewedProfile.id, username: viewedProfile.username }} />}
       <section className="profile-stats-panel"><div className="profile-section-label">Stats</div><div className="profile-stats-grid">
-        <ProfileMetric label="Tokens" value={profileTokens.toLocaleString()} icon="/assets/Bread%20bucks.svg" />
+        <ProfileMetric label="Tokens" value={profileTokens.toLocaleString()} icon="/assets/token.svg" />
         <ProfileMetric label="Breadlets Owned" value={profileInventoryCount.toLocaleString()} icon={<Backpack size={38} strokeWidth={2.4} />} />
         <ProfileMetric label="Bags Opened" value={String(profileCapsulesOpened)} icon="/assets/space-bag-4.svg" />
         <ProfileMetric label="Messages Sent" value={String(profileMessagesSent)} icon={<MessageCircle size={38} strokeWidth={2.4} />} />
@@ -3326,21 +3328,24 @@ function CapsulesTab({
   };
   const stockOdds = new Map(marketPackStock.map(({ name, chance }) => [name, chance]));
   // Seasonal packs that haven't opened yet stand with the fresh stock, tagged with their opening day.
-  const freshBags = liveCapsules.filter((capsule) => isMarketPackInStock(capsule.name, now, forcedStock) || isSeasonalPackLocked(capsule.name, now, forcedStock));
-  const soldOutBags = liveCapsules.filter((capsule) => !isMarketPackInStock(capsule.name, now, forcedStock) && !isSeasonalPackLocked(capsule.name, now, forcedStock));
+  // No more stock: every bag is on the shelves. They're split over two shelves.
+  const half = Math.ceil(liveCapsules.length / 2);
+  const firstShelf = liveCapsules.slice(0, half);
+  const secondShelf = liveCapsules.slice(half);
   // Collection progress for each bag: different Breadlets owned out of the bag's pool.
   const ownedNames = new Set(inventory);
   const progressFor = (capsule: Capsule) => ({ owned: capsule.pool.filter((reward) => ownedNames.has(reward.name)).length, total: capsule.pool.length });
   const limitedItems = limitedItemsOnSale(now.getTime());
-  const cabinet = (label: string, bags: Capsule[], soldOut: boolean) => (
+  // limited: Ted's limited Breadlets go on the first shelf only.
+  const cabinet = (label: string, bags: Capsule[], soldOut: boolean, limited = true) => (
     <section className={`shop-cabinet ${soldOut ? "is-sold-out" : ""}`} aria-label={label}>
       <div className="shop-cabinet-sign"><span>{label}</span></div>
       <div className="shop-cabinet-shelves">
-        {!soldOut && limitedItems.map((item) => (
+        {!soldOut && limited && limitedItems.map((item) => (
           <button key={item.name} type="button" onClick={() => { setLimitedItem(item); setLimitedState({ busy: false, error: "", bought: false }); }} className="shop-shelf-bag shop-shelf-limited" data-name={item.name} aria-label={`Buy ${item.name}`}>
             <img src={item.art} alt="" className="shop-shelf-art" />
             {shopBought.includes(item.name) && <span className="shop-sold-stamp" aria-hidden="true">Owned</span>}
-            <span className="shop-price-tag"><img src="/assets/Bread%20bucks.svg" alt="" />{item.price.toLocaleString()}</span>
+            <span className="shop-price-tag"><img src="/assets/token.svg" alt="" />{item.price.toLocaleString()}</span>
           </button>
         ))}
         {bags.map((capsule) => (
@@ -3348,11 +3353,10 @@ function CapsulesTab({
             <img src={capsule.art} alt="" className="shop-shelf-art" />
             {soldOut && <span className="shop-sold-stamp" aria-hidden="true">Sold out</span>}
             {isSeasonalPackLocked(capsule.name, now, forcedStock) && <span className="shop-soon-stamp">Opens {opensOnLabel(capsule.name, "short")}</span>}
-            <span className="shop-price-tag"><img src="/assets/Bread%20bucks.svg" alt="" />{isGuest ? "Free" : capsule.price.toLocaleString()}</span>
+            <span className="shop-price-tag"><img src="/assets/token.svg" alt="" />{isGuest ? "Free" : capsule.price.toLocaleString()}</span>
             {(() => { const progress = progressFor(capsule); return <span className={`shop-collect-tag${progress.owned === progress.total ? " is-complete" : ""}`} title="Breadlets you've collected from this bag">{progress.owned}/{progress.total}</span>; })()}
           </button>
         ))}
-        {!bags.length && <p className="shop-cabinet-empty">Ted is restocking. Check back soon!</p>}
       </div>
     </section>
   );
@@ -3365,17 +3369,15 @@ function CapsulesTab({
           Ted's Shop
         </button>
         <button type="button" aria-pressed={quickOpen} onClick={() => setQuickOpen(!quickOpen)} title="Faster opening animation" className="shop-switch"><span className="shop-switch-track"><Zap size={13} aria-hidden="true" /></span>Quick open</button>
-        <button type="button" aria-pressed={autoOpen} onClick={() => setAutoOpen(!autoOpen)} title="Keeps opening the pack you pick until you run out of Bread Bucks or click the screen" className="shop-switch"><span className="shop-switch-track"><Repeat size={13} aria-hidden="true" /></span>Auto open</button>
+        <button type="button" aria-pressed={autoOpen} onClick={() => setAutoOpen(!autoOpen)} title="Keeps opening the pack you pick until you run out of Tokens or click the screen" className="shop-switch"><span className="shop-switch-track"><Repeat size={13} aria-hidden="true" /></span>Auto open</button>
         <div className="shop-header-right">
           {/* Power Hour sits up here as a small sign instead of a big banner in the middle of the shop. */}
           <PowerHourBanner />
-          <div className="shop-restock" title="Stock rolls again every hour on the UTC hour"><Clock size={18} aria-hidden="true" /><span>Restock in</span><MarketRefreshCountdown /></div>
-          <button type="button" onClick={showStockOdds} className="shop-chip-button" title="Chance for each bag to be in stock" aria-label="Show stock chances"><Info size={18} /></button>
         </div>
       </div>
       <div className="shop-cabinets">
-        {cabinet("Fresh stock", freshBags, false)}
-        {soldOutBags.length > 0 && cabinet("Sold out", soldOutBags, true)}
+        {cabinet("Goodybags", firstShelf, false)}
+        {secondShelf.length > 0 && cabinet("More Goodybags", secondShelf, false, false)}
       </div>
       <div className="shop-floor" aria-hidden="true" />
       {limitedItem && (
@@ -3391,7 +3393,7 @@ function CapsulesTab({
                 ? <p className="flex-1 self-center text-sm font-bold">Log in to buy this.</p>
                 : shopBought.includes(limitedItem.name)
                   ? <p className="flex-1 self-center text-sm font-bold">You already bought this.</p>
-                  : <button type="button" disabled={limitedState.busy} onClick={async () => { setLimitedState({ busy: true, error: "", bought: false }); const error = await buyLimited(limitedItem); setLimitedState({ busy: false, error, bought: !error }); }} className="flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#13120F] bg-[#E77D22] px-4 py-3 font-black disabled:opacity-60">{limitedState.busy ? "Buying..." : <>Buy for <img src="/assets/Bread%20bucks.svg" alt="" className="h-5 w-5" />{limitedItem.price.toLocaleString()}</>}</button>)}
+                  : <button type="button" disabled={limitedState.busy} onClick={async () => { setLimitedState({ busy: true, error: "", bought: false }); const error = await buyLimited(limitedItem); setLimitedState({ busy: false, error, bought: !error }); }} className="flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#13120F] bg-[#E77D22] px-4 py-3 font-black disabled:opacity-60">{limitedState.busy ? "Buying..." : <>Buy for <img src="/assets/token.svg" alt="" className="h-5 w-5" />{limitedItem.price.toLocaleString()}</>}</button>)}
             </div>
           </section>
         </div>
@@ -3485,22 +3487,14 @@ function PackDetailsModal({
           <button type="button" onClick={close} aria-label="Close Goodybag details" className="bazaar-offers-close">×</button>
         </div>
         <div className="shop-pack-facts">
-          <p><span>Price</span><b className="bazaar-offer-price">{isGuest ? "Free" : <><img src="/assets/Bread%20bucks.svg" alt="" />{capsule.price.toLocaleString()}</>}</b></p>
+          <p><span>Price</span><b className="bazaar-offer-price">{isGuest ? "Free" : <><img src="/assets/token.svg" alt="" />{capsule.price.toLocaleString()}</>}</b></p>
           <p><span>Breadlets inside</span><b>{capsule.pool.length}</b></p>
           <p><span>You've collected</span><b>{collected.owned}/{collected.total}{collected.owned === collected.total ? " ✓" : ""}</b></p>
-          {capsule.seasonal ? <p><span>Seasonal</span><b>{opensOn ? `Opens ${opensOn}` : "Always in stock"}</b></p> : <p>
-            <span>Chance to be in stock</span>
-            <span className="flex items-center gap-2">
-              <b>{Number((stockChance * 100).toFixed(2))}%</b>
-              <button type="button" onClick={showStockOdds} title="Show all stock chances" aria-label="Show all stock chances" className="shop-info-button">
-                <Info size={14} />
-              </button>
-            </span>
-          </p>}
+          {capsule.seasonal && <p><span>Seasonal</span><b>{opensOn ? `Opens ${opensOn}` : "Open now"}</b></p>}
         </div>
         <button type="button" onClick={showRewardOdds} className="open-toggle mt-4 w-full justify-center">View reward chances</button>
         <button type="button" disabled={!inStock} onClick={open} className="bazaar-buy-button mt-3">
-          {opensOn ? `Opens ${opensOn}` : !inStock ? "Currently sold out" : auto ? (isGuest ? "Start auto open (free)" : `Start auto open · ${capsule.price} each`) : isGuest ? "Open for free" : `Open for ${capsule.price} Bread Bucks`}
+          {opensOn ? `Opens ${opensOn}` : !inStock ? "Currently sold out" : auto ? (isGuest ? "Start auto open (free)" : `Start auto open · ${capsule.price} each`) : isGuest ? "Open for free" : `Open for ${capsule.price} Tokens`}
         </button>
       </section>
     </div>
@@ -3676,6 +3670,15 @@ function InventoryTab({
   const [rarityFilter, setRarityFilter] = useState("All");
   const [show, setShow] = useState<"all" | "owned" | "missing">("all");
   const locked = new Set(player.lockedBlooks || []);
+  // Wide screens show the picked Breadlet in a side panel; phones use a pop-up.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1100px)");
+    const sync = () => setWide(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
   const filtering = Boolean(search.trim()) || rarityFilter !== "All" || show !== "all";
   const matches = (name: string, rarity: string, quantity: number) =>
     (!search.trim() || name.toLowerCase().includes(search.trim().toLowerCase()))
@@ -3686,6 +3689,8 @@ function InventoryTab({
     player.inventory.filter((item) => item === name).length;
   const tedReward: Reward = { name: "Ted", rarity: "Unique", weight: 0, art: artFor("Ted") };
   const tedQuantity = owned(tedReward.name);
+  const equippedReward = player.equipped ? ({ name: player.equipped, rarity: rarityFor(player.equipped), weight: 0 } as Reward) : null;
+  const shown = selected || equippedReward;
 
   const catalog = liveCapsules.map((capsule) => {
     const extras = (PACK_EXTRAS[capsule.name] || []).map((name) => ({ name, rarity: rarityFor(name), weight: 0 }));
@@ -3714,38 +3719,29 @@ function InventoryTab({
   // open once you own them.
   const collectionTile = (reward: Reward, inspectLocked = true) => {
     const quantity = owned(reward.name);
+    const isSelected = shown?.name === reward.name;
     return (
       <button
         key={reward.name}
+        type="button"
         title={quantity ? `${reward.name} (x${quantity})` : `${reward.name} (not collected yet)`}
         onClick={() => (quantity || inspectLocked) && setSelected(reward)}
-        className={`blook-tilt relative flex aspect-square flex-col items-center justify-center transition-all p-0 ${quantity ? "cursor-pointer hover:-translate-y-1" : inspectLocked ? "cursor-pointer" : "cursor-default"}`}
+        aria-pressed={isSelected}
+        className={`inv-tile${quantity ? "" : " is-missing"}${isSelected ? " is-selected" : ""}`}
+        style={{ "--rarity": stallColors[reward.rarity] || stallColors.Common } as React.CSSProperties}
       >
         {quantity ? (
-          <RewardArt
-            name={reward.name}
-            art={artFor(reward.name)}
-            className={`h-full w-full ${rewardEffectClassFor(reward.name, reward.rarity)}`}
-          />
+          <RewardArt name={reward.name} art={artFor(reward.name)} className={`h-full w-full ${rewardEffectClassFor(reward.name, reward.rarity)}`} />
         ) : (
-          <img src={artFor(reward.name)} alt="" className="locked-blook-art h-full w-full object-contain" />
+          <>
+            <img src={artFor(reward.name)} alt="" className="inv-tile-shadow" />
+            <Lock size={18} className="inv-tile-lock" aria-hidden="true" />
+          </>
         )}
-
-        {/* Quantity badge */}
-        {quantity > 0 && (
-          <span className="absolute bottom-1.5 left-1.5 rounded-lg bg-[#22c55e] px-1.5 py-0.5 text-[10px] font-black text-white shadow">
-            {quantity}
-          </span>
-        )}
-
+        {quantity > 0 && <span className="inv-tile-count">{quantity}</span>}
         {locked.has(reward.name) && quantity > 0 && <span className="blook-lock-badge" title="Locked"><Lock size={11} aria-hidden="true" /></span>}
         {!quantity && (player.wishlist || []).includes(reward.name) && <span className="blook-wish-badge" title="On your wishlist">★</span>}
-        {/* Equipped badge */}
-        {player.equipped === reward.name && (
-          <span className="absolute top-1.5 right-1.5 rounded-md bg-[#e9bd67] px-1 text-[9px] font-black text-[#031426]">
-            ✓
-          </span>
-        )}
+        {player.equipped === reward.name && <span className="inv-tile-equipped" title="Equipped">✓</span>}
       </button>
     );
   };
@@ -3758,67 +3754,84 @@ function InventoryTab({
   const rarityOptions = ["All", ...rarityOrder.filter((rarity) => rarity !== "Chroma")];
   const massSellTotal = sellableBreads.reduce((total, bread) => total + (sellQuantities[bread.name] || 0) * sellValueForBlook(bread.name, rarityFor(bread.name)), 0);
 
-  return (
-    <div className="flex flex-col lg:flex-row gap-8 items-start">
-      {/* Main Breadlets Grid Area */}
-      <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#3d91cd]/30 lg:pr-[25rem]">
-          <div>
-            <h1 className="page-sign text-4xl font-black text-white tracking-wide">My Breadlets</h1>
-            <p className="mt-1 text-sm text-[#9cc8e8]">Click any Breadlet to view details, equip, or sell.</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <button onClick={() => { setSellQuantities({}); setMassSellOpen(true); }} disabled={!sellableBreads.length} className="dark-action-button disabled:cursor-not-allowed disabled:opacity-40"><Coins size={18} aria-hidden="true" />Mass sell</button>
-          </div>
-        </div>
-        <div className="inventory-filters lg:pr-[25rem]">
-          <label className="inventory-search"><Search size={16} aria-hidden="true" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search Breadlets" aria-label="Search your Breadlets" /></label>
-          <select value={rarityFilter} onChange={(event) => setRarityFilter(event.target.value)} aria-label="Filter by rarity">{rarityOptions.map((rarity) => <option key={rarity} value={rarity}>{rarity === "All" ? "All rarities" : rarity}</option>)}</select>
-          <div className="inventory-show" role="group" aria-label="Show">{(["all", "owned", "missing"] as const).map((option) => <button key={option} type="button" aria-pressed={show === option} onClick={() => setShow(option)}>{option === "all" ? "All" : option === "owned" ? "Owned" : "Missing"}</button>)}</div>
-        </div>
+  // Collection totals for the info panel.
+  const uniqueOwned = new Set(player.inventory).size;
+  const collectionValue = player.inventory.reduce((total, name) => total + sellValueForBlook(name, rarityFor(name)), 0);
+  const rarityCounts = rarityOrder.filter((rarity) => rarity !== "Chroma").map((rarity) => ({ rarity, count: player.inventory.filter((name) => rarityFor(name) === rarity).length })).filter((entry) => entry.count > 0);
 
-        <div className="mt-6 space-y-8">
+  return (
+    <div className="inv-page">
+      <div className="inv-top">
+        <h1 className="page-sign inv-title">My Breadlets</h1>
+        <div className="inv-toggles">
+          <label className="inventory-search"><Search size={16} aria-hidden="true" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search Breadlets" aria-label="Search your Breadlets" /></label>
+          <select className="inv-select" value={rarityFilter} onChange={(event) => setRarityFilter(event.target.value)} aria-label="Filter by rarity">{rarityOptions.map((rarity) => <option key={rarity} value={rarity}>{rarity === "All" ? "All rarities" : rarity}</option>)}</select>
+          <button type="button" className="inv-check" aria-pressed={show !== "owned"} onClick={() => setShow(show === "owned" ? "all" : "owned")}><span aria-hidden="true">{show !== "owned" ? "✓" : ""}</span>Show missing</button>
+          <button onClick={() => { setSellQuantities({}); setMassSellOpen(true); }} disabled={!sellableBreads.length} className="inv-check is-action disabled:cursor-not-allowed disabled:opacity-40"><Coins size={16} aria-hidden="true" />Mass sell</button>
+        </div>
+      </div>
+
+      <div className="inv-layout">
+        <div className="inv-board">
           {catalog.map((capsule) => {
             const visible = capsule.pool.filter((reward) => matches(reward.name, reward.rarity, owned(reward.name)));
             if (filtering && !visible.length) return null;
             const base = capsule.pool.filter((reward) => !reward.name.startsWith("Shiny "));
             const collected = base.filter((reward) => owned(reward.name) > 0).length;
             return (
-            <section key={capsule.name} className="p-1">
-              <div className="mb-4 flex items-center justify-between border-b border-[#3d91cd]/20 pb-2">
-                <h2 className="text-xl font-black text-[#bde8ff] flex items-center gap-2">
-                  <img src={capsule.art} alt="" className="h-6 w-6 object-contain" />
-                  {capsule.name}
-                  <span className={`collection-progress${collected === base.length ? " is-complete" : ""}`} title="Breadlets collected from this bag (Shiny not counted)">{collected}/{base.length}</span>
-                </h2>
-                {capsule.retired && (
-                  <span className="rounded-full bg-[#0c3b70] px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-[#e9bd67] border border-[#e9bd67]/30">
-                    Retired
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
-                {visible.map((reward) => collectionTile(reward))}
-              </div>
-            </section>
+              <section key={capsule.name} className="inv-pack" style={{ "--pack-art": `url("${capsule.art}")` } as React.CSSProperties}>
+                <div className="inv-pack-head">
+                  <h2>{capsule.name}</h2>
+                  <span className={`inv-pack-progress${collected === base.length ? " is-complete" : ""}`} title="Breadlets collected from this bag (Shiny not counted)">{collected}/{base.length}</span>
+                  {capsule.retired && <span className="inv-pack-retired">Retired</span>}
+                </div>
+                <div className="inv-tiles">{visible.map((reward) => collectionTile(reward))}</div>
+              </section>
             );
           })}
-          {miscItems.length > 0 && <section className="p-1">
-            <div className="mb-4 flex items-center justify-between border-b border-[#3d91cd]/20 pb-2">
-              <h2 className="text-xl font-black text-[#bde8ff]">Misc</h2>
-            </div>
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
-              {miscItems.map(({ reward, inspectLocked }) => collectionTile(reward, inspectLocked))}
-            </div>
-          </section>}
-          {filtering && !anyBagMatch && !miscItems.length && <p className="py-10 text-center font-bold text-white/70">No Breadlets match those filters.</p>}
+          {miscItems.length > 0 && (
+            <section className="inv-pack">
+              <div className="inv-pack-head"><h2>Misc</h2></div>
+              <div className="inv-tiles">{miscItems.map(({ reward, inspectLocked }) => collectionTile(reward, inspectLocked))}</div>
+            </section>
+          )}
+          {filtering && !anyBagMatch && !miscItems.length && <p className="py-10 text-center font-bold text-white/80">No Breadlets match those filters.</p>}
         </div>
+
+        {/* Wide screens: the Breadlet you picked (your equipped one to start) shows here. */}
+        {wide && (
+          <aside className="inv-side">
+            {shown ? (
+              <BlookDetail
+                inline
+                reward={shown}
+                quantity={owned(shown.name)}
+                equipped={player.equipped === shown.name}
+                onClose={() => setSelected(null)}
+                equip={equip}
+                sell={sell}
+                locked={locked.has(shown.name)}
+                wished={(player.wishlist || []).includes(shown.name)}
+                toggleLock={() => toggleLock(shown.name)}
+                toggleWish={() => toggleWish(shown.name)}
+              />
+            ) : <p className="inv-side-empty">Click a Breadlet to see it here.</p>}
+            <div className="inv-side-stats">
+              <div className="inv-side-rarities">{rarityCounts.map(({ rarity, count }) => <span key={rarity} title={rarity} style={{ "--rarity": stallColors[rarity] || stallColors.Common } as React.CSSProperties}><i />{count.toLocaleString()}</span>)}</div>
+              <div className="inv-side-totals">
+                <p><b>{player.inventory.length.toLocaleString()}</b><small>Breadlets</small></p>
+                <p><b>{uniqueOwned.toLocaleString()}</b><small>Different</small></p>
+                <p><b><img src="/assets/token.svg" alt="" />{collectionValue >= 10000 ? `${(collectionValue / 1000).toFixed(1).replace(/\.0$/, "")}K` : collectionValue.toLocaleString()}</b><small>Value</small></p>
+              </div>
+            </div>
+          </aside>
+        )}
       </div>
 
-      {massSellOpen && <div className="modal-layer fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-sm"><div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl border border-[#3d91cd] bg-[#103f75] p-5"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-[#9cc8e8]">Collection</p><h2 className="text-2xl font-black">Mass sell Breadlets</h2></div><button onClick={() => setMassSellOpen(false)} className="rounded-lg bg-[#18558f] px-3 py-2 font-bold">Close</button></div><p className="mt-2 text-sm text-[#9cc8e8]">Choose extra copies to sell. One copy of every Breadlet is always kept{lockedCount ? `, and ${lockedCount} locked Breadlet${lockedCount === 1 ? " is" : "s are"} left out` : ""}.</p><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => selectExtras(true)} className="rounded-lg bg-[#18558f] px-3 py-2 text-sm font-black">All extras below Epic</button><button type="button" onClick={() => selectExtras(false)} className="rounded-lg bg-[#18558f] px-3 py-2 text-sm font-black">All extras</button></div><div className="mt-4 flex-1 space-y-2 overflow-y-auto">{sellableBreads.map((bread) => <label key={bread.name} className="flex items-center gap-3 rounded-xl bg-[#0c3b70] p-3"><RewardArt name={bread.name} art={artFor(bread.name)} className="h-12 w-12 shrink-0" /><span className="min-w-0 flex-1 truncate font-bold">{bread.name}<small className="ml-2 text-[#9cc8e8]">up to {bread.available}</small></span><input aria-label={`${bread.name} sell quantity`} type="number" min="0" max={bread.available} value={sellQuantities[bread.name] || 0} onChange={(event) => setSellQuantities({ ...sellQuantities, [bread.name]: Math.min(bread.available, Math.max(0, Math.floor(Number(event.target.value) || 0))) })} className="w-20 rounded-lg bg-[#072a54] px-3 py-2 text-white" /></label>)}</div><button disabled={!massSellTotal} onClick={async () => { if (!window.confirm(`Sell the selected Breadlets for ${massSellTotal.toLocaleString()} Bread Bucks?`)) return; if (await massSell(sellQuantities)) setMassSellOpen(false); }} className="bazaar-buy-button mt-4 disabled:opacity-40">Sell for <img src="/assets/Bread%20bucks.svg" alt="" />{massSellTotal.toLocaleString()}</button></div></div>}
+      {massSellOpen && <div className="modal-layer fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-sm"><div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl border border-[#3d91cd] bg-[#103f75] p-5"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-[#9cc8e8]">Collection</p><h2 className="text-2xl font-black">Mass sell Breadlets</h2></div><button onClick={() => setMassSellOpen(false)} className="rounded-lg bg-[#18558f] px-3 py-2 font-bold">Close</button></div><p className="mt-2 text-sm text-[#9cc8e8]">Choose extra copies to sell. One copy of every Breadlet is always kept{lockedCount ? `, and ${lockedCount} locked Breadlet${lockedCount === 1 ? " is" : "s are"} left out` : ""}.</p><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => selectExtras(true)} className="rounded-lg bg-[#18558f] px-3 py-2 text-sm font-black">All extras below Epic</button><button type="button" onClick={() => selectExtras(false)} className="rounded-lg bg-[#18558f] px-3 py-2 text-sm font-black">All extras</button></div><div className="mt-4 flex-1 space-y-2 overflow-y-auto">{sellableBreads.map((bread) => <label key={bread.name} className="flex items-center gap-3 rounded-xl bg-[#0c3b70] p-3"><RewardArt name={bread.name} art={artFor(bread.name)} className="h-12 w-12 shrink-0" /><span className="min-w-0 flex-1 truncate font-bold">{bread.name}<small className="ml-2 text-[#9cc8e8]">up to {bread.available}</small></span><input aria-label={`${bread.name} sell quantity`} type="number" min="0" max={bread.available} value={sellQuantities[bread.name] || 0} onChange={(event) => setSellQuantities({ ...sellQuantities, [bread.name]: Math.min(bread.available, Math.max(0, Math.floor(Number(event.target.value) || 0))) })} className="w-20 rounded-lg bg-[#072a54] px-3 py-2 text-white" /></label>)}</div><button disabled={!massSellTotal} onClick={async () => { if (!window.confirm(`Sell the selected Breadlets for ${massSellTotal.toLocaleString()} Tokens?`)) return; if (await massSell(sellQuantities)) setMassSellOpen(false); }} className="bazaar-buy-button mt-4 disabled:opacity-40">Sell for <img src="/assets/token.svg" alt="" />{massSellTotal.toLocaleString()}</button></div></div>}
 
-      {/* Selected Bread Detail Modal */}
-      {selected && (
+      {/* Phones: the Breadlet opens as a pop-up card. */}
+      {selected && !wide && (
         <BlookDetail
           reward={selected}
           quantity={owned(selected.name)}
@@ -3880,7 +3893,7 @@ function SellPicker({ name, art, each, most, onCancel, onSell }: { name: string;
           <button key={pick.label} type="button" className={count === pick.value ? "is-on" : ""} onClick={() => set(pick.value)}>{pick.label}</button>
         ))}
       </div>
-      <p className="sell-picker-total"><img src="/assets/Bread%20bucks.svg" alt="" />{(count * each).toLocaleString()} <small>Bread Bucks</small></p>
+      <p className="sell-picker-total"><img src="/assets/token.svg" alt="" />{(count * each).toLocaleString()} <small>Tokens</small></p>
       <div className="sell-picker-actions">
         <button type="button" onClick={onCancel}>Cancel</button>
         <button type="button" className="is-sell" onClick={() => onSell(count)}>Sell {count}</button>
@@ -3900,7 +3913,9 @@ function BlookDetail({
   wished,
   toggleLock,
   toggleWish,
+  inline = false,
 }: {
+  inline?: boolean;
   reward: Reward;
   quantity: number;
   equipped: boolean;
@@ -3920,10 +3935,10 @@ function BlookDetail({
   const sellable = equipped ? quantity - 1 : quantity;
   const canSell = sellable > 0 && !locked;
   const [selling, setSelling] = useState(false);
-  return (
-    <div className="modal-layer fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 px-5 backdrop-blur-sm" onClick={onClose}>
-      <div className="blook-card" style={{ "--rarity": stallColors[reward.rarity] || stallColors.Common } as React.CSSProperties} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="blook-card-name">
-        <button type="button" onClick={onClose} className="blook-card-close" aria-label="Close"><X size={18} /></button>
+  useEffect(() => setSelling(false), [reward.name]);
+  const card = (
+      <div className={`blook-card${inline ? " is-inline" : ""}`} style={{ "--rarity": stallColors[reward.rarity] || stallColors.Common } as React.CSSProperties} onClick={(event) => event.stopPropagation()} role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-labelledby="blook-card-name">
+        {!inline && <button type="button" onClick={onClose} className="blook-card-close" aria-label="Close"><X size={18} /></button>}
         {selling && (
           <SellPicker
             name={reward.name}
@@ -3942,7 +3957,7 @@ function BlookDetail({
         {quantity > 0 ? (
           <div className="blook-card-owned">
             <b>{quantity} owned{equipped ? " · equipped" : ""}</b>
-            <small><img src="/assets/Bread%20bucks.svg" alt="" />Worth {worth.toLocaleString()} each{exist ? ` · ${exist.toLocaleString()} in the game` : ""}</small>
+            <small><img src="/assets/token.svg" alt="" />Worth {worth.toLocaleString()} each{exist ? ` · ${exist.toLocaleString()} in the game` : ""}</small>
           </div>
         ) : (
           <div className="blook-card-owned is-missing">
@@ -3958,7 +3973,7 @@ function BlookDetail({
               title={locked ? "Unlock this Breadlet to sell it" : !canSell ? "Equip a different Breadlet to sell your last copy" : undefined}
               onClick={() => setSelling(true)}
             >
-              <img src="/assets/Bread%20bucks.svg" alt="" />Sell
+              <img src="/assets/token.svg" alt="" />Sell
             </button>
             <button type="button" onClick={toggleLock} aria-pressed={locked} title={locked ? "Allow selling, recycling and trading again" : "Protect it from selling, recycling and trading"}>
               <Lock size={16} aria-hidden="true" />{locked ? "Unlock" : "Lock"}
@@ -3973,6 +3988,11 @@ function BlookDetail({
           </div>
         )}
       </div>
+  );
+  if (inline) return card;
+  return (
+    <div className="modal-layer fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 px-5 backdrop-blur-sm" onClick={onClose}>
+      {card}
     </div>
   );
 }
@@ -4096,8 +4116,8 @@ function ClaimPopup({ player, isGuest, spin, onClose }: { player: Player; isGues
     window.requestAnimationFrame(tick);
   };
   const rarity = result ? wheelRarityFor(result) : "";
-  const icon = result?.type === "material" ? materialArtFor(result.material || "Gold") : "/assets/Bread%20bucks.svg";
-  const unit = result?.type === "material" ? result.material : "Bread Bucks";
+  const icon = result?.type === "material" ? materialArtFor(result.material || "Gold") : "/assets/token.svg";
+  const unit = result?.type === "material" ? result.material : "Tokens";
   const counted = phase === "counting" || phase === "done";
   return createPortal(
     <div className="claim-pop-layer" onClick={(event) => { if (event.target === event.currentTarget && closable) onClose(); }}>
@@ -4105,7 +4125,7 @@ function ClaimPopup({ player, isGuest, spin, onClose }: { player: Player; isGues
         {closable && <button type="button" className="claim-pop-close" onClick={onClose} aria-label="Close">×</button>}
         <div className="claim-pop-rays" aria-hidden="true" />
         <p className="claim-pop-kicker">{phase === "done" ? `You won · ${rarity}` : isGuest ? "Free claim" : "Hourly claim"}</p>
-        <h2 id="claim-pop-title" className="claim-pop-title">{phase === "done" ? "Nice!" : phase === "counting" ? "Counting…" : locked ? "Not yet!" : "Your Bread Bucks are ready!"}</h2>
+        <h2 id="claim-pop-title" className="claim-pop-title">{phase === "done" ? "Nice!" : phase === "counting" ? "Counting…" : locked ? "Not yet!" : "Your Tokens are ready!"}</h2>
         <div className="claim-pop-stage">
           {phase === "done" && <RewardBurst rarity={rarity} />}
           <img src={icon} alt="" className="claim-pop-icon" />
@@ -4139,35 +4159,35 @@ function WheelTab({
     <div className="max-w-6xl">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#bde8ff]">{isGuest ? "Claim Bread Bucks · unlimited free claims" : "Claim Bread Bucks · once every hour"}</p>
-          <h1 className="page-sign mt-2 text-4xl font-black">Claim Bread Bucks</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.3em] text-[#bde8ff]">{isGuest ? "Claim Tokens · unlimited free claims" : "Claim Tokens · once every hour"}</p>
+          <h1 className="page-sign mt-2 text-4xl font-black">Claim Tokens</h1>
         </div>
         <button type="button" onClick={() => setOddsOpen(true)} aria-label="View possible prizes and chances" title="Possible prizes and chances" className="odds-info-button">i</button>
       </div>
       <div className="mt-8">
         <button onClick={onClaim} className="sidebar-dark-action rounded-xl bg-amber-300 px-10 py-3 text-lg font-black text-slate-950 shadow-lg transition hover:bg-amber-200">
-          {locked ? `Next claim in ${waitLabel}` : "Claim Bread Bucks"}
+          {locked ? `Next claim in ${waitLabel}` : "Claim Tokens"}
         </button>
       </div>
       {oddsOpen && <div className="modal-layer fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-sm" onClick={() => setOddsOpen(false)}>
         <section role="dialog" aria-modal="true" aria-labelledby="crate-odds-title" className="odds-card" onClick={(event) => event.stopPropagation()}>
           <header className="odds-header">
-            <img src="/assets/Bread%20bucks.svg" alt="" className="odds-bag" />
-            <div className="min-w-0 flex-1"><small>Claim Bread Bucks</small><h2 id="crate-odds-title">Possible prizes</h2></div>
+            <img src="/assets/token.svg" alt="" className="odds-bag" />
+            <div className="min-w-0 flex-1"><small>Claim Tokens</small><h2 id="crate-odds-title">Possible prizes</h2></div>
             <button type="button" onClick={() => setOddsOpen(false)} aria-label="Close prize chances" className="odds-close">×</button>
           </header>
           <div className="odds-list">
             {wheelRewards.map((reward) => {
               const rarity = wheelRarityFor(reward);
-              const icon = reward.type === "tokens" ? "/assets/Bread%20bucks.svg" : materialArtFor(reward.material || "Gold");
+              const icon = reward.type === "tokens" ? "/assets/token.svg" : materialArtFor(reward.material || "Gold");
               return <div key={reward.label} className="odds-row" style={{ ["--rarity" as string]: ODDS_RARITY_COLOR[rarity] || "#d8d2c4" }}>
                 <span className="odds-art"><img src={icon} alt="" className="h-full w-full object-contain" /></span>
-                <span className="odds-name"><b>{reward.type === "tokens" ? `${reward.amount.toLocaleString()} Bread Bucks` : `${reward.amount} ${reward.material}`}</b><em>{rarity}</em></span>
+                <span className="odds-name"><b>{reward.type === "tokens" ? `${reward.amount.toLocaleString()} Tokens` : `${reward.amount} ${reward.material}`}</b><em>{rarity}</em></span>
                 <span className="odds-chance">{reward.chance}%</span>
               </div>;
             })}
           </div>
-          <p className="odds-footer"><img src="/assets/Bread%20bucks.svg" alt="" />Balance: {player.tokens.toLocaleString()} tokens</p>
+          <p className="odds-footer"><img src="/assets/token.svg" alt="" />Balance: {player.tokens.toLocaleString()} tokens</p>
         </section>
       </div>}
     </div>
@@ -4398,11 +4418,11 @@ function Bazaar({
             step="1"
             className="bazaar-filter-control"
             placeholder="Price"
-            aria-label={`Listing price, maximum ${MAX_MARKETPLACE_PRICE.toLocaleString()} Bread Bucks`}
+            aria-label={`Listing price, maximum ${MAX_MARKETPLACE_PRICE.toLocaleString()} Tokens`}
           />
           <button className="bazaar-buy-button px-6">List Breadlet</button>
-          {lastSale !== null && <p className="text-sm font-black md:col-span-3">Last sold for {lastSale.toLocaleString()} Bread Bucks.</p>}
-          <p className="text-sm font-bold opacity-80 md:col-span-3">10% Bazaar fee: if it sells, you get {Math.max(0, Math.floor(Number(price) || 0) - Math.floor((Math.floor(Number(price) || 0)) * BAZAAR_FEE_RATE)).toLocaleString()} Bread Bucks.</p>
+          {lastSale !== null && <p className="text-sm font-black md:col-span-3">Last sold for {lastSale.toLocaleString()} Tokens.</p>}
+          <p className="text-sm font-bold opacity-80 md:col-span-3">10% Bazaar fee: if it sells, you get {Math.max(0, Math.floor(Number(price) || 0) - Math.floor((Math.floor(Number(price) || 0)) * BAZAAR_FEE_RATE)).toLocaleString()} Tokens.</p>
         </form>
       )}
       {view === "auctions" ? (
@@ -4438,12 +4458,12 @@ function Bazaar({
                   <span className="bazaar-stall-counter">
                     <span className="bazaar-stall-name">{wishlist.includes(name) ? "★ " : ""}{name}</span>
                     {raps[name]
-                      ? <span className="bazaar-stall-rap" title="Recent average price: the average of the last 10 sales"><small>RAP</small><img src="/assets/Bread%20bucks.svg" alt="" />{raps[name].toLocaleString()}</span>
+                      ? <span className="bazaar-stall-rap" title="Recent average price: the average of the last 10 sales"><small>RAP</small><img src="/assets/token.svg" alt="" />{raps[name].toLocaleString()}</span>
                       : <span className="bazaar-stall-rap bazaar-stall-rap-none">No sales yet</span>}
                     {existCounts[name] ? <span className="bazaar-stall-exist" title="How many exist in the whole game">{existCounts[name].toLocaleString()} exist</span> : null}
                   </span>
                 </span>
-                <span className="bazaar-price-sign">{quantity ? <><img src="/assets/Bread%20bucks.svg" alt="" />from {lowest.toLocaleString()}<small>· {quantity} for sale</small></> : "Not for sale"}</span>
+                <span className="bazaar-price-sign">{quantity ? <><img src="/assets/token.svg" alt="" />from {lowest.toLocaleString()}<small>· {quantity} for sale</small></> : "Not for sale"}</span>
               </button>
             );
           })}
@@ -4556,7 +4576,7 @@ function BlookListingsModal({
         <div className="bazaar-price-history">
           <p className="text-xs font-black uppercase tracking-widest opacity-70">Recent sales</p>
           {sales === null ? <p className="text-sm font-bold opacity-70">Loading…</p> : sales.length ? <>
-            <p className="text-sm font-bold">Average of the last {sales.length}: <b>{averageSale.toLocaleString()}</b> Bread Bucks</p>
+            <p className="text-sm font-bold">Average of the last {sales.length}: <b>{averageSale.toLocaleString()}</b> Tokens</p>
             <div className="bazaar-price-chips">{sales.map((sale, index) => <span key={index} title={new Date(sale.soldAt).toLocaleString()}>{sale.price.toLocaleString()}</span>)}</div>
           </> : <p className="text-sm font-bold opacity-70">No sales yet.</p>}
         </div>
@@ -4568,16 +4588,16 @@ function BlookListingsModal({
                 <strong className="block truncate text-lg">{offer.seller}{offer.seller === player.username ? " (you)" : ""}</strong>
                 <small className="block text-sm opacity-75">{listedAgo(offer.listedAt)}{Number(offer.quantity) > 1 ? ` · ${offer.quantity} available` : ""}</small>
               </span>
-              <span className="bazaar-offer-price"><img src="/assets/Bread%20bucks.svg" alt="Bread Bucks" />{offer.price.toLocaleString()}</span>
+              <span className="bazaar-offer-price"><img src="/assets/token.svg" alt="Tokens" />{offer.price.toLocaleString()}</span>
             </button>
           ))}
         </div>
         {selected && (
           <footer className="mt-4">
             <button type="button" onClick={() => void act()} disabled={busy || (!ownListing && remaining < 0)} className={ownListing ? "bazaar-takedown-button" : "bazaar-buy-button"}>
-              {ownListing ? "Take down listing" : remaining < 0 ? "Not enough Bread Bucks" : <>Buy for <img src="/assets/Bread%20bucks.svg" alt="" />{selected.price.toLocaleString()}</>}
+              {ownListing ? "Take down listing" : remaining < 0 ? "Not enough Tokens" : <>Buy for <img src="/assets/token.svg" alt="" />{selected.price.toLocaleString()}</>}
             </button>
-            {!ownListing && <p className="mt-2 text-center text-sm font-bold opacity-80">From <b>{selected.seller}</b> · you&apos;ll have {Math.max(0, remaining).toLocaleString()} Bread Bucks left</p>}
+            {!ownListing && <p className="mt-2 text-center text-sm font-bold opacity-80">From <b>{selected.seller}</b> · you&apos;ll have {Math.max(0, remaining).toLocaleString()} Tokens left</p>}
           </footer>
         )}
       </section>
@@ -4678,7 +4698,7 @@ function ListingModal({ listing, close, buy, isGuest }: { listing: Listing; clos
         </div>
         <h2 className="mt-4 text-2xl font-black text-white">{listing.blook}</h2>
         <p className="mt-1 text-sm text-[#9cc8e8]">{rarityFor(listing.blook)} · Seller: {listing.seller}</p>
-        <p className="mt-3 text-xl font-black text-[#ffe2a0]">{isGuest ? "FREE" : `${listing.price} Bread Bucks`}</p>
+        <p className="mt-3 text-xl font-black text-[#ffe2a0]">{isGuest ? "FREE" : `${listing.price} Tokens`}</p>
         <div className="mt-6 grid grid-cols-2 gap-3">
           <button onClick={close} className="rounded-xl bg-[#18558f] px-3 py-3 text-sm font-bold text-[#bde8ff] hover:bg-[#24649c]">Close</button>
           <button onClick={() => buy(listing)} className="rounded-xl bg-[#39a8f5] px-3 py-3 text-sm font-black text-[#031426] hover:bg-[#73c8ff]">Buy Bread</button>
@@ -4872,7 +4892,7 @@ function ChatClanTag({ clan }: { clan: ChatClan }) {
             <b>{clan.name}</b>
             {clan.owner && <span><Crown size={14} /> Owned by {clan.owner}</span>}
             <span><Users size={14} /> {clan.members}{clan.capacity ? `/${clan.capacity}` : ""} members</span>
-            <span><img src="/assets/Bread%20bucks.svg" alt="" /> {clan.treasury.toLocaleString()}</span>
+            <span><img src="/assets/token.svg" alt="" /> {clan.treasury.toLocaleString()}</span>
           </span>
         </span>
       </>}
@@ -4891,7 +4911,7 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
   // Messages that @mention this player get highlighted.
   const mentionPattern = useMemo(() => new RegExp(`(^|[^\\w@])@${player.username.replace(/[^a-zA-Z0-9_]/g, "")}\\b`, "i"), [player.username]);
   // Word game prizes are paid on the server; when the bot announces that this player won,
-  // reload the balance so the Bread Bucks show up right away instead of after a refresh.
+  // reload the balance so the Tokens show up right away instead of after a refresh.
   // Messages already in chat when it opens are only marked as seen.
   const seenWinMessages = useRef<Set<string> | null>(null);
   useEffect(() => {
@@ -5635,8 +5655,8 @@ function LeaderboardTab({ player, showBadge, openPlayerProfile }: { player: Play
   const rest = entries.slice(3, 18);
   const ordinal = (rank: number) => (rank === 1 ? "1st" : rank === 2 ? "2nd" : "3rd");
   const openEntry = (entry: LeaderboardEntry) => { if (entry.profileName) void openPlayerProfile(entry.profileName); };
-  const valueLabel = board === "players" ? "Bread Bucks" : board === "garden" ? "Garden Tokens" : "treasury";
-  const valueArt = board === "garden" ? "/assets/garden/garden-token.svg" : "/assets/Bread%20bucks.svg";
+  const valueLabel = board === "players" ? "Tokens" : board === "garden" ? "Garden Tokens" : "treasury";
+  const valueArt = board === "garden" ? "/assets/garden/garden-token.svg" : "/assets/token.svg";
 
   return (
     <div className="leaderboard-page mx-auto w-full max-w-5xl">
@@ -5646,7 +5666,7 @@ function LeaderboardTab({ player, showBadge, openPlayerProfile }: { player: Play
       </div>
       <div className="leaderboard-tabs mt-4 flex gap-3">
         {(["players", "garden", "clans"] as const).map((item) => (
-          <button key={item} type="button" aria-pressed={board === item} onClick={() => setBoard(item)} className="leaderboard-tab rounded-full border-2 px-5 py-2 text-sm font-black">{item === "players" ? "Most Bread Bucks" : item === "garden" ? "Most Garden Tokens" : "Top Clans"}</button>
+          <button key={item} type="button" aria-pressed={board === item} onClick={() => setBoard(item)} className="leaderboard-tab rounded-full border-2 px-5 py-2 text-sm font-black">{item === "players" ? "Most Tokens" : item === "garden" ? "Most Garden Tokens" : "Top Clans"}</button>
         ))}
       </div>
       {status === "error" && <p role="alert" className="mt-4 rounded-lg border border-[#CC5500] bg-[#27251F] px-3 py-2 text-sm text-white">{error}</p>}
@@ -5795,8 +5815,8 @@ function PromoTab({
 function ResourcesTab({ open, kidMode = false }: { open: (tab: "promo" | "bank" | "referrals") => void; kidMode?: boolean }) {
   const resources = [
     { title: "Promo Codes", description: "Redeem a Breadlet code for its reward.", icon: <Percent size={22} />, tab: "promo" as const },
-    { title: "Refer a Friend", description: "Share your code and earn 500 Bread Bucks per signup.", icon: <Gift size={22} />, tab: "referrals" as const },
-  { title: "Bread Bucks Bank", description: "See a running total of your Bread Bucks spending.", icon: <img src="/assets/piggy bank.svg" alt="" className="h-7 w-7 object-contain" />, tab: "bank" as const },
+    { title: "Refer a Friend", description: "Share your code and earn 500 Tokens per signup.", icon: <Gift size={22} />, tab: "referrals" as const },
+  { title: "Tokens Bank", description: "See a running total of your Tokens spending.", icon: <img src="/assets/piggy bank.svg" alt="" className="h-7 w-7 object-contain" />, tab: "bank" as const },
   ];
   return (
     <div className="resources-workspace mx-auto w-full max-w-5xl">
@@ -5822,7 +5842,7 @@ function ResourcesTab({ open, kidMode = false }: { open: (tab: "promo" | "bank" 
 }
 
 const referralRewards = [
-  { at: 1, label: "Every signup with your code", reward: "500 Bread Bucks each" },
+  { at: 1, label: "Every signup with your code", reward: "500 Tokens each" },
   { at: 25, label: "25 referrals", reward: "Verified badge" },
   { at: 50, label: "50 referrals (max)", reward: "Your own custom code" },
 ];
@@ -5866,7 +5886,7 @@ function ReferralsTab({ isGuest }: { isGuest: boolean }) {
         {info && <button type="button" className="mt-3 rounded-xl bg-[#E77D22] px-5 py-2 font-black text-white" onClick={() => { void navigator.clipboard?.writeText(info.code); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied!" : "Copy code"}</button>}
         <p className="mt-4 text-sm font-bold">{count} / 50 players invited</p>
         <div className="mx-auto mt-2 h-3 w-full max-w-sm overflow-hidden rounded-full bg-black/40"><div className="h-full bg-[#E77D22]" style={{ width: `${Math.min(100, count * 2)}%` }} /></div>
-        <p className="bank-note mt-3 text-xs leading-5">New players type your code when they sign up. You get 500 Bread Bucks for each one, up to 50.</p>
+        <p className="bank-note mt-3 text-xs leading-5">New players type your code when they sign up. You get 500 Tokens for each one, up to 50.</p>
         {error && <p className="mt-2 text-sm font-bold text-[#ff5a4d]">{error}</p>}
       </section>
       <section className="bank-card mt-4 rounded-3xl border p-6">
@@ -5917,10 +5937,10 @@ function TokenBankTab({ isGuest }: { isGuest: boolean }) {
       <h1 className="page-sign mt-2 text-4xl font-black">Token Bank</h1>
       <section className="bank-card mt-6 overflow-hidden rounded-3xl border p-6 sm:p-9">
         <div className="bank-total-block text-center">
-          <p className="text-xs font-black uppercase tracking-[0.2em]">Total Bread Bucks spent</p>
+          <p className="text-xs font-black uppercase tracking-[0.2em]">Total Tokens spent</p>
           <p className="mt-2 text-4xl font-black tabular-nums sm:text-5xl">{loading ? "…" : isGuest ? "0" : bank?.totalSpent.toLocaleString() || "0"}</p>
-          <p className="mt-1 text-sm font-bold">Bread Bucks</p>
-          <p className="mt-3 text-sm font-black">Shared bank balance: {loading ? "…" : (bank?.bankBalance || 0).toLocaleString()} Bread Bucks</p>
+          <p className="mt-1 text-sm font-bold">Tokens</p>
+          <p className="mt-3 text-sm font-black">Shared bank balance: {loading ? "…" : (bank?.bankBalance || 0).toLocaleString()} Tokens</p>
         </div>
         <img src="/assets/piggy bank.svg" alt="Piggy bank" className="mx-auto mt-5 h-48 w-48 object-contain drop-shadow-xl sm:h-56 sm:w-56" />
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -6273,7 +6293,7 @@ function AdminTab({
       <div className="grid gap-6 md:grid-cols-2">
         <div className="rounded-3xl border border-[#3d91cd] bg-[#103f75] p-6 shadow-md">
           <h2 className="text-xl font-black text-[#bde8ff] flex items-center gap-2">
-            <img src="/assets/Bread%20bucks.svg" alt="" className="h-6 w-6" /> Token Controls
+            <img src="/assets/token.svg" alt="" className="h-6 w-6" /> Token Controls
           </h2>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[100, 1000, 10000, 100000].map((amt) => (
@@ -6289,7 +6309,7 @@ function AdminTab({
               onChange={(e) => setTokenAmount(e.target.value)}
               type="number"
               min="0"
-              placeholder="Custom Bread Bucks amount"
+              placeholder="Custom Tokens amount"
               className="min-w-0 flex-1 rounded-xl border border-[#3d91cd] bg-[#0c3b70] px-4 py-3 text-white outline-none"
             />
             <button onClick={() => grantReward(targetId, { operation: "add", tokens: Number(tokenAmount) || 0 })} className="rounded-xl bg-[#39a8f5] px-4 py-3 font-black text-[#031426] hover:bg-[#73c8ff]">Add</button>
@@ -6613,7 +6633,7 @@ function ClanTab({
       return;
     }
     if (!isGuest && player.tokens < 5000) {
-      setCreateError("Creating a clan requires 5,000 Bread Bucks.");
+      setCreateError("Creating a clan requires 5,000 Tokens.");
       return;
     }
     if (isGuest) {
@@ -6821,7 +6841,7 @@ function ClanTab({
     if (!clan?.id || !isOwner || isGuest) return;
     const memberTotal = Math.max(1, clanMembers.length || clan.members || 1);
     const share = Math.floor(clan.treasury / memberTotal);
-    if (!window.confirm(`Disband ${clan.name}? This deletes the clan for everyone. The ${clan.treasury.toLocaleString()} Bread Bucks in the clan bank are split between all ${memberTotal} member${memberTotal === 1 ? "" : "s"} (about ${share.toLocaleString()} each).`)) return;
+    if (!window.confirm(`Disband ${clan.name}? This deletes the clan for everyone. The ${clan.treasury.toLocaleString()} Tokens in the clan bank are split between all ${memberTotal} member${memberTotal === 1 ? "" : "s"} (about ${share.toLocaleString()} each).`)) return;
     if (window.prompt(`Type the clan name (${clan.name}) to disband it.`)?.trim().toLowerCase() !== clan.name.trim().toLowerCase()) return;
     const response = await fetch("/api/clans", {
       method: "PATCH",
@@ -6839,7 +6859,7 @@ function ClanTab({
     setMembershipClanId("");
     setClan("");
     await loadClans();
-    window.alert(`${result.name || "Your clan"} was disbanded. You got ${((Number(result.share) || 0) + (Number(result.leftover) || 0)).toLocaleString()} Bread Bucks from the clan bank.`);
+    window.alert(`${result.name || "Your clan"} was disbanded. You got ${((Number(result.share) || 0) + (Number(result.leftover) || 0)).toLocaleString()} Tokens from the clan bank.`);
   };
 
   const kickClanMember = async (member: ClanMemberRecord) => {
@@ -6908,7 +6928,7 @@ function ClanTab({
       {showCreate && <div className="modal-layer fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-black/75 px-5 py-6 backdrop-blur-sm">
         <div className="clan-panel w-full max-w-2xl rounded-3xl border p-6">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-black">Create a clan · {isGuest ? "FREE" : "5,000 Bread Bucks"}</h2>
+            <h2 className="text-xl font-black">Create a clan · {isGuest ? "FREE" : "5,000 Tokens"}</h2>
             <button type="button" onClick={() => setShowCreate(false)} className="clan-text-muted">Close</button>
           </div>
           <label className="clan-text-muted mt-4 block text-sm font-bold" htmlFor="clan-profile-blook-search">Choose any Blook as your clan profile</label>
@@ -6983,7 +7003,7 @@ function ClanTab({
           <section id="clan-upgrades" className="clan-panel scroll-mt-6 rounded-3xl border p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="clan-eyebrow text-xs font-black uppercase tracking-widest">Chapter 2</p><h2 className="mt-1 text-2xl font-black">Clan upgrades</h2><p className="clan-text-muted mt-1 text-sm">Owners spend the shared treasury to unlock clan features.</p></div><span className="clan-treasury rounded-full px-3 py-1.5 text-sm font-black">{clan.treasury.toLocaleString()} tokens</span></div>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              {upgradeOptions.map((upgrade) => <article key={upgrade.feature} className="clan-upgrade-card rounded-2xl border p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-black">{upgrade.title}{upgrade.level ? <span className="clan-eyebrow ml-2 text-xs">{upgrade.level}</span> : null}</h3><p className="clan-text-muted mt-1 text-sm leading-5">{upgrade.detail}</p></div>{upgrade.owned && <span className="clan-owned-badge rounded-full px-2.5 py-1 text-[10px] font-black uppercase">Unlocked</span>}</div><button type="button" disabled={isGuest || upgrade.owned || clan.treasury < upgrade.price} onClick={() => void upgradeClan(upgrade.feature)} className="clan-upgrade-button mt-4 w-full rounded-lg px-3 py-2.5 text-sm font-black disabled:cursor-not-allowed disabled:opacity-45">{upgrade.owned ? "Purchased" : `Unlock · ${upgrade.price.toLocaleString()} Bread Bucks`}</button></article>)}
+              {upgradeOptions.map((upgrade) => <article key={upgrade.feature} className="clan-upgrade-card rounded-2xl border p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-black">{upgrade.title}{upgrade.level ? <span className="clan-eyebrow ml-2 text-xs">{upgrade.level}</span> : null}</h3><p className="clan-text-muted mt-1 text-sm leading-5">{upgrade.detail}</p></div>{upgrade.owned && <span className="clan-owned-badge rounded-full px-2.5 py-1 text-[10px] font-black uppercase">Unlocked</span>}</div><button type="button" disabled={isGuest || upgrade.owned || clan.treasury < upgrade.price} onClick={() => void upgradeClan(upgrade.feature)} className="clan-upgrade-button mt-4 w-full rounded-lg px-3 py-2.5 text-sm font-black disabled:cursor-not-allowed disabled:opacity-45">{upgrade.owned ? "Purchased" : `Unlock · ${upgrade.price.toLocaleString()} Tokens`}</button></article>)}
             </div>
             {clan.nameChangeUnlocked && <div className="mt-5 flex flex-col gap-2 sm:flex-row"><input aria-label="New clan name" value={renamedClan} onChange={(event) => setRenamedClan(event.target.value)} maxLength={30} className="clan-input min-w-0 flex-1 rounded-xl border px-3 py-2.5" /><button type="button" onClick={() => void renameClan()} disabled={renamedClan.trim().length < 2 || renamedClan.trim() === clan.name} className="clan-primary-button rounded-xl px-4 py-2.5 font-black disabled:opacity-45">Save clan name</button></div>}
             {(clan.colorsUnlocked || clan.fallTheme) && <div className="mt-5"><label htmlFor="clan-theme" className="clan-text-muted mb-2 block text-sm font-bold">Clan color theme</label><select id="clan-theme" value={clan.theme} onChange={(event) => void upgradeClan("theme", event.target.value)} className="clan-input rounded-xl border px-4 py-3">{themeOptions.map((theme) => <option key={theme} value={theme}>{themeNames[theme]}</option>)}</select></div>}
@@ -7012,7 +7032,7 @@ function ClanTab({
               <h3>{item.name}</h3>
               {item.ownerName && <p><Crown size={16} aria-hidden="true" />Owned by {item.ownerName}</p>}
               <p><Users size={16} aria-hidden="true" />{item.members}/{item.memberCapacity} members</p>
-              <p><img src="/assets/Bread%20bucks.svg" alt="" aria-hidden="true" />{item.treasury.toLocaleString()}</p>
+              <p><img src="/assets/token.svg" alt="" aria-hidden="true" />{item.treasury.toLocaleString()}</p>
               <p className="clan-discover-description" title={item.description}>{item.description || "A Breadlet community."}</p>
               {status && <button type="button" disabled={!canRequest} onClick={() => void handleRequestClan(item)} className="clan-discover-join">{status}</button>}
             </div>

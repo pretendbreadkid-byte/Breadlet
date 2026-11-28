@@ -30,7 +30,7 @@ export function GamesTab({ tokens, onBalance }: { tokens: number; onBalance: (to
     <div className="casino-page flex flex-col gap-3">
       <div className="casino-floor-top">
         <h1>Breadlet Casino</h1>
-        <p className="casino-balance"><img src="/assets/Bread%20bucks.svg" alt="" aria-hidden="true" />{tokens.toLocaleString()}</p>
+        <p className="casino-balance"><img src="/assets/token.svg" alt="" aria-hidden="true" />{tokens.toLocaleString()}</p>
         <div className="casino-corner-buttons">
           <button type="button" className="casino-play" onClick={() => setOpen("cashier")}><Coins size={18} aria-hidden="true" />Buy chips</button>
           <button type="button" className="casino-play" onClick={() => setOpen("shop")}><ShoppingBag size={18} aria-hidden="true" />Chip Shop</button>

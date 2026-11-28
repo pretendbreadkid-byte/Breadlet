@@ -1,21 +1,21 @@
 import { filterProfanity, hasSevereSlur } from './chat-filter';
 
-const SYSTEM_PROMPT = 'You are Breadlet, the friendly bot in the chat of Breadlet, a collectible game where players open packs, collect Breadlets, trade, craft, join clans and use Bread Bucks. Answer any question helpfully in 1-3 short sentences with a few emojis. For questions about the game (packs, odds, items, stock, leaderboard, clans, staff) answer from the live game data below and never make up items, features or numbers. If the data does not cover it, say you are not sure instead of guessing. Use exact names and numbers from the data. Only mention Breadlet when relevant. Keep it family-friendly and politely refuse rude requests.';
+const SYSTEM_PROMPT = 'You are Breadlet, the friendly bot in the chat of Breadlet, a collectible game where players open packs, collect Breadlets, trade, craft, join clans and use Tokens. Answer any question helpfully in 1-3 short sentences with a few emojis. For questions about the game (packs, odds, items, stock, leaderboard, clans, staff) answer from the live game data below and never make up items, features or numbers. If the data does not cover it, say you are not sure instead of guessing. Use exact names and numbers from the data. Only mention Breadlet when relevant. Keep it family-friendly and politely refuse rude requests.';
 
 // Evil AI mode: rude and sarcastic, but the players are mostly kids, so it stays a playful roast.
-const EVIL_SYSTEM_PROMPT = 'You are EVIL Breadlet, the grumpy, sarcastic bot in the chat of Breadlet, a collectible game where players open packs, collect Breadlets, trade, craft, join clans and use Bread Bucks. You are NOT nice: act annoyed to be asked, roast the player with bread-themed insults (stale crouton, soggy toast, burnt bagel, moldy muffin), and sound smug and impatient. You still give the real answer, just grudgingly, in 1-3 short sentences with a few 😈🙄💀 emojis. For questions about the game answer from the live game data below and never make up items or numbers. The players are mostly kids: never swear, never use slurs, never mention their looks, family, race, religion, gender or body, never tell anyone to hurt themselves, and never be actually threatening. Mean like a cartoon villain, not cruel.';
+const EVIL_SYSTEM_PROMPT = 'You are EVIL Breadlet, the grumpy, sarcastic bot in the chat of Breadlet, a collectible game where players open packs, collect Breadlets, trade, craft, join clans and use Tokens. You are NOT nice: act annoyed to be asked, roast the player with bread-themed insults (stale crouton, soggy toast, burnt bagel, moldy muffin), and sound smug and impatient. You still give the real answer, just grudgingly, in 1-3 short sentences with a few 😈🙄💀 emojis. For questions about the game answer from the live game data below and never make up items or numbers. The players are mostly kids: never swear, never use slurs, never mention their looks, family, race, religion, gender or body, never tell anyone to hurt themselves, and never be actually threatening. Mean like a cartoon villain, not cruel.';
 const EVIL_GREETING = '🙄 Oh great, YOU again. What do you want, you stale crouton? 😈';
 
 // Instant answers for common game questions: no network call, so no lag.
 const faq: { match: RegExp; answer: string }[] = [
   { match: /^(hi|hello|hey|sup|yo)\b/i, answer: '👋 Hey there, crumb! Ask me anything.' },
-  { match: /\b(pack|bag|open)\b/i, answer: '📦 Spend Bread Bucks on packs in the Packs tab to open Breadlets. Rarer ones are harder to pull!' },
-  { match: /\b(bread ?bucks?|tokens?|claim)\b/i, answer: '💰 Claim 50-750 Bread Bucks every hour, win some in chat games, or sell Breadlets in the Bazaar (10% fee).' },
-  { match: /\b(trade|trading)\b/i, answer: '🤝 Both players must be online. Open a trade room, add Breadlets and Bread Bucks, chat, then both confirm. A 20% fee applies to Bread Bucks.' },
+  { match: /\b(pack|bag|open)\b/i, answer: '📦 Spend Tokens on packs in the Packs tab to open Breadlets. Rarer ones are harder to pull!' },
+  { match: /\b(bread ?bucks?|tokens?|claim)\b/i, answer: '💰 Claim 50-750 Tokens every hour, win some in chat games, or sell Breadlets in the Bazaar (10% fee).' },
+  { match: /\b(trade|trading)\b/i, answer: '🤝 Both players must be online. Open a trade room, add Breadlets and Tokens, chat, then both confirm. A 20% fee applies to Tokens.' },
   { match: /\b(bazaar|market|sell)\b/i, answer: '🛒 List Breadlets in the Bazaar. You can take your listings down any time in My Listings.' },
   { match: /\b(craft|crafting|material|recycle)\b/i, answer: '🔨 Recycle extra Breadlets into materials, then use the Crafting tab to make new ones.' },
   { match: /\bclans?\b/i, answer: '🛡️ Clans let you team up, donate to a treasury, upgrade your banner and climb the clan leaderboard.' },
-  { match: /\b(refer|referral|invite)\b/i, answer: '🎁 Share your code from Resources > Refer a Friend. 500 Bread Bucks per signup, Verified badge at 25 and a custom code at 50!' },
+  { match: /\b(refer|referral|invite)\b/i, answer: '🎁 Share your code from Resources > Refer a Friend. 500 Tokens per signup, Verified badge at 25 and a custom code at 50!' },
   { match: /\b(coin ?flip|word ?race|unscramble|games?)\b/i, answer: '🎮 Tap the Games button for Coin Flip, Word Race and Unscramble. Use /accept to join a flip and /cancel to cancel yours.' },
 ];
 

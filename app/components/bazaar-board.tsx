@@ -44,13 +44,13 @@ export function BazaarTags({ notes, mine, onOpen, BlookArt }: {
       {notes.map((item) => (
         <button key={item.name} type="button" onClick={() => onOpen(item.name)} className={`price-tag${item.quantity ? "" : " is-closed"}`}
           style={{ "--rarity": item.color } as Record<string, string>}
-          aria-label={`${item.name} (${item.rarity}), ${item.quantity ? `${item.quantity} for sale from ${item.lowest.toLocaleString()} Bread Bucks` : "not for sale"}`}>
+          aria-label={`${item.name} (${item.rarity}), ${item.quantity ? `${item.quantity} for sale from ${item.lowest.toLocaleString()} Tokens` : "not for sale"}`}>
           <span className="price-tag-hole" aria-hidden="true" />
           {item.wished && <span className="price-tag-wish" title="On your wishlist">★</span>}
           <span className="price-tag-art"><BlookArt name={item.name} className="h-full w-full" /></span>
           <span className="price-tag-name">{item.name}</span>
           {item.quantity
-            ? <span className="price-tag-price"><img src="/assets/Bread%20bucks.svg" alt="" />{item.lowest.toLocaleString()}</span>
+            ? <span className="price-tag-price"><img src="/assets/token.svg" alt="" />{item.lowest.toLocaleString()}</span>
             : <span className="price-tag-price is-none">Not for sale</span>}
           <span className="price-tag-meta">{item.quantity ? `${item.quantity} for sale` : item.rarity}</span>
         </button>
@@ -74,13 +74,13 @@ export function BazaarBoard({ notes, mine, onOpen, BlookArt }: {
         <button key={item.name} type="button" onClick={() => onOpen(item.name)}
           className={`board-note${item.quantity ? "" : " is-closed"}`}
           style={{ "--tilt": `${tiltFor(item.name)}deg`, backgroundImage: `url(${noticeFor(item.rarity)})` } as Record<string, string>}
-          aria-label={`${item.name} (${item.rarity}), ${item.quantity ? `${item.quantity} for sale from ${item.lowest.toLocaleString()} Bread Bucks` : "not for sale"}`}>
+          aria-label={`${item.name} (${item.rarity}), ${item.quantity ? `${item.quantity} for sale from ${item.lowest.toLocaleString()} Tokens` : "not for sale"}`}>
           {item.wished && <span className="board-wish" title="On your wishlist">★</span>}
           <span className="board-art"><BlookArt name={item.name} className="h-full w-full" /></span>
           <span className="board-tag" aria-hidden="true">
             <b>{item.name}</b>
             {item.quantity
-              ? <span className="board-tag-price"><img src="/assets/Bread%20bucks.svg" alt="" />{item.lowest.toLocaleString()}{item.quantity > 1 && <small>· {item.quantity} for sale</small>}</span>
+              ? <span className="board-tag-price"><img src="/assets/token.svg" alt="" />{item.lowest.toLocaleString()}{item.quantity > 1 && <small>· {item.quantity} for sale</small>}</span>
               : <span className="board-tag-price is-none">Not for sale</span>}
           </span>
         </button>
