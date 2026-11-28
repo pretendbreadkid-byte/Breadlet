@@ -3687,7 +3687,7 @@ function InventoryTab({
   useLayoutEffect(() => {
     const measure = () => {
       const top = layoutRef.current?.getBoundingClientRect().top;
-      if (top !== undefined) setBoardHeight(Math.max(360, Math.floor(window.innerHeight - top - 18)));
+      if (top !== undefined) setBoardHeight(Math.max(360, Math.floor(window.innerHeight - top - 30)));
     };
     measure();
     // Again once the page-open animation (which slides the page a little) has finished.

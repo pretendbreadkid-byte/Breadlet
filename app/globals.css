@@ -4819,3 +4819,4 @@ main.breadlet-blue-theme.breadlet-blue-theme [data-nav-id="calendar"] svg { anim
 .inv-layout .inv-side .blook-card.is-inline .blook-card-actions button { background: #8a3c0c; border: 3px solid #5a2600; }
 .inv-layout .inv-side .blook-card.is-inline .blook-card-actions button:hover:not(:disabled) { background: #9c4612; }
 .inv-layout .inv-side .blook-card.is-inline .blook-card-actions .blook-card-equip { background: #f0894a; border-color: #7a3300; }
+@media (min-width: 768px) { .inv-top { padding-right: 170px; } }
