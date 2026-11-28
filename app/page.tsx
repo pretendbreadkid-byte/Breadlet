@@ -3681,6 +3681,20 @@ function InventoryTab({
   const tedReward: Reward = { name: "Ted", rarity: "Unique", weight: 0, art: artFor("Ted") };
   const tedQuantity = owned(tedReward.name);
   const shown = selected;
+  // The board and panel reach exactly to the bottom of the screen: measured from where they start.
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const [boardHeight, setBoardHeight] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const top = layoutRef.current?.getBoundingClientRect().top;
+      if (top !== undefined) setBoardHeight(Math.max(360, Math.floor(window.innerHeight - top - 18)));
+    };
+    measure();
+    // Again once the page-open animation (which slides the page a little) has finished.
+    const later = window.setTimeout(measure, 900);
+    window.addEventListener("resize", measure);
+    return () => { window.clearTimeout(later); window.removeEventListener("resize", measure); };
+  }, []);
   // Wide screens show the clicked Breadlet in a panel beside the board; phones get a pop-up.
   const [wide, setWide] = useState(false);
   useEffect(() => {
@@ -3783,7 +3797,7 @@ function InventoryTab({
         </div>
       </div>
 
-      <div className={`inv-layout${shown && wide ? " has-side" : ""}`}>
+      <div ref={layoutRef} className={`inv-layout${shown && wide ? " has-side" : ""}`} style={boardHeight ? ({ "--inv-h": `${boardHeight}px` } as React.CSSProperties) : undefined}>
         <div className="inv-board">
           {catalog.map((capsule) => {
             const visible = capsule.pool.filter((reward) => matches(reward.name, reward.rarity, owned(reward.name)));

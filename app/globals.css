@@ -4804,3 +4804,18 @@ main.breadlet-blue-theme.breadlet-blue-theme [data-nav-id="calendar"] svg { anim
 .inv-layout .inv-side { position: sticky; top: 0; display: flex; height: calc(100dvh - 236px); min-height: 360px; flex-direction: column; justify-content: center; padding: 16px; border: 5px solid #7a3300; border-radius: 22px; background: #b4561c; box-shadow: 0 6px 0 #5a2600; }
 .inv-layout .inv-side .blook-card.is-inline { width: 100%; max-width: none; margin: 0; padding: 26px 18px 20px; box-shadow: none; }
 .inv-layout .inv-side .blook-card.is-inline .blook-card-art { width: 180px; height: 180px; }
+
+/* My Breadlets, round 4: measured height (to the bottom of the screen), and the side card in the
+   board's own orange instead of black, scrolling inside the panel if it's ever too tall. */
+.inv-layout .inv-board, .inv-layout .inv-side { height: var(--inv-h, calc(100dvh - 236px)); }
+@media (max-width: 767px) { .inv-layout .inv-board { height: auto; } }
+.inv-layout .inv-side { justify-content: flex-start; overflow-y: auto; scrollbar-color: #f3c08a #8a3c0c; }
+.inv-layout .inv-side .blook-card.is-inline { flex-shrink: 0; gap: 8px; padding: 8px 4px 4px; border-radius: 0; background: transparent; animation: none; }
+.inv-layout .inv-side .blook-card.is-inline h2 { font-size: 1.6rem; text-shadow: 0 3px 0 #5a2600; }
+.inv-layout .inv-side .blook-card.is-inline .blook-card-rarity small { color: #ffe3c2; }
+.inv-layout .inv-side .blook-card.is-inline .blook-card-art { width: 150px; height: 150px; margin: 6px 0; }
+.inv-layout .inv-side .blook-card.is-inline .blook-card-owned small { color: #ffe3c2; }
+.inv-layout .inv-side .blook-card.is-inline .blook-card-close { background: #8a3c0c; color: #fff3df; }
+.inv-layout .inv-side .blook-card.is-inline .blook-card-actions button { background: #8a3c0c; border: 3px solid #5a2600; }
+.inv-layout .inv-side .blook-card.is-inline .blook-card-actions button:hover:not(:disabled) { background: #9c4612; }
+.inv-layout .inv-side .blook-card.is-inline .blook-card-actions .blook-card-equip { background: #f0894a; border-color: #7a3300; }
