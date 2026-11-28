@@ -4760,9 +4760,8 @@ main.breadlet-blue-theme.breadlet-blue-theme [data-nav-id="calendar"] svg { anim
 .inv-check.is-action { background: #e77d22; }
 .inv-check:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #5a2600; }
 .inv-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (min-width: 1100px) { .inv-layout { grid-template-columns: minmax(0, 1fr) 330px; } }
-.inv-board { max-height: calc(100vh - 230px); min-height: 360px; overflow-y: auto; padding: 18px 22px 24px; border: 5px solid #7a3300; border-radius: 22px; background: #b4561c; box-shadow: 0 6px 0 #5a2600, inset 0 0 0 3px rgba(255, 210, 150, .15); scrollbar-color: #f3c08a #8a3c0c; }
-@media (max-width: 1099px) { .inv-board { max-height: none; } }
+.inv-board { height: calc(100dvh - 236px); min-height: 360px; overflow-y: auto; padding: 18px 22px 24px; border: 5px solid #7a3300; border-radius: 22px; background: #b4561c; box-shadow: 0 6px 0 #5a2600, inset 0 0 0 3px rgba(255, 210, 150, .15); scrollbar-color: #f3c08a #8a3c0c; }
+@media (max-width: 767px) { .inv-board { height: auto; } }
 .inv-pack { position: relative; padding-bottom: 18px; }
 .inv-pack-head { position: relative; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 0 8px; border-bottom: 4px solid rgba(255, 240, 220, .85); overflow: hidden; }
 .inv-pack-head::before { content: ""; position: absolute; inset: 0; background-image: var(--pack-art); background-size: 34px 34px; background-repeat: space; opacity: .14; filter: grayscale(.2); pointer-events: none; }
@@ -4791,3 +4790,24 @@ main.breadlet-blue-theme.breadlet-blue-theme [data-nav-id="calendar"] svg { anim
 .inv-side-totals b img { width: 22px; height: 22px; }
 .inv-side-totals small { font-weight: 800; color: #ffe3c2; }
 .inv-side .blook-card.is-inline { padding: 22px 16px 18px; } .inv-side .blook-card.is-inline .blook-card-art { width: 160px; height: 160px; }
+
+/* My Breadlets, round 2: every picture fills the same box; the picked Breadlet's info opens under it. */
+.inv-tiles { grid-auto-flow: row dense; }
+.inv-tile { overflow: visible; }
+.inv-tile-art { position: absolute; inset: 4px; display: block; }
+.inv-tile-art > * { width: 100%; height: 100%; }
+.inv-tile-art .reward-art-img, .inv-tile-shadow { width: 100%; height: 100%; object-fit: contain; }
+.inv-tile-lock { z-index: 1; }
+.inv-detail { grid-column: 1 / -1; display: flex; justify-content: center; padding: 4px 0 8px; }
+.inv-detail .blook-card.is-inline { width: min(100%, 640px); display: grid; grid-template-columns: 170px minmax(0, 1fr); grid-template-areas: "art name" "art rarity" "art owned" "art actions"; align-items: center; justify-items: start; column-gap: 22px; row-gap: 4px; padding: 20px 24px; text-align: left; border: 4px solid color-mix(in srgb, var(--rarity) 70%, #fff3df); box-shadow: 0 6px 0 #5a2600; }
+.inv-detail .blook-card.is-inline h2 { grid-area: name; padding: 0 36px 0 0; text-align: left; }
+.inv-detail .blook-card.is-inline .blook-card-rarity { grid-area: rarity; align-items: flex-start; }
+.inv-detail .blook-card.is-inline .blook-card-art { grid-area: art; width: 170px; height: 170px; margin: 0; }
+.inv-detail .blook-card.is-inline .blook-card-owned { grid-area: owned; align-items: flex-start; margin: 4px 0; text-align: left; }
+.inv-detail .blook-card.is-inline .blook-card-actions { grid-area: actions; width: 100%; }
+@media (max-width: 560px) {
+  .inv-detail .blook-card.is-inline { grid-template-columns: 1fr; grid-template-areas: "name" "rarity" "art" "owned" "actions"; justify-items: center; text-align: center; }
+  .inv-detail .blook-card.is-inline h2 { padding: 0 36px; text-align: center; }
+  .inv-detail .blook-card.is-inline .blook-card-rarity, .inv-detail .blook-card.is-inline .blook-card-owned { align-items: center; text-align: center; }
+  .inv-detail .blook-card.is-inline .blook-card-art { width: 150px; height: 150px; }
+}

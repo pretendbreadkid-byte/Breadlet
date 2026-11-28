@@ -3670,15 +3670,6 @@ function InventoryTab({
   const [rarityFilter, setRarityFilter] = useState("All");
   const [show, setShow] = useState<"all" | "owned" | "missing">("all");
   const locked = new Set(player.lockedBlooks || []);
-  // Wide screens show the picked Breadlet in a side panel; phones use a pop-up.
-  const [wide, setWide] = useState(false);
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 1100px)");
-    const sync = () => setWide(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
   const filtering = Boolean(search.trim()) || rarityFilter !== "All" || show !== "all";
   const matches = (name: string, rarity: string, quantity: number) =>
     (!search.trim() || name.toLowerCase().includes(search.trim().toLowerCase()))
@@ -3689,8 +3680,7 @@ function InventoryTab({
     player.inventory.filter((item) => item === name).length;
   const tedReward: Reward = { name: "Ted", rarity: "Unique", weight: 0, art: artFor("Ted") };
   const tedQuantity = owned(tedReward.name);
-  const equippedReward = player.equipped ? ({ name: player.equipped, rarity: rarityFor(player.equipped), weight: 0 } as Reward) : null;
-  const shown = selected || equippedReward;
+  const shown = selected;
 
   const catalog = liveCapsules.map((capsule) => {
     const extras = (PACK_EXTRAS[capsule.name] || []).map((name) => ({ name, rarity: rarityFor(name), weight: 0 }));
@@ -3725,19 +3715,19 @@ function InventoryTab({
         key={reward.name}
         type="button"
         title={quantity ? `${reward.name} (x${quantity})` : `${reward.name} (not collected yet)`}
-        onClick={() => (quantity || inspectLocked) && setSelected(reward)}
+        onClick={() => (quantity || inspectLocked) && setSelected(isSelected ? null : reward)}
         aria-pressed={isSelected}
         className={`inv-tile${quantity ? "" : " is-missing"}${isSelected ? " is-selected" : ""}`}
         style={{ "--rarity": stallColors[reward.rarity] || stallColors.Common } as React.CSSProperties}
       >
-        {quantity ? (
-          <RewardArt name={reward.name} art={artFor(reward.name)} className={`h-full w-full ${rewardEffectClassFor(reward.name, reward.rarity)}`} />
-        ) : (
-          <>
+        <span className="inv-tile-art">
+          {quantity ? (
+            <RewardArt name={reward.name} art={artFor(reward.name)} className={`h-full w-full ${rewardEffectClassFor(reward.name, reward.rarity)}`} />
+          ) : (
             <img src={artFor(reward.name)} alt="" className="inv-tile-shadow" />
-            <Lock size={18} className="inv-tile-lock" aria-hidden="true" />
-          </>
-        )}
+          )}
+        </span>
+        {!quantity && <Lock size={18} className="inv-tile-lock" aria-hidden="true" />}
         {quantity > 0 && <span className="inv-tile-count">{quantity}</span>}
         {locked.has(reward.name) && quantity > 0 && <span className="blook-lock-badge" title="Locked"><Lock size={11} aria-hidden="true" /></span>}
         {!quantity && (player.wishlist || []).includes(reward.name) && <span className="blook-wish-badge" title="On your wishlist">★</span>}
@@ -3745,6 +3735,25 @@ function InventoryTab({
       </button>
     );
   };
+  const detailFor = (reward: Reward) => (
+    <div key={`${reward.name}-info`} className="inv-detail">
+      <BlookDetail
+        inline
+        reward={reward}
+        quantity={owned(reward.name)}
+        equipped={player.equipped === reward.name}
+        onClose={() => setSelected(null)}
+        equip={equip}
+        sell={sell}
+        locked={locked.has(reward.name)}
+        wished={(player.wishlist || []).includes(reward.name)}
+        toggleLock={() => toggleLock(reward.name)}
+        toggleWish={() => toggleWish(reward.name)}
+      />
+    </div>
+  );
+  const tilesWithInfo = (items: { reward: Reward; inspectLocked: boolean }[]) => items.flatMap(({ reward, inspectLocked }) =>
+    shown?.name === reward.name ? [collectionTile(reward, inspectLocked), detailFor(reward)] : [collectionTile(reward, inspectLocked)]);
   const miscItems = [
     ...(showTed ? [{ reward: tedReward, inspectLocked: false }] : []),
     ...filteredOther.map((name) => ({ reward: { name, rarity: rarityFor(name), weight: 0, art: artFor(name) } as Reward, inspectLocked: true })),
@@ -3753,11 +3762,6 @@ function InventoryTab({
   const anyBagMatch = catalog.some((capsule) => capsule.pool.some((reward) => matches(reward.name, reward.rarity, owned(reward.name))));
   const rarityOptions = ["All", ...rarityOrder.filter((rarity) => rarity !== "Chroma")];
   const massSellTotal = sellableBreads.reduce((total, bread) => total + (sellQuantities[bread.name] || 0) * sellValueForBlook(bread.name, rarityFor(bread.name)), 0);
-
-  // Collection totals for the info panel.
-  const uniqueOwned = new Set(player.inventory).size;
-  const collectionValue = player.inventory.reduce((total, name) => total + sellValueForBlook(name, rarityFor(name)), 0);
-  const rarityCounts = rarityOrder.filter((rarity) => rarity !== "Chroma").map((rarity) => ({ rarity, count: player.inventory.filter((name) => rarityFor(name) === rarity).length })).filter((entry) => entry.count > 0);
 
   return (
     <div className="inv-page">
@@ -3785,66 +3789,23 @@ function InventoryTab({
                   <span className={`inv-pack-progress${collected === base.length ? " is-complete" : ""}`} title="Breadlets collected from this bag (Shiny not counted)">{collected}/{base.length}</span>
                   {capsule.retired && <span className="inv-pack-retired">Retired</span>}
                 </div>
-                <div className="inv-tiles">{visible.map((reward) => collectionTile(reward))}</div>
+                <div className="inv-tiles">{tilesWithInfo(visible.map((reward) => ({ reward, inspectLocked: true })))}</div>
               </section>
             );
           })}
           {miscItems.length > 0 && (
             <section className="inv-pack">
               <div className="inv-pack-head"><h2>Misc</h2></div>
-              <div className="inv-tiles">{miscItems.map(({ reward, inspectLocked }) => collectionTile(reward, inspectLocked))}</div>
+              <div className="inv-tiles">{tilesWithInfo(miscItems)}</div>
             </section>
           )}
           {filtering && !anyBagMatch && !miscItems.length && <p className="py-10 text-center font-bold text-white/80">No Breadlets match those filters.</p>}
         </div>
 
-        {/* Wide screens: the Breadlet you picked (your equipped one to start) shows here. */}
-        {wide && (
-          <aside className="inv-side">
-            {shown ? (
-              <BlookDetail
-                inline
-                reward={shown}
-                quantity={owned(shown.name)}
-                equipped={player.equipped === shown.name}
-                onClose={() => setSelected(null)}
-                equip={equip}
-                sell={sell}
-                locked={locked.has(shown.name)}
-                wished={(player.wishlist || []).includes(shown.name)}
-                toggleLock={() => toggleLock(shown.name)}
-                toggleWish={() => toggleWish(shown.name)}
-              />
-            ) : <p className="inv-side-empty">Click a Breadlet to see it here.</p>}
-            <div className="inv-side-stats">
-              <div className="inv-side-rarities">{rarityCounts.map(({ rarity, count }) => <span key={rarity} title={rarity} style={{ "--rarity": stallColors[rarity] || stallColors.Common } as React.CSSProperties}><i />{count.toLocaleString()}</span>)}</div>
-              <div className="inv-side-totals">
-                <p><b>{player.inventory.length.toLocaleString()}</b><small>Breadlets</small></p>
-                <p><b>{uniqueOwned.toLocaleString()}</b><small>Different</small></p>
-                <p><b><img src="/assets/token.svg" alt="" />{collectionValue >= 10000 ? `${(collectionValue / 1000).toFixed(1).replace(/\.0$/, "")}K` : collectionValue.toLocaleString()}</b><small>Value</small></p>
-              </div>
-            </div>
-          </aside>
-        )}
       </div>
 
       {massSellOpen && <div className="modal-layer fixed inset-0 z-[10000] flex items-center justify-center bg-black/80 px-4 py-6 backdrop-blur-sm"><div className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-2xl border border-[#3d91cd] bg-[#103f75] p-5"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-widest text-[#9cc8e8]">Collection</p><h2 className="text-2xl font-black">Mass sell Breadlets</h2></div><button onClick={() => setMassSellOpen(false)} className="rounded-lg bg-[#18558f] px-3 py-2 font-bold">Close</button></div><p className="mt-2 text-sm text-[#9cc8e8]">Choose extra copies to sell. One copy of every Breadlet is always kept{lockedCount ? `, and ${lockedCount} locked Breadlet${lockedCount === 1 ? " is" : "s are"} left out` : ""}.</p><div className="mt-3 grid grid-cols-2 gap-2"><button type="button" onClick={() => selectExtras(true)} className="rounded-lg bg-[#18558f] px-3 py-2 text-sm font-black">All extras below Epic</button><button type="button" onClick={() => selectExtras(false)} className="rounded-lg bg-[#18558f] px-3 py-2 text-sm font-black">All extras</button></div><div className="mt-4 flex-1 space-y-2 overflow-y-auto">{sellableBreads.map((bread) => <label key={bread.name} className="flex items-center gap-3 rounded-xl bg-[#0c3b70] p-3"><RewardArt name={bread.name} art={artFor(bread.name)} className="h-12 w-12 shrink-0" /><span className="min-w-0 flex-1 truncate font-bold">{bread.name}<small className="ml-2 text-[#9cc8e8]">up to {bread.available}</small></span><input aria-label={`${bread.name} sell quantity`} type="number" min="0" max={bread.available} value={sellQuantities[bread.name] || 0} onChange={(event) => setSellQuantities({ ...sellQuantities, [bread.name]: Math.min(bread.available, Math.max(0, Math.floor(Number(event.target.value) || 0))) })} className="w-20 rounded-lg bg-[#072a54] px-3 py-2 text-white" /></label>)}</div><button disabled={!massSellTotal} onClick={async () => { if (!window.confirm(`Sell the selected Breadlets for ${massSellTotal.toLocaleString()} Tokens?`)) return; if (await massSell(sellQuantities)) setMassSellOpen(false); }} className="bazaar-buy-button mt-4 disabled:opacity-40">Sell for <img src="/assets/token.svg" alt="" />{massSellTotal.toLocaleString()}</button></div></div>}
 
-      {/* Phones: the Breadlet opens as a pop-up card. */}
-      {selected && !wide && (
-        <BlookDetail
-          reward={selected}
-          quantity={owned(selected.name)}
-          equipped={player.equipped === selected.name}
-          onClose={() => setSelected(null)}
-          equip={equip}
-          sell={sell}
-          locked={locked.has(selected.name)}
-          wished={(player.wishlist || []).includes(selected.name)}
-          toggleLock={() => toggleLock(selected.name)}
-          toggleWish={() => toggleWish(selected.name)}
-        />
-      )}
     </div>
   );
 }
@@ -3938,7 +3899,7 @@ function BlookDetail({
   useEffect(() => setSelling(false), [reward.name]);
   const card = (
       <div className={`blook-card${inline ? " is-inline" : ""}`} style={{ "--rarity": stallColors[reward.rarity] || stallColors.Common } as React.CSSProperties} onClick={(event) => event.stopPropagation()} role={inline ? "region" : "dialog"} aria-modal={inline ? undefined : true} aria-labelledby="blook-card-name">
-        {!inline && <button type="button" onClick={onClose} className="blook-card-close" aria-label="Close"><X size={18} /></button>}
+        <button type="button" onClick={onClose} className="blook-card-close" aria-label="Close"><X size={18} /></button>
         {selling && (
           <SellPicker
             name={reward.name}
