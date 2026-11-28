@@ -3681,6 +3681,15 @@ function InventoryTab({
   const tedReward: Reward = { name: "Ted", rarity: "Unique", weight: 0, art: artFor("Ted") };
   const tedQuantity = owned(tedReward.name);
   const shown = selected;
+  // Wide screens show the clicked Breadlet in a panel beside the board; phones get a pop-up.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1000px)");
+    const sync = () => setWide(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   const catalog = liveCapsules.map((capsule) => {
     const extras = (PACK_EXTRAS[capsule.name] || []).map((name) => ({ name, rarity: rarityFor(name), weight: 0 }));
@@ -3736,7 +3745,7 @@ function InventoryTab({
     );
   };
   const detailFor = (reward: Reward) => (
-    <div key={`${reward.name}-info`} className="inv-detail">
+    <div key={`${reward.name}-info`} className={wide ? "inv-side" : "modal-layer fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 px-5 backdrop-blur-sm"} onClick={wide ? undefined : () => setSelected(null)}>
       <BlookDetail
         inline
         reward={reward}
@@ -3752,8 +3761,7 @@ function InventoryTab({
       />
     </div>
   );
-  const tilesWithInfo = (items: { reward: Reward; inspectLocked: boolean }[]) => items.flatMap(({ reward, inspectLocked }) =>
-    shown?.name === reward.name ? [collectionTile(reward, inspectLocked), detailFor(reward)] : [collectionTile(reward, inspectLocked)]);
+  const tilesWithInfo = (items: { reward: Reward; inspectLocked: boolean }[]) => items.map(({ reward, inspectLocked }) => collectionTile(reward, inspectLocked));
   const miscItems = [
     ...(showTed ? [{ reward: tedReward, inspectLocked: false }] : []),
     ...filteredOther.map((name) => ({ reward: { name, rarity: rarityFor(name), weight: 0, art: artFor(name) } as Reward, inspectLocked: true })),
@@ -3775,7 +3783,7 @@ function InventoryTab({
         </div>
       </div>
 
-      <div className="inv-layout">
+      <div className={`inv-layout${shown && wide ? " has-side" : ""}`}>
         <div className="inv-board">
           {catalog.map((capsule) => {
             const visible = capsule.pool.filter((reward) => matches(reward.name, reward.rarity, owned(reward.name)));
@@ -3801,6 +3809,7 @@ function InventoryTab({
           )}
           {filtering && !anyBagMatch && !miscItems.length && <p className="py-10 text-center font-bold text-white/80">No Breadlets match those filters.</p>}
         </div>
+        {shown && detailFor(shown)}
 
       </div>
 
