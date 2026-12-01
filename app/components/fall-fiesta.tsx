@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { FIESTA_SHOP, LEAVES_PER_SHOWER, LEFTOVER_BLOOKBERRY_PRICE, LEFTOVER_BUCKS_PER_LEAF, LEFTOVER_CLAN_THEME_PRICE, SHOWER_MINUTES, fiestaOver, showerAt } from "../../lib/fall-fiesta";
+import { MiningEventTab } from "./mining-event";
+import { miningShown } from "../../lib/mining-event";
 import { BATTLE_PASS_TIERS, BREAKING_BAD_BADGE, BREAKING_BAD_BREADLETS, CRYSTAL_ART, GLOBAL_BATCH_GOAL } from "../../lib/breaking-bad";
 
 // Breadlet Fall Fiesta: the hourly leaf shower over the whole game, and the Event tab's leaf shop.
@@ -167,8 +169,22 @@ const UPCOMING_BREADLETS = BREAKING_BAD_BREADLETS;
 
 export function EventTab({ isGuest, onBought }: { isGuest: boolean; onBought: () => void }) {
   const now = useNow();
+  // Breadlet Goes Mining runs the Event tab while it's on (and for a week after, with the results).
+  if (miningShown(now)) return <MiningWithRedeem isGuest={isGuest} onBought={onBought} />;
   if (fiestaOver(now)) return <BreakingBadEventTab isGuest={isGuest} onBought={onBought} />;
   return <FallFiestaEventTab isGuest={isGuest} onBought={onBought} now={now} />;
+}
+
+// The mining event page, keeping the "Redeem leaves" button for leftover Fall Fiesta leaves.
+function MiningWithRedeem({ isGuest, onBought }: { isGuest: boolean; onBought: () => void }) {
+  const [redeemOpen, setRedeemOpen] = useState(false);
+  return (
+    <div className="relative">
+      {!isGuest && <button type="button" className="event-redeem-corner" onClick={() => setRedeemOpen(true)}><img src="/assets/breadlets/fall-fiesta/fall-leaf.webp" alt="" aria-hidden="true" />Redeem leaves</button>}
+      <MiningEventTab isGuest={isGuest} />
+      {redeemOpen && <LeafRedeem onClose={() => setRedeemOpen(false)} onBought={onBought} />}
+    </div>
+  );
 }
 
 // After the Fiesta: the whole Event tab is Breadlet Breaks Bad, with a "Redeem leaves" button in

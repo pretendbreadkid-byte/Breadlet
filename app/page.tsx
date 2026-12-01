@@ -17,6 +17,7 @@ import { BreadletExplore } from "./components/breadlet-explore";
 import { GAMES_CHANGED_EVENT } from "./components/chat-games";
 import { AdminAbusePanel, AdminEventsLayer } from "./components/admin-events";
 import { EventTab, FallFiestaLayer } from "./components/fall-fiesta";
+import { MiningLayer } from "./components/mining-event";
 import { AdventCalendar } from "./components/advent-calendar";
 import { FIESTA_SHOP } from "../lib/fall-fiesta";
 import { TermsGate, TermsModal } from "./components/terms";
@@ -251,6 +252,7 @@ const badgeDescriptions: Record<string, string> = {
   Artist: "Drew artwork for Breadlet.",
   Birthday: "Happy birthday! Given by an admin on your birthday.",
   "Fall Fiesta": "Earned in the Breadlet Fall Fiesta.",
+  Miner: "Finished in the top 500 of Breadlet Goes Mining.",
   "Breadlet Breaks Bad": "From the Breadlet Breaks Bad event.",
   "High Roller": "Given to players who do a coin flip over 100K Tokens.",
 };
@@ -281,6 +283,7 @@ const badgeIconFor = (badge: string) => ({
   Artist: "/assets/badges/artist.svg?v=3",
   Birthday: "/assets/badges/birthday.svg",
   "Fall Fiesta": "/assets/badges/fall-fiesta.svg",
+  Miner: "/assets/badges/miner.svg",
   "Breadlet Breaks Bad": "/assets/badges/breadlet-breaks-bad.svg",
   "High Roller": "/assets/badges/high-roller.svg",
 })[badge] || "/assets/badges/verified.svg";
@@ -467,6 +470,10 @@ const artFor = (name: string) =>
     Tanuki: "/assets/breadlets/fall-bag/tanuki.svg",
     "Caramel Apple": "/assets/breadlets/fall-bag/caramel-apple.svg",
     "Pilgrim Ted": "/assets/breadlets/fall-bag/pilgrim-ted.webp",
+    // Breadlet Goes Mining prizes
+    "Gold Coin": "/assets/breadlets/mining/gold-coin.svg",
+    "Silver Coin": "/assets/breadlets/mining/silver-coin.svg",
+    Pickaxe: "/assets/breadlets/mining/pickaxe.svg",
     "Autumn Kitsune": "/assets/breadlets/fall-bag/autumn-kitsune.webp",
     // Backyard Bag
     Chalk: "/assets/breadlets/backyard-bag/chalk.webp",
@@ -2378,6 +2385,7 @@ function MainPage() {
           {navLayout === "home" && !homeOpen && <button type="button" onClick={() => setHomeOpen(true)} className="layout-home-back"><Store size={18} />Home</button>}
           {player && !isGuest && !kidMode && <CoinFlipPopup onFinished={refreshPlayerFromServer} />}
           {player && !isGuest && <AdminEventsLayer onReward={refreshPlayerFromServer} />}
+          {player && !isGuest && <MiningLayer isGuest={isGuest} />}
           {player && !isGuest && <FallFiestaLayer onlineIds={onlineProfileIds} onTanuki={() => { void refreshPlayerFromServer({ full: true }); setNotice("You caught the Tanuki! 🦝 It's in your Breadlets now."); }} />}
           {player && !kidMode && <LiveTrade player={player} isGuest={isGuest} onlineProfileIds={onlineProfileIds} presenceReady={presenceReady} onlinePlayers={onlinePlayers} artFor={artFor} BlookArt={BlookImg} emojis={customEmojis} canManageEmojis={canManageEmojis} reloadEmojis={reloadEmojis} onPlayerRefresh={refreshPlayerFromServer} notify={setNotice} onTradeComplete={setTradeDoneNotice} />}
           {isGuest && <div className="guest-mode-banner mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"><span>Guest mode · all game actions are free · {guestProgressUnlocked ? "progress saves in this browser" : "progress lasts until you end this session"}</span><button onClick={leaveSession} className="font-black underline underline-offset-4">{guestProgressUnlocked ? "Exit guest" : "End session"}</button></div>}
@@ -5580,7 +5588,7 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
 /// Breadlets that belong with a bag in the collection and the Bazaar's bag filter, though the bag doesn't
 // give them: the Fall Fiesta leaf shop prizes go with the Fall Bag, the Gnome with the Winter Bag.
 // Retired bags shown in My Breadlets (tagged Retired), so their Breadlets aren't lumped into Misc.
-const RETIRED_IN_COLLECTION = ["Fall Bag"];
+const RETIRED_IN_COLLECTION = ["Fall Bag", "Breadlet Goes Mining"];
 const PACK_EXTRAS: Record<string, string[]> = {
   "Fall Bag": FIESTA_SHOP.filter((item) => !item.badge).map((item) => item.name),
   "Winter Bag": ["Gnome"],

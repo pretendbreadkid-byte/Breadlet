@@ -577,6 +577,23 @@ export const liveCapsules: Capsule[] = [
 ];
 
 export const legacyCapsules: Capsule[] = [
+  // Not a real bag: the Breadlet Goes Mining prizes (lib/mining-event.ts), won on the leaderboard.
+  {
+    name: "Breadlet Goes Mining",
+    price: 0,
+    art: "/assets/events/mining/gold-chunk.svg",
+    retired: true,
+    seasonal: true,
+    pool: rewards([
+      ["Gold Coin", "Unique"],
+      ["Silver Coin", "Unique"],
+      ["Pickaxe", "Unique"],
+    ], {
+      "Gold Coin": "/assets/breadlets/mining/gold-coin.svg",
+      "Silver Coin": "/assets/breadlets/mining/silver-coin.svg",
+      Pickaxe: "/assets/breadlets/mining/pickaxe.svg",
+    }),
+  },
   {
     name: "Fall Bag",
     price: 25,
