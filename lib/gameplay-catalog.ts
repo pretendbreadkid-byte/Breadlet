@@ -574,10 +574,16 @@ export const liveCapsules: Capsule[] = [
       "Queen Bee": "/assets/breadlets/backyard-bag/queen-bee.webp",
     }, { "Queen Bee": 0.005 }),
   },
+];
+
+export const legacyCapsules: Capsule[] = [
   {
     name: "Fall Bag",
     price: 25,
     seasonal: true,
+    // Retired after fall 2026. Kept whole (Breadlets, art and odds) so it can come back next fall:
+    // move it back into liveCapsules and set its date in seasonalPackOpensAt (lib/market-stock.ts).
+    retired: true,
     // Same tier odds as the Winter Bag (no Epic yet).
     rarityChances: { Epic: 6, Legendary: 1.5, Secret: 0.01 },
     art: "/assets/fall-bag-2.svg",
@@ -599,9 +605,6 @@ export const liveCapsules: Capsule[] = [
     // 0.01%), Autumn Kitsune 0.025% (Tanuki 0.005%).
     }, { Tanuki: 0.005, "Pilgrim Ted": 0.05, "Autumn Kitsune": 0.025 }),
   },
-];
-
-export const legacyCapsules: Capsule[] = [
   // Not a real bag: the Breadlets bought with leaves in the Fall Fiesta (lib/fall-fiesta.ts).
   {
     name: "Fall Fiesta",

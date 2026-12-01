@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { settleAuctionsSoon } from '../../../lib/auction-settle';
 import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
 import { isNameAllowed } from '../../../lib/chat-filter';
@@ -23,6 +24,9 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ error: 'Unauthenticated' }, { status: 401 });
   const inventoryAdmin = createAdminClient();
   if (!inventoryAdmin) return NextResponse.json({ error: 'Server inventory saving is not configured.' }, { status: 503 });
+  // Finish any Bazaar auctions that have run out, so an unsold Breadlet is back before we read the
+  // inventory (it used to wait until someone opened the Auctions tab).
+  await settleAuctionsSoon(inventoryAdmin);
   // Only re-check for alts when the device record was actually (re)written.
   void recordAccountDevice(inventoryAdmin, request, user.id).then((recorded) => recorded ? autoBanDeviceAlts(inventoryAdmin, request) : undefined).catch(() => undefined);
 

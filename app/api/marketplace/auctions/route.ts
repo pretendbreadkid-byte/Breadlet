@@ -3,6 +3,7 @@ import { kidModeBlock } from '../../../../lib/kid-mode';
 import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 import { notify } from '../../../../lib/inbox';
+import { settleAuctions as settle } from '../../../../lib/auction-settle';
 import { loadSiteEdits } from '../../../../lib/site-edits-server';
 import { isUntradableBreadlet, untradableReason } from '../../../../lib/gameplay-catalog';
 
@@ -21,25 +22,6 @@ async function session() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { response: NextResponse.json({ error: 'Unauthenticated' }, { status: 401 }) };
   return { admin, userId: user.id };
-}
-
-const nameOf = (blooks: Map<string, string>, id: string, shiny: boolean) => `${shiny ? 'Shiny ' : ''}${blooks.get(id) || 'Breadlet'}`;
-
-// Ends auctions whose time is up and tells the seller and winner.
-async function settle(admin: any) {
-  const { data, error } = await admin.rpc('settle_bazaar_auctions');
-  if (error || !Array.isArray(data) || !data.length) return;
-  const { data: blookRows } = await admin.from('blooks').select('id, name').in('id', Array.from(new Set(data.map((row: any) => row.blook))));
-  const blooks = new Map<string, string>((blookRows || []).map((row: any) => [row.id, row.name]));
-  for (const row of data) {
-    const name = nameOf(blooks, row.blook, row.shiny);
-    if (row.status === 'sold') {
-      await notify(admin, row.seller, 'bazaar_sale', { title: `Your ${name} auction sold!`, message: `It went for ${Number(row.price).toLocaleString()} Tokens. You got ${(row.price - row.fee).toLocaleString()} after the 10% fee.` });
-      await notify(admin, row.winner, 'bazaar_sale', { title: `You won the ${name} auction!`, message: `It's in your Breadlets now. You paid ${Number(row.price).toLocaleString()} Tokens.` });
-    } else {
-      await notify(admin, row.seller, 'bazaar_sale', { title: `Nobody bid on your ${name}`, message: 'The auction ended with no bids, so it is back in your Breadlets.' });
-    }
-  }
 }
 
 export async function GET() {

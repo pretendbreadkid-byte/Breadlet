@@ -3705,7 +3705,8 @@ function InventoryTab({
     return () => query.removeEventListener("change", sync);
   }, []);
 
-  const catalog = liveCapsules.map((capsule) => {
+  // Retired bags that still get their own section in the collection.
+  const catalog = [...liveCapsules, ...legacyCapsules.filter((capsule) => RETIRED_IN_COLLECTION.includes(capsule.name))].map((capsule) => {
     const extras = (PACK_EXTRAS[capsule.name] || []).map((name) => ({ name, rarity: rarityFor(name), weight: 0 }));
     return { ...capsule, pool: [...capsule.pool, ...extras] };
   });
@@ -5578,6 +5579,8 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
 
 /// Breadlets that belong with a bag in the collection and the Bazaar's bag filter, though the bag doesn't
 // give them: the Fall Fiesta leaf shop prizes go with the Fall Bag, the Gnome with the Winter Bag.
+// Retired bags shown in My Breadlets (tagged Retired), so their Breadlets aren't lumped into Misc.
+const RETIRED_IN_COLLECTION = ["Fall Bag"];
 const PACK_EXTRAS: Record<string, string[]> = {
   "Fall Bag": FIESTA_SHOP.filter((item) => !item.badge).map((item) => item.name),
   "Winter Bag": ["Gnome"],
