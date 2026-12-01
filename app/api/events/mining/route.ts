@@ -2,12 +2,12 @@ import { NextResponse } from 'next/server';
 import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 import { notify } from '../../../../lib/inbox';
-import { CHUNKS_PER_RUSH, GOLD_CHANCE, GOLD_POINTS, MINING_ENDS_AT, RUSH_MINUTES, RUSH_OFFSET_MINUTES, SILVER_POINTS, miningOver, prizesFor, rushAt } from '../../../../lib/mining-event';
+import { CHUNKS_PER_RUSH, GOLD_PER_RUSH, GOLD_POINTS, MINING_ENDS_AT, RUSH_MINUTES, RUSH_OFFSET_MINUTES, SILVER_POINTS, miningOver, prizesFor, rushAt } from '../../../../lib/mining-event';
 
 export const dynamic = 'force-dynamic';
 
 // Breadlet Goes Mining (lib/mining-event.ts, migration 0118).
-// GET: your score, rank and rocks broken this rush, plus the top 100. POST { action: 'mine' }.
+// GET: your points, place and chunks mined this rush, plus the top 100. POST { action: 'mine' }.
 const NOT_INSTALLED = new Set(['PGRST202', 'PGRST205', '42883', '42P01']);
 const ENDS = new Date(MINING_ENDS_AT).toISOString();
 
@@ -42,8 +42,8 @@ export async function GET() {
   await awardOnce(database);
   const rush = rushAt(Date.now());
   const [mine, top, thisRush] = await Promise.all([
-    database.from('mining_scores').select('points, gold, silver, updated_at').eq('profile_id', user.id).maybeSingle(),
-    database.from('mining_scores').select('profile_id, points, gold, silver').gt('points', 0).order('points', { ascending: false }).order('updated_at').limit(100),
+    database.from('mining_scores').select('points, updated_at').eq('profile_id', user.id).maybeSingle(),
+    database.from('mining_scores').select('profile_id, points').gt('points', 0).order('points', { ascending: false }).order('updated_at').limit(100),
     database.from('mining_rushes').select('chunks').eq('profile_id', user.id).eq('rush_at', new Date(rush.startsAt).toISOString()).maybeSingle(),
   ]);
   if (mine.error || top.error) {
@@ -64,9 +64,9 @@ export async function GET() {
   const { data: people } = ids.length ? await database.from('profiles').select('id, username, is_banned').in('id', ids) : { data: [] };
   const names = new Map((people || []).filter((row: any) => !row.is_banned).map((row: any) => [row.id, row.username]));
   const leaderboard = (top.data || []).filter((row: any) => names.has(row.profile_id)).map((row: any, index: number) => ({
-    place: index + 1, username: names.get(row.profile_id), points: row.points, gold: row.gold, silver: row.silver, you: row.profile_id === user.id,
+    place: index + 1, username: names.get(row.profile_id), points: row.points, you: row.profile_id === user.id,
   }));
-  return NextResponse.json({ ready: true, points, gold: mine.data?.gold || 0, silver: mine.data?.silver || 0, rank, rushChunks: thisRush.data?.chunks || 0, leaderboard });
+  return NextResponse.json({ ready: true, points, rank, rushChunks: thisRush.data?.chunks || 0, leaderboard });
 }
 
 export async function POST(request: Request) {
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
   if (body.action !== 'mine') return NextResponse.json({ error: 'Unknown action.' }, { status: 400 });
   const { data, error } = await session.database.rpc('mine_chunk', {
     p_profile_id: session.user.id, p_offset: RUSH_OFFSET_MINUTES, p_minutes: RUSH_MINUTES, p_limit: CHUNKS_PER_RUSH,
-    p_gold_chance: GOLD_CHANCE, p_gold_points: GOLD_POINTS, p_silver_points: SILVER_POINTS, p_ends_at: ENDS,
+    p_gold: body.gold === true, p_gold_cap: GOLD_PER_RUSH, p_gold_points: GOLD_POINTS, p_silver_points: SILVER_POINTS, p_ends_at: ENDS,
   });
   if (error) {
     if (NOT_INSTALLED.has(error.code || '')) return NextResponse.json({ error: 'The mining event is still being set up.' }, { status: 503 });

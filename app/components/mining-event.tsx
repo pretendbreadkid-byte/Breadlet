@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BADGE_TOP, CHUNKS_PER_RUSH, GOLD_POINTS, MINING_ART, MINING_BADGE, MINING_ENDS_AT, MINING_PRIZES, RUSH_MINUTES, SILVER_POINTS, miningOver, miningRunning, rushAt } from "../../lib/mining-event";
+import { BADGE_TOP, CHUNKS_PER_RUSH, GOLD_CHANCE, GOLD_POINTS, MINING_ART, MINING_BADGE, MINING_ENDS_AT, MINING_PRIZES, RUSH_MINUTES, SILVER_POINTS, miningOver, miningRunning, rushAt } from "../../lib/mining-event";
 
-// Breadlet Goes Mining (lib/mining-event.ts): the rocks that drop during a rush (MiningLayer, on
-// every page) and the Event tab page (MiningEventTab) with your score and the leaderboard.
+// Breadlet Goes Mining (lib/mining-event.ts): the chunks that drop during a rush (MiningLayer, on
+// every page) and the Event tab page (MiningEventTab): your points, the leaderboard, the prizes and,
+// at the bottom, how to play.
 
-type Entry = { place: number; username: string; points: number; gold: number; silver: number; you: boolean };
-type MiningState = { ready: boolean; points: number; gold: number; silver: number; rank: number | null; rushChunks: number; leaderboard: Entry[] };
+type Entry = { place: number; username: string; points: number; you: boolean };
+type MiningState = { ready: boolean; points: number; rank: number | null; rushChunks: number; leaderboard: Entry[] };
+const EMPTY: MiningState = { ready: false, points: 0, rank: null, rushChunks: 0, leaderboard: [] };
 
 const useNow = (every = 1000) => {
   const [now, setNow] = useState(() => Date.now());
@@ -20,10 +22,10 @@ const useMining = (refreshKey: unknown) => {
   const load = useCallback(async () => {
     const response = await fetch("/api/events/mining").catch(() => null);
     const data = await response?.json().catch(() => null);
-    if (response?.ok && data) setState(data.ready === false ? { ready: false, points: 0, gold: 0, silver: 0, rank: null, rushChunks: 0, leaderboard: [] } : data);
+    if (response?.ok && data) setState(data.ready === false ? EMPTY : data);
   }, []);
   useEffect(() => { void load(); }, [load, refreshKey]);
-  return { state, setState, load };
+  return { state, load };
 };
 
 const clock = (ms: number) => {
@@ -33,59 +35,58 @@ const clock = (ms: number) => {
   return hours ? `${hours}h ${minutes}m` : `${minutes}:${String(seconds).padStart(2, "0")}`;
 };
 
-const newRock = (id: number, delay: number) => ({ id, left: 4 + Math.random() * 84, delay, duration: 2.8 + Math.random() * 1.6, size: 96 + Math.random() * 40, spin: Math.random() < 0.5 ? -1 : 1 });
+// The prize a place wins (the best one), for the little icon on the leaderboard.
+const prizeArtFor = (place: number) => MINING_PRIZES.find((prize) => place <= prize.top)?.art || (place <= BADGE_TOP ? MINING_ART.badge : null);
 
-// Rocks dropping during the hourly rush. Click one to break it open.
+const newChunk = (id: number, delay: number) => ({ id, gold: Math.random() < GOLD_CHANCE, left: 4 + Math.random() * 84, delay, duration: 2.8 + Math.random() * 1.6, size: 84 + Math.random() * 34, spin: Math.random() < 0.5 ? -1 : 1 });
+
+// Chunks dropping during the hourly rush. Click one to mine it.
 export function MiningLayer({ isGuest }: { isGuest: boolean }) {
   const now = useNow();
   const rush = rushAt(now);
   const { state } = useMining(rush.live ? rush.startsAt : null);
   if (isGuest || !rush.live || !state?.ready || state.rushChunks >= CHUNKS_PER_RUSH) return null;
-  return <RockRain key={rush.startsAt} broken={state.rushChunks} />;
+  return <ChunkRain key={rush.startsAt} />;
 }
 
-function RockRain({ broken }: { broken: number }) {
+function ChunkRain() {
   const count = useRef(5);
-  const [rocks, setRocks] = useState(() => Array.from({ length: 5 }, (_, index) => newRock(index, -Math.random() * 3)));
+  const [chunks, setChunks] = useState(() => Array.from({ length: 5 }, (_, index) => newChunk(index, -Math.random() * 3)));
   const [pops, setPops] = useState<{ id: number; x: number; y: number; gold: boolean; text: string }[]>([]);
-  const [done, setDone] = useState(broken >= CHUNKS_PER_RUSH);
+  const [done, setDone] = useState(false);
   const busy = useRef(false);
   const pop = (x: number, y: number, gold: boolean, text: string) => {
     const id = Date.now() + Math.random();
     setPops((current) => [...current, { id, x, y, gold, text }]);
-    window.setTimeout(() => setPops((current) => current.filter((item) => item.id !== id)), 1300);
+    window.setTimeout(() => setPops((current) => current.filter((item) => item.id !== id)), 1100);
   };
-  const mine = async (rockId: number, x: number, y: number) => {
+  const mine = async (chunkId: number, gold: boolean, x: number, y: number) => {
     if (busy.current) return;
     busy.current = true;
-    setRocks((current) => current.map((rock) => (rock.id === rockId ? newRock(count.current++, 2) : rock)));
-    const response = await fetch("/api/events/mining", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mine" }) }).catch(() => null);
+    setChunks((current) => current.map((chunk) => (chunk.id === chunkId ? newChunk(count.current++, 2) : chunk)));
+    const response = await fetch("/api/events/mining", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mine", gold }) }).catch(() => null);
     const result = await response?.json().catch(() => null);
     busy.current = false;
     if (response?.ok) {
-      pop(x, y, Boolean(result.gold), result.gold ? `+${GOLD_POINTS} Gold!` : `+${SILVER_POINTS}`);
+      pop(x, y, Boolean(result.gold), `+${result.gold ? GOLD_POINTS : SILVER_POINTS}`);
       if (result.chunks >= CHUNKS_PER_RUSH) window.setTimeout(() => setDone(true), 900);
-    } else if (String(result?.error || "").includes("every rock")) setDone(true);
+    } else if (String(result?.error || "").includes("every chunk")) setDone(true);
     else pop(x, y, false, "Missed!");
   };
   return (
     <>
       {!done && (
         <div className="admin-bread-rain" aria-label="Mining rush">
-          {rocks.map((rock) => (
-            <button key={rock.id} type="button" aria-label="Break this rock" className="admin-bread mining-rock"
-              onClick={(click) => void mine(rock.id, click.clientX, click.clientY)}
-              style={{ left: `${rock.left}%`, width: rock.size, height: rock.size, animationDelay: `${rock.delay}s`, animationDuration: `${rock.duration}s`, "--bread-spin": rock.spin } as React.CSSProperties}>
-              <img src={MINING_ART.rock} alt="" draggable={false} />
+          {chunks.map((chunk) => (
+            <button key={chunk.id} type="button" aria-label={chunk.gold ? "Mine this gold chunk" : "Mine this silver chunk"} className={`admin-bread mining-chunk${chunk.gold ? " is-gold" : ""}`}
+              onClick={(click) => void mine(chunk.id, chunk.gold, click.clientX, click.clientY)}
+              style={{ left: `${chunk.left}%`, width: chunk.size, height: chunk.size, animationDelay: `${chunk.delay}s`, animationDuration: `${chunk.duration}s`, "--bread-spin": chunk.spin } as React.CSSProperties}>
+              <img src={chunk.gold ? MINING_ART.gold : MINING_ART.silver} alt="" draggable={false} />
             </button>
           ))}
         </div>
       )}
-      {pops.map((item) => (
-        <span key={item.id} className={`mining-pop${item.gold ? " is-gold" : ""}`} style={{ left: item.x, top: item.y }}>
-          <img src={item.gold ? MINING_ART.gold : MINING_ART.silver} alt="" />{item.text}
-        </span>
-      ))}
+      {pops.map((item) => <span key={item.id} className={`mining-pop${item.gold ? " is-gold" : ""}`} style={{ left: item.x, top: item.y }}>{item.text}</span>)}
     </>
   );
 }
@@ -95,66 +96,67 @@ export function MiningEventTab({ isGuest }: { isGuest: boolean }) {
   const now = useNow();
   const rush = rushAt(now);
   const { state, load } = useMining(null);
-  // Refresh the score and leaderboard every 30 seconds while the page is open.
   useEffect(() => { const timer = window.setInterval(() => void load(), 30000); return () => window.clearInterval(timer); }, [load]);
   const over = miningOver(now);
   const running = miningRunning(now);
   return (
-    <div className="mining-page mx-auto w-full max-w-4xl">
-      <header className="mining-hero">
+    <div className="mining-page mx-auto w-full max-w-5xl">
+      <header className={`mining-hero${rush.live ? " is-live" : ""}`}>
         <img src={MINING_ART.logo} alt="Breadlet Goes Mining" className="mining-logo" />
-        <p className="mining-status">
-          {over ? "The event is over! Prizes have been handed out." : rush.live ? <><b>Mining rush now!</b> Break the falling rocks · {clock(rush.endsAt - now)} left</> : <>Next mining rush in <b>{clock(rush.nextAt - now)}</b></>}
-        </p>
-        {running && <p className="mining-ends">Event ends in {clock(MINING_ENDS_AT - now)} (midnight Central, Sunday Dec 14)</p>}
+        <div className="mining-timer">
+          {over ? <b>The event is over!</b> : rush.live ? <><small>Mining rush!</small><b>{clock(rush.endsAt - now)}</b></> : <><small>Next rush in</small><b>{clock(rush.nextAt - now)}</b></>}
+        </div>
+        {running && <p className="mining-ends">Event ends in {clock(MINING_ENDS_AT - now)}</p>}
       </header>
 
-      <section className="mining-card mining-how">
-        <h2>How it works</h2>
-        <p>Every hour at half past, a {RUSH_MINUTES}-minute <b>mining rush</b> starts on every page. Click the falling rocks to break them, up to {CHUNKS_PER_RUSH} per rush.</p>
-        <div className="mining-chunks">
-          <span><img src={MINING_ART.silver} alt="" />Silver chunk <b>+{SILVER_POINTS} point</b></span>
-          <span><img src={MINING_ART.gold} alt="" />Gold chunk <b>+{GOLD_POINTS} points</b></span>
-        </div>
-      </section>
-
-      <section className="mining-card mining-prizes">
-        <h2>Prizes</h2>
-        <div className="mining-prize-row">
-          {MINING_PRIZES.map((prize) => <div key={prize.name}><img src={prize.art} alt="" /><b>{prize.name}</b><small>Top {prize.top}</small></div>)}
-          <div><img src={MINING_ART.badge} alt="" /><b>{MINING_BADGE} badge</b><small>Top {BADGE_TOP}</small></div>
-        </div>
-        <p className="mining-note">A higher place gets every prize below it too, so first place gets all four.</p>
-      </section>
-
-      {!isGuest && (
-        <section className="mining-card mining-you">
-          <h2>You</h2>
-          {!state ? <p>Loading…</p> : !state.ready ? <p>The event is still being set up. Check back in a minute!</p> : (
-            <div className="mining-stats">
-              <p><b>{state.points.toLocaleString()}</b><small>Points</small></p>
-              <p><b>{state.rank ? `#${state.rank.toLocaleString()}` : "–"}</b><small>Place</small></p>
-              <p><b><img src={MINING_ART.gold} alt="" />{state.gold.toLocaleString()}</b><small>Gold</small></p>
-              <p><b><img src={MINING_ART.silver} alt="" />{state.silver.toLocaleString()}</b><small>Silver</small></p>
-            </div>
+      <div className="mining-grid">
+        <section className="mining-card mining-board" aria-labelledby="mining-board-title">
+          <h2 id="mining-board-title">Leaderboard</h2>
+          {!state?.leaderboard.length ? <p className="mining-empty">Nobody has mined yet. Be first at the next rush!</p> : (
+            <ol>
+              {state.leaderboard.map((row) => {
+                const prize = prizeArtFor(row.place);
+                return (
+                  <li key={row.place} className={`${row.you ? "is-you" : ""}${row.place <= 3 ? ` is-top is-top-${row.place}` : ""}`}>
+                    <span className="mining-place">{row.place}</span>
+                    <span className="mining-name">{row.username}{row.you ? " (you)" : ""}</span>
+                    {prize && <img src={prize} alt="" className="mining-row-prize" />}
+                    <b>{row.points.toLocaleString()}</b>
+                  </li>
+                );
+              })}
+            </ol>
           )}
         </section>
-      )}
 
-      <section className="mining-card mining-board">
-        <h2>Leaderboard</h2>
-        {!state?.leaderboard.length ? <p className="mining-note">Nobody has mined yet. Be the first at the next rush!</p> : (
-          <ol>
-            {state.leaderboard.map((row) => (
-              <li key={row.place} className={`${row.you ? "is-you" : ""}${row.place <= 3 ? " is-top" : ""}`}>
-                <span className="mining-place">{row.place}</span>
-                <span className="mining-name">{row.username}{row.you ? " (you)" : ""}</span>
-                <span className="mining-small"><img src={MINING_ART.gold} alt="" />{row.gold} <img src={MINING_ART.silver} alt="" />{row.silver}</span>
-                <b>{row.points.toLocaleString()}</b>
-              </li>
-            ))}
-          </ol>
-        )}
+        <div className="mining-side">
+          {!isGuest && (
+            <section className="mining-card mining-you">
+              <h2>Your points</h2>
+              <p className="mining-points">{(state?.points || 0).toLocaleString()}</p>
+              <p className="mining-rank">{state?.rank ? `#${state.rank.toLocaleString()} on the leaderboard` : "Mine a chunk to get on the leaderboard"}</p>
+            </section>
+          )}
+          <section className="mining-card mining-prizes">
+            <h2>Prizes</h2>
+            {MINING_PRIZES.map((prize) => <div key={prize.name} className="mining-prize"><img src={prize.art} alt="" /><span><b>{prize.name}</b><small>Top {prize.top}</small></span></div>)}
+            <div className="mining-prize"><img src={MINING_ART.badge} alt="" /><span><b>{MINING_BADGE} badge</b><small>Top {BADGE_TOP}</small></span></div>
+            <p className="mining-note">Higher places get every prize below theirs too.</p>
+          </section>
+        </div>
+      </div>
+
+      <section className="mining-card mining-how">
+        <h2>How to play</h2>
+        <ol>
+          <li>Every hour at <b>half past</b>, a {RUSH_MINUTES}-minute mining rush starts on every page.</li>
+          <li>Click the falling chunks to mine them, up to {CHUNKS_PER_RUSH} per rush.</li>
+          <li>The most points when the event ends wins.</li>
+        </ol>
+        <div className="mining-chunks">
+          <span><img src={MINING_ART.silver} alt="" />Silver chunk <b>{SILVER_POINTS} point</b></span>
+          <span><img src={MINING_ART.gold} alt="" />Gold chunk <b>{GOLD_POINTS} points</b></span>
+        </div>
       </section>
     </div>
   );

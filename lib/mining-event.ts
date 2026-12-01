@@ -1,7 +1,7 @@
-// Breadlet Goes Mining: an event with a leaderboard. Every hour there's a mining rush (5 minutes,
-// starting at half past): rocks drop on the screen and each one you break is a silver chunk
-// (1 point) or, more rarely, a gold chunk (5 points). The server picks gold or silver, so it can't
-// be faked (app/api/events/mining, migration 0118). When the event ends the top players win:
+// Breadlet Goes Mining: an event with a points leaderboard. Every hour there's a mining rush
+// (5 minutes, starting at half past): silver chunks (1 point) and rarer gold chunks (5 points)
+// drop on the screen and you click them to mine them. The server caps gold at GOLD_PER_RUSH per
+// rush, so a faked click can't earn more (app/api/events/mining, migration 0118). When the event ends the top players win:
 // top 3 the Gold Coin, top 30 the Silver Coin, top 100 the Pickaxe and top 500 the Miner badge
 // (a higher place gets every prize below it too).
 
@@ -15,6 +15,8 @@ export const RUSH_OFFSET_MINUTES = 30;
 export const RUSH_MINUTES = 5;
 export const CHUNKS_PER_RUSH = 15;
 export const GOLD_CHANCE = 0.2;
+// At most this many gold chunks count per player per rush (any more count as silver).
+export const GOLD_PER_RUSH = 3;
 export const GOLD_POINTS = 5;
 export const SILVER_POINTS = 1;
 
@@ -22,7 +24,6 @@ export const MINING_ART = {
   logo: "/assets/events/mining/logo.svg",
   gold: "/assets/events/mining/gold-chunk.svg",
   silver: "/assets/events/mining/silver-chunk.svg",
-  rock: "/assets/breadlets/food-bag/rock.svg",
   badge: "/assets/badges/miner.svg",
 };
 

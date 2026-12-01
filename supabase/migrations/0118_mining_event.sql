@@ -1,4 +1,4 @@
--- Breadlet Goes Mining (lib/mining-event.ts): an hourly mining rush where players break rocks for
+-- Breadlet Goes Mining (lib/mining-event.ts): an hourly mining rush where players click falling
 -- silver (1 point) and gold (5 points) chunks, a leaderboard, and prizes for the top players when
 -- it ends. Only the server (service role) calls these; app/api/events/mining does.
 
@@ -20,11 +20,12 @@ create table if not exists public.mining_scores (
 );
 create index if not exists mining_scores_rank_idx on public.mining_scores (points desc, updated_at);
 
--- Rocks broken by each player in each hourly rush (capped per rush).
+-- Chunks mined by each player in each hourly rush (capped per rush, gold capped separately).
 create table if not exists public.mining_rushes (
   rush_at timestamptz not null,
   profile_id uuid not null references public.profiles(id) on delete cascade,
   chunks integer not null default 0,
+  gold integer not null default 0,
   last_at timestamptz not null default now(),
   primary key (rush_at, profile_id)
 );
@@ -42,9 +43,10 @@ revoke all on public.mining_scores from anon, authenticated;
 revoke all on public.mining_rushes from anon, authenticated;
 revoke all on public.mining_awards from anon, authenticated;
 
--- Break one rock: only during this hour's rush and before the event ends, up to p_limit per rush,
--- and not faster than one every 0.25 seconds. The server picks gold or silver.
-create or replace function public.mine_chunk(p_profile_id uuid, p_offset integer, p_minutes integer, p_limit integer, p_gold_chance double precision, p_gold_points integer, p_silver_points integer, p_ends_at timestamptz)
+-- Mine one chunk: only during this hour's rush and before the event ends, up to p_limit per rush,
+-- and not faster than one every 0.25 seconds. A gold chunk only counts as gold for the first
+-- p_gold_cap in a rush; after that it counts as silver.
+create or replace function public.mine_chunk(p_profile_id uuid, p_offset integer, p_minutes integer, p_limit integer, p_gold boolean, p_gold_cap integer, p_gold_points integer, p_silver_points integer, p_ends_at timestamptz)
 returns jsonb
 language plpgsql
 security definer
@@ -54,7 +56,7 @@ declare
   player public.profiles%rowtype;
   rush timestamptz := date_trunc('hour', now(), 'UTC') + make_interval(mins => p_offset);
   rush_row public.mining_rushes%rowtype;
-  is_gold boolean := random() < p_gold_chance;
+  is_gold boolean := false;
   score public.mining_scores%rowtype;
 begin
   if coalesce(auth.role(), '') <> 'service_role' then raise exception 'Server access is required.'; end if;
@@ -71,9 +73,13 @@ begin
   returning * into rush_row;
   if rush_row.chunks is null then
     if (select chunks from public.mining_rushes where rush_at = rush and profile_id = p_profile_id) >= p_limit then
-      raise exception 'You broke every rock in this rush.';
+      raise exception 'You mined every chunk in this rush.';
     end if;
     raise exception 'Slow down!';
+  end if;
+  if p_gold and rush_row.gold < p_gold_cap then
+    is_gold := true;
+    update public.mining_rushes set gold = gold + 1 where rush_at = rush and profile_id = p_profile_id;
   end if;
 
   insert into public.mining_scores (profile_id, points, gold, silver, updated_at)
@@ -86,7 +92,7 @@ begin
   return jsonb_build_object('gold', is_gold, 'points', score.points, 'goldCount', score.gold, 'silverCount', score.silver, 'chunks', rush_row.chunks);
 end;
 $$;
-revoke all on function public.mine_chunk(uuid, integer, integer, integer, double precision, integer, integer, timestamptz) from public, anon, authenticated;
+revoke all on function public.mine_chunk(uuid, integer, integer, integer, boolean, integer, integer, integer, timestamptz) from public, anon, authenticated;
 
 -- Hands out the prizes once, after the event: the Gold Coin to the top 3, the Silver Coin to the
 -- top 30, the Pickaxe to the top 100 and the Miner badge to the top 500 (banned players skipped;
