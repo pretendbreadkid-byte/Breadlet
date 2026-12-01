@@ -2,12 +2,14 @@ import { NextResponse } from 'next/server';
 import { hasAdminAccess } from '../../../../lib/admin-access';
 import { filterProfanity } from '../../../../lib/chat-filter';
 import { SHOWER_MINUTES } from '../../../../lib/fall-fiesta';
+import { GOLD_RUSH_SECONDS, RUSH_MINUTES } from '../../../../lib/mining-event';
 import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 
 // How long each "admin abuse" event lasts, in seconds.
 const DURATIONS: Record<string, number> = {
   disco: 60, barrel_roll: 3, announcement: 10, bread_rain: 45, leaf_shower: SHOWER_MINUTES * 60,
+  mining_rush: RUSH_MINUTES * 60, gold_rush: GOLD_RUSH_SECONDS,
   upside_down: 15, earthquake: 8, snowstorm: 60, confetti: 6, lights_out: 30, ted_jumpscare: 4, parade: 14,
 };
 
@@ -29,7 +31,7 @@ export async function POST(request: Request) {
 
   const endsAt = new Date(Date.now() + DURATIONS[kind] * 1000).toISOString();
   const { data, error } = await database.from('admin_events').insert({ kind, message, created_by: user.id, ends_at: endsAt }).select('id, kind, message, created_at, ends_at').single();
-  if (error?.code === '23514') return NextResponse.json({ error: 'Run migration 0085 in Supabase to enable the new admin abuses.' }, { status: 503 });
+  if (error?.code === '23514') return NextResponse.json({ error: kind.endsWith('_rush') ? 'Run migration 0120 in Supabase to enable mining rushes.' : 'Run migration 0085 in Supabase to enable the new admin abuses.' }, { status: 503 });
   if (error) return NextResponse.json({ error: error.code === '42P01' ? 'Run migration 0058 in Supabase to enable admin events.' : error.message }, { status: 500 });
   return NextResponse.json(data);
 }

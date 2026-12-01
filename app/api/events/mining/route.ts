@@ -35,16 +35,28 @@ async function awardOnce(database: any) {
   }
 }
 
+// The rush that's on right now: an admin Mining Rush or Gold Rush wins over the hourly one.
+// key: the rush's start (what its chunks are counted under). null when nothing's on.
+type Rush = { key: string; endsAt: string; goldRush: boolean; admin: boolean };
+async function currentRush(database: any): Promise<Rush | null> {
+  const { data } = await database.from('admin_events').select('kind, created_at, ends_at')
+    .in('kind', ['mining_rush', 'gold_rush']).gt('ends_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1);
+  const event = data?.[0];
+  if (event) return { key: new Date(event.created_at).toISOString(), endsAt: new Date(event.ends_at).toISOString(), goldRush: event.kind === 'gold_rush', admin: true };
+  const hourly = rushAt(Date.now());
+  return hourly.live ? { key: new Date(hourly.startsAt).toISOString(), endsAt: new Date(hourly.endsAt).toISOString(), goldRush: false, admin: false } : null;
+}
+
 export async function GET() {
   const session = await signedIn();
   if (!session) return NextResponse.json({ error: 'Log in to join Breadlet Goes Mining.' }, { status: 401 });
   const { user, database } = session;
   await awardOnce(database);
-  const rush = rushAt(Date.now());
+  const rush = await currentRush(database);
   const [mine, top, thisRush] = await Promise.all([
     database.from('mining_scores').select('points, updated_at').eq('profile_id', user.id).maybeSingle(),
     database.from('mining_scores').select('profile_id, points').gt('points', 0).order('points', { ascending: false }).order('updated_at').limit(100),
-    database.from('mining_rushes').select('chunks').eq('profile_id', user.id).eq('rush_at', new Date(rush.startsAt).toISOString()).maybeSingle(),
+    database.from('mining_rushes').select('chunks').eq('profile_id', user.id).eq('rush_at', rush?.key || new Date(rushAt(Date.now()).startsAt).toISOString()).maybeSingle(),
   ]);
   if (mine.error || top.error) {
     if (NOT_INSTALLED.has(mine.error?.code || '') || NOT_INSTALLED.has(top.error?.code || '')) return NextResponse.json({ ready: false });
@@ -66,7 +78,7 @@ export async function GET() {
   const leaderboard = (top.data || []).filter((row: any) => names.has(row.profile_id)).map((row: any, index: number) => ({
     place: index + 1, username: names.get(row.profile_id), points: row.points, you: row.profile_id === user.id,
   }));
-  return NextResponse.json({ ready: true, points, rank, rushChunks: thisRush.data?.chunks || 0, leaderboard });
+  return NextResponse.json({ ready: true, points, rank, rushChunks: thisRush.data?.chunks || 0, adminRush: rush?.admin ? { endsAt: Date.parse(rush.endsAt), goldRush: rush.goldRush } : null, leaderboard });
 }
 
 export async function POST(request: Request) {
@@ -74,10 +86,20 @@ export async function POST(request: Request) {
   if (!session) return NextResponse.json({ error: 'Log in to mine.' }, { status: 401 });
   const body = await request.json().catch(() => ({}));
   if (body.action !== 'mine') return NextResponse.json({ error: 'Unknown action.' }, { status: 400 });
-  const { data, error } = await session.database.rpc('mine_chunk', {
-    p_profile_id: session.user.id, p_offset: RUSH_OFFSET_MINUTES, p_minutes: RUSH_MINUTES, p_limit: CHUNKS_PER_RUSH,
-    p_gold: body.gold === true, p_gold_cap: GOLD_PER_RUSH, p_gold_points: GOLD_POINTS, p_silver_points: SILVER_POINTS, p_ends_at: ENDS,
+  const rush = await currentRush(session.database);
+  if (!rush) return NextResponse.json({ error: 'The mining rush is over.' }, { status: 409 });
+  // A Gold Rush lets every chunk count as gold.
+  let { data, error } = await session.database.rpc('mine_chunk_at', {
+    p_profile_id: session.user.id, p_rush_at: rush.key, p_rush_ends: rush.endsAt, p_limit: CHUNKS_PER_RUSH,
+    p_gold: body.gold === true, p_gold_cap: rush.goldRush ? CHUNKS_PER_RUSH : GOLD_PER_RUSH, p_gold_points: GOLD_POINTS, p_silver_points: SILVER_POINTS, p_ends_at: ENDS,
   });
+  // Before migration 0120: the old function (hourly rushes only).
+  if (error && NOT_INSTALLED.has(error.code || '') && !rush.admin) {
+    ({ data, error } = await session.database.rpc('mine_chunk', {
+      p_profile_id: session.user.id, p_offset: RUSH_OFFSET_MINUTES, p_minutes: RUSH_MINUTES, p_limit: CHUNKS_PER_RUSH,
+      p_gold: body.gold === true, p_gold_cap: GOLD_PER_RUSH, p_gold_points: GOLD_POINTS, p_silver_points: SILVER_POINTS, p_ends_at: ENDS,
+    }));
+  }
   if (error) {
     if (NOT_INSTALLED.has(error.code || '')) return NextResponse.json({ error: 'The mining event is still being set up.' }, { status: 503 });
     return NextResponse.json({ error: error.message }, { status: 409 });

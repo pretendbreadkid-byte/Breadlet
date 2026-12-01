@@ -4,11 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient as createSupabaseClient } from "../../lib/supabase/client";
 import { SHOWER_MINUTES } from "../../lib/fall-fiesta";
 import { refreshFiesta } from "./fall-fiesta";
+import { refreshMining } from "./mining-event";
+import { GOLD_RUSH_SECONDS, RUSH_MINUTES } from "../../lib/mining-event";
 
 // "Admin abuse": live events the owner starts for everyone online (see migration 0058).
 
 type EventKind = "disco" | "barrel_roll" | "announcement" | "bread_rain" | "leaf_shower"
-  | "upside_down" | "earthquake" | "snowstorm" | "confetti" | "lights_out" | "ted_jumpscare" | "parade";
+  | "upside_down" | "earthquake" | "snowstorm" | "confetti" | "lights_out" | "ted_jumpscare" | "parade"
+  | "mining_rush" | "gold_rush";
 type AdminEvent = { id: string; kind: EventKind; message: string; created_at: string; ends_at: string };
 
 const MAX_CATCHES = 5;
@@ -23,6 +26,8 @@ export function AdminEventsLayer({ onReward }: { onReward: () => void }) {
   const add = useCallback((event: AdminEvent) => {
     if (!isLive(event)) return;
     if (event.kind === "leaf_shower") refreshFiesta();
+    // Breadlet Goes Mining: chunks start falling straight away (app/components/mining-event.tsx).
+    if (event.kind === "mining_rush" || event.kind === "gold_rush") refreshMining();
     setEvents((current) => (current.some((item) => item.id === event.id) ? current : [...current, event]));
   }, []);
 
@@ -195,6 +200,8 @@ const EVENT_GROUPS: { title: string; buttons: EventButton[] }[] = [
   { title: "Rewards", buttons: [
     { kind: "bread_rain", emoji: "🍞", label: "Bread Rain", detail: "45s of falling breads · +10 each, max 50", tone: "gold" },
     { kind: "leaf_shower", emoji: "🍂", label: "Leaf Shower", detail: `${SHOWER_MINUTES} min of leaves for the Fall Fiesta`, tone: "orange" },
+    { kind: "mining_rush", emoji: "⛏️", label: "Mining Rush", detail: `An extra ${RUSH_MINUTES}-min rush for Breadlet Goes Mining`, tone: "orange" },
+    { kind: "gold_rush", emoji: "🪙", label: "Gold Rush", detail: `${GOLD_RUSH_SECONDS}s where every chunk is gold (5 points)`, tone: "gold" },
   ] },
   { title: "Screen chaos", buttons: [
     { kind: "disco", emoji: "🪩", label: "Disco Mode", detail: "Rainbow colors for 60s", tone: "pink" },

@@ -8,7 +8,8 @@ import { BADGE_TOP, CHUNKS_PER_RUSH, GOLD_CHANCE, GOLD_POINTS, MINING_ART, MININ
 // at the bottom, how to play.
 
 type Entry = { place: number; username: string; points: number; you: boolean };
-type MiningState = { ready: boolean; points: number; rank: number | null; rushChunks: number; leaderboard: Entry[] };
+// adminRush: an admin Mining Rush or Gold Rush that's on right now.
+type MiningState = { ready: boolean; points: number; rank: number | null; rushChunks: number; adminRush?: { endsAt: number; goldRush: boolean } | null; leaderboard: Entry[] };
 const EMPTY: MiningState = { ready: false, points: 0, rank: null, rushChunks: 0, leaderboard: [] };
 
 const useNow = (every = 1000) => {
@@ -25,8 +26,19 @@ const useMining = (refreshKey: unknown) => {
     if (response?.ok && data) setState(data.ready === false ? EMPTY : data);
   }, []);
   useEffect(() => { void load(); }, [load, refreshKey]);
+  // An admin rush just started: load straight away.
+  useEffect(() => {
+    const reload = () => void load();
+    window.addEventListener(MINING_REFRESH, reload);
+    return () => window.removeEventListener(MINING_REFRESH, reload);
+  }, [load]);
   return { state, load };
 };
+
+const MINING_REFRESH = "breadlet-mining-refresh";
+export const refreshMining = () => window.dispatchEvent(new Event(MINING_REFRESH));
+// The admin rush that's on at `now`, if any.
+const adminRushAt = (state: MiningState | null, now: number) => (state?.adminRush && now < state.adminRush.endsAt ? state.adminRush : null);
 
 const clock = (ms: number) => {
   const total = Math.max(0, Math.ceil(ms / 1000));
@@ -38,20 +50,21 @@ const clock = (ms: number) => {
 // The prize a place wins (the best one), for the little icon on the leaderboard.
 const prizeArtFor = (place: number) => MINING_PRIZES.find((prize) => place <= prize.top)?.art || (place <= BADGE_TOP ? MINING_ART.badge : null);
 
-const newChunk = (id: number, delay: number) => ({ id, gold: Math.random() < GOLD_CHANCE, left: 4 + Math.random() * 84, delay, duration: 2.8 + Math.random() * 1.6, size: 84 + Math.random() * 34, spin: Math.random() < 0.5 ? -1 : 1 });
+const newChunk = (id: number, delay: number, goldRush = false) => ({ id, gold: goldRush || Math.random() < GOLD_CHANCE, left: 4 + Math.random() * 84, delay, duration: 2.8 + Math.random() * 1.6, size: 84 + Math.random() * 34, spin: Math.random() < 0.5 ? -1 : 1 });
 
 // Chunks dropping during the hourly rush. Click one to mine it.
 export function MiningLayer({ isGuest }: { isGuest: boolean }) {
   const now = useNow();
   const rush = rushAt(now);
   const { state } = useMining(rush.live ? rush.startsAt : null);
-  if (isGuest || !rush.live || !state?.ready || state.rushChunks >= CHUNKS_PER_RUSH) return null;
-  return <ChunkRain key={rush.startsAt} />;
+  const admin = adminRushAt(state, now);
+  if (isGuest || (!rush.live && !admin) || !state?.ready || state.rushChunks >= CHUNKS_PER_RUSH) return null;
+  return <ChunkRain key={admin ? `admin-${admin.endsAt}` : rush.startsAt} goldRush={Boolean(admin?.goldRush)} />;
 }
 
-function ChunkRain() {
+function ChunkRain({ goldRush }: { goldRush: boolean }) {
   const count = useRef(5);
-  const [chunks, setChunks] = useState(() => Array.from({ length: 5 }, (_, index) => newChunk(index, -Math.random() * 3)));
+  const [chunks, setChunks] = useState(() => Array.from({ length: 5 }, (_, index) => newChunk(index, -Math.random() * 3, goldRush)));
   const [pops, setPops] = useState<{ id: number; x: number; y: number; gold: boolean; text: string }[]>([]);
   const [done, setDone] = useState(false);
   const busy = useRef(false);
@@ -63,7 +76,7 @@ function ChunkRain() {
   const mine = async (chunkId: number, gold: boolean, x: number, y: number) => {
     if (busy.current) return;
     busy.current = true;
-    setChunks((current) => current.map((chunk) => (chunk.id === chunkId ? newChunk(count.current++, 2) : chunk)));
+    setChunks((current) => current.map((chunk) => (chunk.id === chunkId ? newChunk(count.current++, 2, goldRush) : chunk)));
     const response = await fetch("/api/events/mining", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mine", gold }) }).catch(() => null);
     const result = await response?.json().catch(() => null);
     busy.current = false;
@@ -97,14 +110,15 @@ export function MiningEventTab({ isGuest }: { isGuest: boolean }) {
   const rush = rushAt(now);
   const { state, load } = useMining(null);
   useEffect(() => { const timer = window.setInterval(() => void load(), 30000); return () => window.clearInterval(timer); }, [load]);
+  const admin = adminRushAt(state, now);
   const over = miningOver(now);
   const running = miningRunning(now);
   return (
     <div className="mining-page mx-auto w-full max-w-5xl">
-      <header className={`mining-hero${rush.live ? " is-live" : ""}`}>
+      <header className={`mining-hero${rush.live || admin ? " is-live" : ""}`}>
         <img src={MINING_ART.logo} alt="Breadlet Goes Mining" className="mining-logo" />
         <div className="mining-timer">
-          {over ? <b>The event is over!</b> : rush.live ? <><small>Mining rush!</small><b>{clock(rush.endsAt - now)}</b></> : <><small>Next rush in</small><b>{clock(rush.nextAt - now)}</b></>}
+          {over ? <b>The event is over!</b> : admin ? <><small>{admin.goldRush ? "Gold Rush! Every chunk is gold" : "Bonus mining rush!"}</small><b>{clock(admin.endsAt - now)}</b></> : rush.live ? <><small>Mining rush!</small><b>{clock(rush.endsAt - now)}</b></> : <><small>Next rush in</small><b>{clock(rush.nextAt - now)}</b></>}
         </div>
         {running && <p className="mining-ends">Event ends in {clock(MINING_ENDS_AT - now)}</p>}
       </header>

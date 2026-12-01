@@ -17,6 +17,8 @@ export const CHUNKS_PER_RUSH = 15;
 export const GOLD_CHANCE = 0.2;
 // At most this many gold chunks count per player per rush (any more count as silver).
 export const GOLD_PER_RUSH = 3;
+// Admin abuse (app/components/admin-events.tsx): a Gold Rush lasts this long and every chunk is gold.
+export const GOLD_RUSH_SECONDS = 60;
 export const GOLD_POINTS = 5;
 export const SILVER_POINTS = 1;
 
