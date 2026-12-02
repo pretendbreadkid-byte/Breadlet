@@ -11,7 +11,7 @@ const names = (value: unknown) => Array.isArray(value)
   : null;
 
 // Saves the player's locked Breadlets ({ lockedBlooks }), Bazaar wishlist ({ wishlist }), whether
-// their badges are hidden ({ hideBadges }) or who they blocked ({ blockedPlayers: [{ id, username }] }).
+// their badges are hidden ({ hideBadges }), that they saw the Discord pop-up ({ discordPopupSeen }) or who they blocked ({ blockedPlayers: [{ id, username }] }).
 const isId = (value: unknown) => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value);
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -50,6 +50,15 @@ export async function POST(request: Request) {
     if (profile.stats?.birthday) return NextResponse.json({ error: 'Your birthday is already set. Ask an admin if it is wrong.' }, { status: 409 });
     const { error } = await admin.from('profiles').update({ stats: { ...(profile.stats || {}), birthday } }).eq('id', user.id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+  // The Discord pop-up (app/components/discord-popup.tsx) shows once per account.
+  if (body.discordPopupSeen === true) {
+    const { data: profile } = await admin.from('profiles').select('stats').eq('id', user.id).maybeSingle();
+    if (!profile) return NextResponse.json({ error: 'Player not found.' }, { status: 404 });
+    if (!profile.stats?.discordPopupSeen) {
+      const { error } = await admin.from('profiles').update({ stats: { ...(profile.stats || {}), discordPopupSeen: true } }).eq('id', user.id);
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    }
   }
   return NextResponse.json({ ok: true });
 }

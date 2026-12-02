@@ -18,6 +18,7 @@ import { GAMES_CHANGED_EVENT } from "./components/chat-games";
 import { AdminAbusePanel, AdminEventsLayer } from "./components/admin-events";
 import { EventTab, FallFiestaLayer } from "./components/fall-fiesta";
 import { MiningLayer } from "./components/mining-event";
+import { DiscordPopup } from "./components/discord-popup";
 import { AdventCalendar } from "./components/advent-calendar";
 import { FIESTA_SHOP } from "../lib/fall-fiesta";
 import { TermsGate, TermsModal } from "./components/terms";
@@ -145,6 +146,8 @@ type Player = {
   completedTrades?: number;
   trainScore?: number;
   exploreBeta?: boolean;
+  // Saw the "Join the Discord" pop-up (it shows once).
+  discordPopupSeen?: boolean;
   // Kid account (Settings > Kid mode): no chat, trading, Bazaar, friends, clans or outside links.
   kidMode?: boolean;
   chatMutedUntil?: string;
@@ -308,6 +311,7 @@ const artFor = (name: string) =>
     "Lava Slime": "/assets/breadlets/remix-bag/lava-slime.svg",
     Ted: "/assets/breadlets/other/ted.svg",
     "Walter White": "/assets/breadlets/other/walter-white.svg?v=2",
+    "Discord Ted": "/assets/breadlets/other/discord-ted.svg",
     "Olive Grenade": "/assets/breadlets/combat-bag/olive-grenade.svg",
     "Golden Grenade": "/assets/breadlets/combat-bag/golden-grenade.webp",
     "Sour Dough": "/assets/breadlets/bread-bag/sour-dough.svg",
@@ -614,6 +618,7 @@ function playerFromServer(data: any): Player {
     completedTrades: data.activity?.completedTrades || 0,
     trainScore: data.mine?.total_tokens_mined || 0,
     exploreBeta: Boolean(data.profile.stats?.exploreBeta),
+    discordPopupSeen: data.profile.stats?.discordPopupSeen === true,
     kidMode: data.profile.stats?.kidMode === true,
     chatMutedUntil: data.profile.stats?.chatMutedUntil || undefined,
     createdAt: data.profile.created_at || undefined,
@@ -682,6 +687,8 @@ function MainPage() {
   const [guestProgressUnlocked, setGuestProgressUnlocked] = useState(false);
   const [guestWelcomeOpen, setGuestWelcomeOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  // Closed the Discord pop-up this visit (it is saved as seen too, see app/components/discord-popup.tsx).
+  const [discordClosed, setDiscordClosed] = useState(false);
   const resetClickCountRef = useRef(0);
   const resetNameRef = useRef("");
   const pendingGuestRef = useRef<Player | null>(null);
@@ -1861,6 +1868,13 @@ function MainPage() {
       setTab("explore");
       // Explore stays hidden from the sidebar; entering the code is the only way in.
       setNotice("Welcome to Breadlet Explore! 🏝️");
+    } else if (code.toLowerCase() === "discord_ted35") {
+      const response = await fetch("/api/promo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) return setNotice(result.error || "Promo redemption failed.");
+      setPlayer((current) => current ? { ...current, inventory: [...current.inventory, "Discord Ted"] } : current);
+      setPromoCode("");
+      setNotice("Promo redeemed: you got Discord Ted! It's in your Breadlets.");
     } else if (code === MAINTENANCE_BYPASS_CODE) {
       const unlocked = await unlockAdminWithCode(code);
       if (unlocked) {
@@ -2583,6 +2597,7 @@ function MainPage() {
       )}
       {badgeInfo && <BadgeModal badge={badgeInfo} close={() => setBadgeInfo(null)} />}
       {editMode && !isGuest && player.username.toLowerCase() === ADMIN_USERNAME && <EditModePanel close={() => setEditMode(false)} />}
+      {!isGuest && !kidMode && !discordClosed && !player.discordPopupSeen && !tourOpen && player.termsVersion === TERMS_VERSION && <DiscordPopup close={() => setDiscordClosed(true)} />}
       {player.termsVersion !== TERMS_VERSION && (isGuest || player.termsVersion !== undefined) && <TermsGate onAccept={acceptTerms} onDecline={leaveSession} />}
       {selectedListing && <ListingModal listing={selectedListing} close={() => setSelectedListing(null)} buy={buyListing} isGuest={isGuest} />}
     </main>
@@ -3205,7 +3220,7 @@ function TradeChatModal({
 
 function rarityFor(name: string) {
   const baseName = name.replace(/^Shiny /, "");
-  if (["Ted", "Walter White", "Skeleton Pirate", "Festive Skeleton Pirate", "American Flag", ...BREAKING_BAD_NAMES].includes(baseName)) return "Unique";
+  if (["Ted", "Walter White", "Discord Ted", "Skeleton Pirate", "Festive Skeleton Pirate", "American Flag", ...BREAKING_BAD_NAMES].includes(baseName)) return "Unique";
   if (baseName === "Gnome") return "Breadled";
   const craftedRarity = craftedRarityFor(baseName);
   if (craftRecipes.some((recipe) => recipe.name === baseName)) return craftedRarity;

@@ -98,11 +98,12 @@ export const chanceFor = (capsule: Capsule, reward: Reward, date = new Date()) =
   return ((100 - fixedChance) * reward.weight) / remainingWeight;
 };
 
-// Ted and Walter White can't be sold, listed on the Bazaar or traded. Other Unique Breadlets
-// (the leaf shop prizes, the Skeleton Pirates) can.
+// Ted, Walter White and Discord Ted can't be sold, listed on the Bazaar or traded. Other Unique
+// Breadlets (the leaf shop prizes, the Skeleton Pirates) can.
+export const DISCORD_TED = "Discord Ted";
 export const isUniqueBreadlet = (name: string) => {
   const baseName = name.replace(/^Shiny /, "");
-  return baseName === "Ted" || baseName === "Walter White";
+  return baseName === "Ted" || baseName === "Walter White" || baseName === DISCORD_TED;
 };
 
 // Breadlets taken out of the game that players still own (Worker, Red Rex, the old Pixel Bag...).

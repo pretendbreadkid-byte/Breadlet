@@ -1,18 +1,22 @@
 import { NextResponse } from "next/server";
 import { createClient } from "../../../lib/supabase/server";
 import { createAdminClient } from "../../../lib/supabase/admin";
+import { DISCORD_TED } from "../../../lib/gameplay-catalog";
 
 // Beta access code for Breadlet Explore; unlocks the Explore tab for the account.
 const EXPLORE_BETA_CODE = "breadletislands32";
 // BAD: 500 tokens, once per account (migration 0092).
 const BAD_CODE = "bad";
+// DISCORD_TED35: the Discord Ted Breadlet (Unique, can't be sold or traded), once per account
+// (migration 0121). It's shared in the Breadlet Discord.
+const DISCORD_CODE = "discord_ted35";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
     const code = String(body.code || "").trim();
 
-    if (code !== "Breadlet2.0" && code.toLowerCase() !== EXPLORE_BETA_CODE && code.toLowerCase() !== BAD_CODE) {
+    if (code !== "Breadlet2.0" && code.toLowerCase() !== EXPLORE_BETA_CODE && code.toLowerCase() !== BAD_CODE && code.toLowerCase() !== DISCORD_CODE) {
       return NextResponse.json(
         { error: "That promo code is not active." },
         { status: 400 },
@@ -54,6 +58,16 @@ export async function POST(request: Request) {
       const { error: unlockError } = await admin.from("profiles").update({ stats: { ...(profile.stats || {}), exploreBeta: true } }).eq("id", user.id);
       if (unlockError) return NextResponse.json({ error: unlockError.message }, { status: 500 });
       return NextResponse.json({ ok: true, unlocked: "explore" });
+    }
+
+    if (code.toLowerCase() === DISCORD_CODE) {
+      const { data: blook } = await admin.from("blooks").select("id").eq("name", DISCORD_TED).maybeSingle();
+      if (!blook) return NextResponse.json({ error: "This code isn't switched on yet." }, { status: 409 });
+      // One row per player and Breadlet, so a second try (or two at once) can't give another.
+      const { error: giveError } = await admin.from("inventory").insert({ profile_id: user.id, blook_id: blook.id, quantity: 1, shiny: false });
+      if (giveError?.code === "23505") return NextResponse.json({ error: `You already have ${DISCORD_TED}.` }, { status: 409 });
+      if (giveError) return NextResponse.json({ error: giveError.message }, { status: 500 });
+      return NextResponse.json({ ok: true, blook: DISCORD_TED });
     }
 
     if (code.toLowerCase() === BAD_CODE) {
