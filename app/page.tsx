@@ -331,7 +331,7 @@ const artFor = (name: string) =>
     "YouTube Logo": "/assets/breadlets/youtube-bag/youtube-logo.svg",
     Microphone: "/assets/breadlets/youtube-bag/microphone.svg",
     "Gold Play Button": "/assets/breadlets/youtube-bag/gold-play-button.svg",
-    "Frozen Ted": "/assets/breadlets/winter-bag/frozen-ted.svg",
+    "Frozen Ted": "/assets/breadlets/winter-bag/frozen-ted-2.svg",
     Fireplace: "/assets/breadlets/winter-bag/fireplace.svg",
     "Winter Hat": "/assets/breadlets/winter-bag/winter-hat.svg",
     Igloo: "/assets/breadlets/winter-bag/igloo.svg",
@@ -430,11 +430,11 @@ const artFor = (name: string) =>
     "The Bomb": "/assets/breadlets/combat-bag/the-bomb.webp",
     Tank: "/assets/breadlets/combat-bag/tank.webp",
     // Winter Bag
-    Snowball: "/assets/breadlets/winter-bag/snowball.svg",
+    Snowball: "/assets/breadlets/winter-bag/snowball-2.svg",
     Mitten: "/assets/breadlets/winter-bag/mitten.svg",
     "Christmas Candy": "/assets/breadlets/winter-bag/christmas-candy.svg",
     "Santa Hat": "/assets/breadlets/winter-bag/santa-hat.svg?v=2",
-    Ornament: "/assets/breadlets/winter-bag/ornament.svg",
+    Ornament: "/assets/breadlets/winter-bag/ornament-2.svg",
     "Chocolate Coin": "/assets/breadlets/candy-bag/chocolate-coin.svg",
     Lollipop: "/assets/breadlets/candy-bag/lollipop.svg",
     Gumdrop: "/assets/breadlets/candy-bag/gumdrop.svg",
@@ -3814,7 +3814,7 @@ function InventoryTab({
             const base = capsule.pool.filter((reward) => !reward.name.startsWith("Shiny "));
             const collected = base.filter((reward) => owned(reward.name) > 0).length;
             return (
-              <section key={capsule.name} className="inv-pack" style={{ "--pack-art": `url("${capsule.art}")` } as React.CSSProperties}>
+              <section key={capsule.name} className="inv-pack" style={{ "--pack-art": `url("${artFor(PACK_SYMBOL[capsule.name] || capsule.pool[0]?.name || "")}")` } as React.CSSProperties}>
                 <div className="inv-pack-head">
                   <h2>{capsule.name}</h2>
                   <span className={`inv-pack-progress${collected === base.length ? " is-complete" : ""}`} title="Breadlets collected from this bag (Shiny not counted)">{collected}/{base.length}</span>
@@ -5589,6 +5589,14 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
 // give them: the Fall Fiesta leaf shop prizes go with the Fall Bag, the Gnome with the Winter Bag.
 // Retired bags shown in My Breadlets (tagged Retired), so their Breadlets aren't lumped into Misc.
 const RETIRED_IN_COLLECTION = ["Fall Bag", "Breadlet Goes Mining"];
+// The Breadlet whose outline repeats faintly behind each bag's heading in My Breadlets (one with an
+// easy-to-spot shape, not one drawn on a full square). Bags not listed use their first Breadlet.
+const PACK_SYMBOL: Record<string, string> = {
+  "Inventions Bag": "Gears", "Space Bag": "Sun", "Lost and Found Bag": "Car Keys", "Food Bag": "Carrot",
+  "Artifact Bag": "Timeglass", "Combat Bag": "Sword", "YouTube Bag": "Microphone", "Bread Bag": "Sour Dough",
+  "Candy Bag": "Lollipop", "Toxic Bag": "Toxic Mushroom", "Winter Bag": "Snowman", "Backyard Bag": "Shovel",
+  "Breadlet Goes Mining": "Pickaxe", "Fall Bag": "Fall Leaf",
+};
 const PACK_EXTRAS: Record<string, string[]> = {
   "Fall Bag": FIESTA_SHOP.filter((item) => !item.badge).map((item) => item.name),
   "Winter Bag": ["Gnome"],

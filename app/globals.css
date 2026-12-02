@@ -4764,7 +4764,8 @@ main.breadlet-blue-theme.breadlet-blue-theme [data-nav-id="calendar"] svg { anim
 @media (max-width: 767px) { .inv-board { height: auto; } }
 .inv-pack { position: relative; padding-bottom: 18px; }
 .inv-pack-head { position: relative; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 0 8px; border-bottom: 4px solid rgba(255, 240, 220, .85); overflow: hidden; }
-.inv-pack-head::before { content: ""; position: absolute; inset: 0; background-image: var(--pack-art); background-size: 34px 34px; background-repeat: space; opacity: .14; filter: grayscale(.2); pointer-events: none; }
+/* The bag's symbol: one of its Breadlets as a white, see-through outline, repeated. */
+.inv-pack-head::before { content: ""; position: absolute; inset: 0; background-image: var(--pack-art); background-size: 36px 36px; background-repeat: space; background-position: center; opacity: .16; filter: brightness(0) invert(1); pointer-events: none; }
 .inv-pack-head h2 { position: relative; font-size: 1.9rem; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #5a2600; }
 .inv-pack-progress { position: relative; padding: 2px 10px; border-radius: 999px; background: #7a3300; font-size: .85rem; font-weight: 900; color: #ffe3c2; }
 .inv-pack-progress.is-complete { background: #2f8a2c; color: #fff; }
