@@ -13,5 +13,5 @@ export const TERMS_SECTIONS = [
   { title: "Moderation", text: "Breaking these rules can get you muted, banned or reset. If you think a ban was a mistake, you can appeal it in the game." },
   { title: "Changes to the game", text: "Breadlet is provided as it is. It may change, have downtime, or lose data, and it may end at any time." },
   { title: "Changes to these terms", text: "These terms may change. When they do, you will be asked to agree again before you keep playing." },
-  { title: "Contact", text: "Questions or problems? Reach us in the Breadlet Discord: discord.gg/ENBbs6ewb" },
+  { title: "Contact", text: "Questions or problems? Reach us in the Breadlet Discord: discord.gg/HUvyD7z9sc" },
 ];

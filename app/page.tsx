@@ -2277,7 +2277,7 @@ function MainPage() {
               <button type="button" onClick={() => setSocialsOpen(false)} aria-label="Close" className="link-popup-close">×</button>
             </header>
             <div className="link-popup-body">
-              <a href="https://discord.gg/ENBbs6ewb" target="_blank" rel="noreferrer" className="link-popup-row">
+              <a href="https://discord.gg/HUvyD7z9sc" target="_blank" rel="noreferrer" className="link-popup-row">
                 <span className="link-popup-icon" style={{ background: "#5865F2" }}><MessageCircle size={22} /></span>
                 <span><b>Discord</b><small>Chat, trade and get help.</small></span>
               </a>

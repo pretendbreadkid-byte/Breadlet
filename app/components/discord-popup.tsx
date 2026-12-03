@@ -6,7 +6,7 @@ import { DISCORD_TED } from "../../lib/gameplay-catalog";
 
 // "Join the Discord" pop-up. Every player sees it once (stats.discordPopupSeen, saved as soon as it
 // shows), the next time they log in. The Discord is where the DISCORD_TED35 code for Discord Ted is.
-export const DISCORD_INVITE = "https://discord.gg/ENBbs6ewb";
+export const DISCORD_INVITE = "https://discord.gg/HUvyD7z9sc";
 
 // The Discord logo (Clyde).
 export function DiscordLogo({ className }: { className?: string }) {
