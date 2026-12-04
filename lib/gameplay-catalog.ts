@@ -335,7 +335,7 @@ export const liveCapsules: Capsule[] = [
       ["Treasure Chest", "Mythic"],
       ["Timeglass", "Secret"],
     ], {
-      "Clay Vase": "/assets/breadlets/artifact-bag/clay-vase.svg",
+      "Clay Vase": "/assets/breadlets/artifact-bag/clay-vase-2.svg",
       "Treasure Chest": "/assets/breadlets/artifact-bag/treasure-chest.svg",
     }),
   },

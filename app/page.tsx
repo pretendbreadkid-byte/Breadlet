@@ -19,6 +19,7 @@ import { AdminAbusePanel, AdminEventsLayer } from "./components/admin-events";
 import { EventTab, FallFiestaLayer } from "./components/fall-fiesta";
 import { MiningLayer } from "./components/mining-event";
 import { DiscordPopup } from "./components/discord-popup";
+import { gifInMessage } from "../lib/chat-gifs";
 import { AdventCalendar } from "./components/advent-calendar";
 import { FIESTA_SHOP } from "../lib/fall-fiesta";
 import { TermsGate, TermsModal } from "./components/terms";
@@ -299,11 +300,11 @@ const artFor = (name: string) =>
   artOverrides[name.replace(/^Shiny /, "")] || ({
     Mars: "/assets/breadlets/space-bag/mars.svg",
     Worker: "/assets/breadlets/human-bag/worker.svg",
-    "Aztec Coin": "/assets/breadlets/artifact-bag/aztec-coin.svg",
+    "Aztec Coin": "/assets/breadlets/artifact-bag/aztec-coin-2.svg",
     "Magnifying Glass": "/assets/breadlets/inventions-bag/magnifying-glass.webp",
     "Coffee Mug": "/assets/breadlets/lost-and-found-bag/coffee-mug.svg",
-    "Clay Vase": "/assets/breadlets/artifact-bag/clay-vase.svg",
-    Map: "/assets/breadlets/artifact-bag/map.svg",
+    "Clay Vase": "/assets/breadlets/artifact-bag/clay-vase-2.svg",
+    Map: "/assets/breadlets/artifact-bag/map-2.svg",
     Wallet: "/assets/breadlets/lost-and-found-bag/wallet.svg?v=2",
     "Pixel Apple": "/assets/breadlets/pixel-bag/pixel-apple.png?v=2",
     "Pixel Caramel": "/assets/breadlets/pixel-bag/pixel-caramel.png?v=2",
@@ -364,7 +365,7 @@ const artFor = (name: string) =>
     "Diamond Sword": "/assets/breadlets/combat-bag/diamond-sword.svg",
     "Golden Toaster": "/assets/breadlets/bread-bag/golden-toaster.svg",
     "Lost and Found Box": "/assets/breadlets/lost-and-found-bag/lost-and-found-box.svg",
-    "Stone Tablet": "/assets/breadlets/artifact-bag/stone-tablet.svg",
+    "Stone Tablet": "/assets/breadlets/artifact-bag/stone-tablet-2.svg",
     "Treasure Chest": "/assets/breadlets/artifact-bag/treasure-chest.svg",
     Actor: "/assets/breadlets/human-bag/actor.svg",
     Alien: "/assets/breadlets/space-bag/alien.svg",
@@ -379,7 +380,7 @@ const artFor = (name: string) =>
     Bitcoin: "/assets/breadlets/inventions-bag/bitcoin.webp",
     "Crimson Octopus": "/assets/breadlets/remix-bag/crimson-octopus.svg",
     Caveman: "/assets/breadlets/human-bag/caveman.svg",
-    Timeglass: "/assets/timeglass/frame-1.svg",
+    Timeglass: "/assets/breadlets/artifact-bag/timeglass.svg",
     "Pixel Sprinkle Bread": "/assets/Lost and found + food pack/Pixel sprinkle bread frame 1.png?v=2",
     "Star Ship": "/assets/star ship frame 1.svg",
     "Skeleton Pirate": "/assets/Skeleton pirate frame 1.svg",
@@ -3565,7 +3566,8 @@ function RewardArt({ name, art, className }: { name: string; art: string; classN
     return <StarShipFrameSwitcher className={className} />;
   }
   if (cleanName === "Timeglass") {
-    return <span className={`timeglass-sequence relative inline-flex h-full w-full items-center justify-center ${className}`}>{[1, 2, 3, 4, 5, 6].map((number) => `/assets/timeglass/frame-${number}.svg`).map((frame, index) => <img key={frame} src={frame} alt={name} className={`timeglass-frame timeglass-frame-${index} max-h-full max-w-full object-contain`} />)}</span>;
+    // The Timeglass flips over every few seconds (the old six-frame sand animation is in /assets/timeglass/).
+    return <span className={`timeglass-sequence relative inline-flex h-full w-full items-center justify-center ${className}`}><img src="/assets/breadlets/artifact-bag/timeglass.svg" alt={name} className="max-h-full max-w-full object-contain" /></span>;
   }
   if (cleanName === "Pickle") {
     return <OozingPickle className={className} />;
@@ -5275,6 +5277,13 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
   };
 
   const renderMessageContent = (text: string, isBreadletBot = false) => {
+    // Klipy GIFs (lib/chat-gifs.ts): only links to Klipy's GIF files are shown.
+    const gif = gifInMessage(text);
+    if (gif) {
+      return gif.endsWith(".mp4")
+        ? <video src={gif} autoPlay loop muted playsInline aria-label="GIF" className="chat-gif mt-2 max-h-60 max-w-[min(18rem,100%)] rounded-xl" />
+        : <img src={gif} alt="GIF" loading="lazy" referrerPolicy="no-referrer" className="chat-gif mt-2 max-h-60 max-w-[min(18rem,100%)] rounded-xl" />;
+    }
     if (text.startsWith("[img]") && text.endsWith("[/img]")) {
       const src = text.slice(5, -6);
       return (
@@ -5498,7 +5507,7 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
                         )}
                         {item.replyTo && (
                           <button type="button" onClick={() => item.replyTo?.id != null && document.getElementById(`chat-message-${String(item.replyTo.id)}`)?.scrollIntoView({ behavior: "smooth", block: "center" })} className="chat-reply-preview">
-                            <Reply size={14} aria-hidden="true" /><b>@{item.replyTo.user}</b><span>{item.replyTo.message.startsWith("[img]") ? "📷 Image" : gardenTagText(item.replyTo.message)}</span>
+                            <Reply size={14} aria-hidden="true" /><b>@{item.replyTo.user}</b><span>{item.replyTo.message.startsWith("[img]") ? "📷 Image" : gifInMessage(item.replyTo.message) ? "GIF" : gardenTagText(item.replyTo.message)}</span>
                           </button>
                         )}
                         {editingMessageId === messageId ? (
@@ -5582,7 +5591,7 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
           onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
           onKeyDown={onChatKeyDown}
           onBlur={() => { announceTyping(true); window.setTimeout(() => setPickerDismissed(message), 150); }}
-          placeholder={canSendImages ? "Write a message or upload an image..." : "Write a message..."}
+          placeholder={canSendImages ? "Write a message, upload an image or paste a Klipy GIF link..." : "Write a message or paste a Klipy GIF link..."}
           className="w-full rounded-xl bg-[#24170f] px-4 py-3 text-white outline-none focus:border-[#3d91cd]"
         />
         </div>

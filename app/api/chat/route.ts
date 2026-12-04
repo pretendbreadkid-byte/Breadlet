@@ -15,9 +15,12 @@ import { blockedContentError, filterProfanity, hasSevereSlur, hasSexualContent, 
 import { moderateChat } from '../../../lib/chat-moderation';
 import { NETWORK_BANNED_MESSAGE, isNetworkBanned } from '../../../lib/network-identity';
 
+import { KLIPY_PAGE_HELP, gifMessage, isKlipyPageLink, klipyGifUrl } from '../../../lib/chat-gifs';
+
 export const dynamic = 'force-dynamic';
 
-const isImage = (message: string) => message.startsWith('[img]');
+// Images and Klipy GIFs aren't text, so the word filters skip them.
+const isImage = (message: string) => message.startsWith('[img]') || message.startsWith('[gif]');
 const hideSlurs = (message: string) => !isImage(message) && (hasSevereSlur(message) || hasSexualContent(message)) ? '[message removed]' : message;
 
 // Rows from the light select (migration 0055) carry text_body/is_image instead of the full
@@ -276,7 +279,11 @@ export async function POST(request: Request) {
 
   const typed = String(body.message || '').trim();
   // Garden invite links become a "Name's Garden" button (and so don't count as links).
-  const rawMessage = typed.startsWith('[img]') ? typed : await tagGardenLinks(typed, database);
+  // A Klipy GIF link (lib/chat-gifs.ts) is posted as a GIF, not as a link.
+  const gifUrl = klipyGifUrl(typed);
+  if (!gifUrl && isKlipyPageLink(typed)) return NextResponse.json({ error: KLIPY_PAGE_HELP }, { status: 400 });
+  const isGif = Boolean(gifUrl);
+  const rawMessage = gifUrl ? gifMessage(gifUrl) : typed.startsWith('[img]') ? typed : await tagGardenLinks(typed, database);
   // Image messages carry a base64 data URL (png, jpeg, gif, webp or svg) and need a larger limit.
   const isImageMessage = /^\[img\]data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+\/=]+\[\/img\]$/.test(rawMessage) && rawMessage.length <= 600000;
   // A rejected image must not fall through and get posted as a chopped-up text message.
@@ -284,9 +291,10 @@ export async function POST(request: Request) {
   if (isImageMessage && !(Array.isArray(sender.stats?.badges) && sender.stats.badges.includes('Verified'))) {
     return NextResponse.json({ error: 'Only verified players can upload chat images.' }, { status: 403 });
   }
-  const text = isImageMessage ? rawMessage : rawMessage.slice(0, 500);
-  if (!isImageMessage && isPastedChatLog(text)) return NextResponse.json({ error: PASTED_CHAT_ERROR }, { status: 400 });
-  const message = isImageMessage ? text : filterProfanity(text);
+  const notText = isImageMessage || isGif;
+  const text = notText ? rawMessage : rawMessage.slice(0, 500);
+  if (!notText && isPastedChatLog(text)) return NextResponse.json({ error: PASTED_CHAT_ERROR }, { status: 400 });
+  const message = notText ? text : filterProfanity(text);
 
   if (!message) {
     return NextResponse.json(
@@ -348,9 +356,9 @@ export async function POST(request: Request) {
     };
   }
 
-  const blocked = isImageMessage ? '' : blockedContentError(text, isProtectedFromMute(sender.username || ''));
+  const blocked = notText ? '' : blockedContentError(text, isProtectedFromMute(sender.username || ''));
   if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
-  const moderationResponse = await moderateChat(database, user.id, text, isImageMessage);
+  const moderationResponse = await moderateChat(database, user.id, text, notText);
   if (moderationResponse) return moderationResponse;
 
   const { data, error } =
@@ -390,7 +398,7 @@ export async function POST(request: Request) {
   }
 
   // @mentions go to the mentioned players' inboxes (with a toast and chime in their game).
-  const mentions = isImageMessage ? [] : mentionedNames(message).filter((name) => name !== String(sender?.username || '').toLowerCase());
+  const mentions = notText ? [] : mentionedNames(message).filter((name) => name !== String(sender?.username || '').toLowerCase());
   if (mentions.length) {
     void (async () => {
       const { data: targets } = await database.from('profiles').select('id, username').or(mentions.map((name) => `username.ilike.${name}`).join(','));
@@ -400,13 +408,13 @@ export async function POST(request: Request) {
   }
 
   // Let word games (word race / unscramble) react to the message.
-  if (!isImageMessage) {
+  if (!notText) {
     const { error: gameError } = await database.rpc('chat_game_action', { p_profile_id: user.id, p_action: 'check_answer', p_message: message });
     if (gameError) console.error('[CHAT_POST] Game check failed:', gameError.message);
   }
 
   // The bot answers "chat is dead" and begging on its own (lib/chat-auto-replies.ts).
-  const autoReply = !isImageMessage ? autoReplyFor(message) : null;
+  const autoReply = !notText ? autoReplyFor(message) : null;
   if (autoReply) {
     void (async () => {
       const { error: sayError } = await database.rpc('chat_game_bot_say', { p_profile_id: user.id, p_message: autoReply });
@@ -415,7 +423,7 @@ export async function POST(request: Request) {
   }
 
   // /ai replies in the background so posting never waits on the model.
-  const aiMatch = !isImageMessage ? message.match(/^\/ai\b\s*([\s\S]*)$/i) : null;
+  const aiMatch = !notText ? message.match(/^\/ai\b\s*([\s\S]*)$/i) : null;
   if (aiMatch) {
     const question = aiMatch[1];
     void (async () => {
