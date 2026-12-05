@@ -91,6 +91,7 @@ export function planGameplay(body: Record<string, unknown>, snapshot: GameplaySn
       left -= quantity;
       if (left < 1) throw new Error('Keep at least one Breadlet.');
       if (isUntradableBreadlet(name)) throw new Error(`${untradableReason(name)} and can't be sold.`);
+      if (owned.rarity === 'Unique') throw new Error(`${name} is Unique, so it can't be sold from your inventory. You can list it on the Bazaar or trade it.`);
       addItem(name, -quantity);
       plan.sold[name] = quantity;
       plan.tokensEarned += quantity * sellValueForBlook(name, owned.rarity);

@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { luckyChanceFor as chanceFor, POWER_HOUR_LUCK, powerHourAt, isRewardActive, isUntradableBreadlet, PACK_SEEDS, rotationSlotFor, craftRecipeFor, craftRecipes, craftedRarityFor, dismantleBundleFor, legacyCapsules, liveCapsules, materialNames, rarityOrder, sellValueForBlook, sortByRarity, untradableReason, wheelRewards } from "../lib/gameplay-catalog";
+import { luckyChanceFor as chanceFor, POWER_HOUR_LUCK, powerHourAt, isRewardActive, isUntradableBreadlet, isInventorySellable, PACK_SEEDS, rotationSlotFor, craftRecipeFor, craftRecipes, craftedRarityFor, dismantleBundleFor, legacyCapsules, liveCapsules, materialNames, rarityOrder, sellValueForBlook, sortByRarity, untradableReason, wheelRewards } from "../lib/gameplay-catalog";
 import type { Capsule, MaterialBundle, Reward } from "../lib/gameplay-catalog";
 import { isMarketPackInStock, isSeasonalPackLocked, marketPackStock, nextMarketRefreshAt, seasonalPackOpensAt, type ForcedStock } from "../lib/market-stock";
 import { GameTour } from "./components/game-tour";
@@ -1646,6 +1646,7 @@ function MainPage() {
   const sell = (name: string, count = 1) => {
     if (!player || player.inventory.length <= 1) return;
     if (isUntradableBreadlet(name)) return setNotice(`${untradableReason(name)} and can't be sold.`);
+    if (!isInventorySellable(name, rarityFor(name))) return setNotice(`${name} is Unique, so it can't be sold from your inventory. List it on the Bazaar or trade it.`);
     if (!isGuest) {
       void massSell({ [name]: count });
       return;
@@ -1666,9 +1667,9 @@ function MainPage() {
   };
   const massSell = async (quantities: Record<string, number>) => {
     if (!player) return false;
-    const unique = Object.keys(quantities).filter((name) => isUntradableBreadlet(name) && quantities[name] > 0);
-    const requested = Object.fromEntries(Object.entries(withoutLocked(quantities, "sell")).filter(([name, quantity]) => quantity > 0 && !isUntradableBreadlet(name)));
-    if (unique.length) setNotice(unique.length === 1 ? `${untradableReason(unique[0])} and can't be sold.` : `${unique.join(", ")} can't be sold (Unique or removed from the game).`);
+    const unique = Object.keys(quantities).filter((name) => !isInventorySellable(name, rarityFor(name)) && quantities[name] > 0);
+    const requested = Object.fromEntries(Object.entries(withoutLocked(quantities, "sell")).filter(([name, quantity]) => quantity > 0 && isInventorySellable(name, rarityFor(name))));
+    if (unique.length) setNotice(unique.length === 1 ? (isUntradableBreadlet(unique[0]) ? `${untradableReason(unique[0])} and can't be sold.` : `${unique[0]} is Unique, so it can't be sold from your inventory.`) : `${unique.join(", ")} can't be sold from your inventory (Unique or removed from the game).`);
     if (!Object.keys(requested).length) {
       if (!unique.length) setNotice("Choose at least one extra Breadlet to sell.");
       return false;
@@ -3726,7 +3727,7 @@ function InventoryTab({
     tedReward.name,
   ]);
   const otherItems = Array.from(new Set(player.inventory)).filter((name) => !assignedNames.has(name));
-  const sellableBreads = Array.from(new Set(player.inventory)).filter((name) => !locked.has(name)).map((name) => ({
+  const sellableBreads = Array.from(new Set(player.inventory)).filter((name) => !locked.has(name) && isInventorySellable(name, rarityFor(name))).map((name) => ({
     name,
     rarity: rarityFor(name),
     available: Math.max(0, owned(name) - 1),
@@ -3766,6 +3767,7 @@ function InventoryTab({
         {locked.has(reward.name) && quantity > 0 && <span className="blook-lock-badge" title="Locked"><Lock size={11} aria-hidden="true" /></span>}
         {!quantity && (player.wishlist || []).includes(reward.name) && <span className="blook-wish-badge" title="On your wishlist">★</span>}
         {player.equipped === reward.name && <span className="inv-tile-equipped" title="Equipped">✓</span>}
+        {quantity > 0 && isUntradableBreadlet(reward.name) && <span className="not-exchangeable-tag is-tile" title="Can't be sold, traded or listed on the Bazaar">Not exchangeable</span>}
       </button>
     );
   };
@@ -3928,7 +3930,11 @@ function BlookDetail({
   const exist = existCounts[reward.name] || 0;
   // Every copy can be sold, except the copy you have equipped (equip something else first).
   const sellable = equipped ? quantity - 1 : quantity;
-  const canSell = sellable > 0 && !locked;
+  // Unique Breadlets can't be sold for Tokens (Bazaar and trades only); Ted, Walter White, Discord
+  // Ted and removed Breadlets can't be exchanged at all.
+  const exchangeable = !isUntradableBreadlet(reward.name);
+  const inventorySellable = isInventorySellable(reward.name, reward.rarity);
+  const canSell = sellable > 0 && !locked && inventorySellable;
   const [selling, setSelling] = useState(false);
   useEffect(() => setSelling(false), [reward.name]);
   const card = (
@@ -3945,14 +3951,14 @@ function BlookDetail({
           />
         )}
         <h2 id="blook-card-name">{reward.name}</h2>
-        <p className="blook-card-rarity"><span>{reward.rarity}</span>{chance && <small>{chance}</small>}</p>
+        <p className="blook-card-rarity"><span>{reward.rarity}</span>{chance && <small>{chance}</small>}{!exchangeable && <em className="not-exchangeable-tag" title="Can't be sold, traded or listed on the Bazaar">Not exchangeable</em>}</p>
         <div className="blook-card-art">
           <RewardArt name={reward.name} art={artFor(reward.name)} className={`h-full w-full ${rewardEffectClassFor(reward.name, reward.rarity)}`} />
         </div>
         {quantity > 0 ? (
           <div className="blook-card-owned">
             <b>{quantity} owned{equipped ? " · equipped" : ""}</b>
-            <small><img src="/assets/token.svg" alt="" />Worth {worth.toLocaleString()} each{exist ? ` · ${exist.toLocaleString()} in the game` : ""}</small>
+            <small>{inventorySellable ? <><img src="/assets/token.svg" alt="" />Worth {worth.toLocaleString()} each</> : exchangeable ? "Trade it or list it on the Bazaar" : "Yours to keep"}{exist ? ` · ${exist.toLocaleString()} in the game` : ""}</small>
           </div>
         ) : (
           <div className="blook-card-owned is-missing">
@@ -3965,7 +3971,7 @@ function BlookDetail({
             <button
               type="button"
               disabled={!canSell}
-              title={locked ? "Unlock this Breadlet to sell it" : !canSell ? "Equip a different Breadlet to sell your last copy" : undefined}
+              title={!inventorySellable ? (exchangeable ? "Unique Breadlets can't be sold for Tokens. List it on the Bazaar or trade it instead." : "This Breadlet can't be sold, traded or listed") : locked ? "Unlock this Breadlet to sell it" : !canSell ? "Equip a different Breadlet to sell your last copy" : undefined}
               onClick={() => setSelling(true)}
             >
               <img src="/assets/token.svg" alt="" />Sell

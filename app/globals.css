@@ -4899,3 +4899,8 @@ main.breadlet-blue-theme.breadlet-blue-theme .referral-pop-form input { color: #
 .referral-pop-mine small { font-size: .72rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
 .referral-pop-mine b { font-size: 1.5rem; font-weight: 900; letter-spacing: .06em; }
 .referral-pop-mine span { font-size: .85rem; opacity: .9; }
+
+/* "Not exchangeable": Ted, Walter White, Discord Ted and removed Breadlets can't be sold, traded or listed. */
+.not-exchangeable-tag { display: inline-flex; align-items: center; margin-left: 6px; border-radius: 999px; background: #3B1F0E; padding: 1px 8px; font-size: .68rem; font-style: normal; font-weight: 900; letter-spacing: .02em; white-space: nowrap; color: #ffd9b8; }
+main.breadlet-blue-theme.breadlet-blue-theme .not-exchangeable-tag { color: #ffd9b8 !important; }
+.not-exchangeable-tag.is-tile { position: absolute; left: 50%; bottom: 4px; z-index: 2; margin: 0; transform: translateX(-50%); padding: 0 5px; font-size: .5rem; line-height: 1.5; opacity: .92; pointer-events: none; }

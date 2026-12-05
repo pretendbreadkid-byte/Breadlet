@@ -98,8 +98,9 @@ export const chanceFor = (capsule: Capsule, reward: Reward, date = new Date()) =
   return ((100 - fixedChance) * reward.weight) / remainingWeight;
 };
 
-// Ted, Walter White and Discord Ted can't be sold, listed on the Bazaar or traded. Other Unique
-// Breadlets (the leaf shop prizes, the Skeleton Pirates) can.
+// Ted, Walter White and Discord Ted can't be sold, listed on the Bazaar or traded ("Not
+// exchangeable"). Other Unique Breadlets can be traded and listed on the Bazaar but not sold from
+// your inventory (isInventorySellable).
 export const DISCORD_TED = "Discord Ted";
 export const isUniqueBreadlet = (name: string) => {
   const baseName = name.replace(/^Shiny /, "");
@@ -128,18 +129,21 @@ export const isUntradableBreadlet = (name: string) => isUniqueBreadlet(name) || 
 export const untradableReason = (name: string) =>
   isUniqueBreadlet(name) ? `${name} is Unique` : `${name} was removed from the game`;
 
+// Unique Breadlets can't be sold from your inventory for Tokens (only on the Bazaar or in trades).
+export const isInventorySellable = (name: string, rarity: string) => rarity !== "Unique" && !isUntradableBreadlet(name);
+
 export const sellValueFor = (rarity: string) =>
   ({
-    Common: 5,
-    Uncommon: 12,
-    Rare: 15,
-    Epic: 75,
-    Legendary: 150,
+    Common: 1,
+    Uncommon: 2,
+    Rare: 5,
+    Epic: 25,
+    Legendary: 75,
     Mythic: 300,
     Secret: 400,
     Unique: 500,
     Breadled: 1000,
-  })[rarity] || 5;
+  })[rarity] || 1;
 
 export const materialNames = [
   "Gold",
