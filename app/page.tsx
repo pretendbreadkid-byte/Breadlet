@@ -178,7 +178,7 @@ type PublicProfile = {
 type NavItem = { id: Tab; label: string; icon: React.ReactNode };
 type PlayerNotification = { id: string; type: string; payload: { title?: string; message?: string; quantity?: number; from?: string; messageId?: string; username?: string }; is_read?: boolean; created_at?: string };
 
-const inboxIcons: Record<string, string> = { mention: "💬", bazaar_sale: "🛒", trade_completed: "🤝", referral: "🎉", wishlist: "⭐", admin_gift: "🎁", summary: "📬", recovery_request: "🔑", clan_request: "🛡️", clan_joined: "🛡️" };
+const inboxIcons: Record<string, string> = { mention: "💬", bazaar_sale: "🛒", trade_completed: "🤝", referral: "🎟️", economy_report: "📊", wishlist: "⭐", admin_gift: "🎁", summary: "📬", recovery_request: "🔑", clan_request: "🛡️", clan_joined: "🛡️" };
 
 // A short two-note chime for new Inbox notifications (Web Audio, so no sound file to load).
 function playChime() {

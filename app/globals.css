@@ -4991,3 +4991,6 @@ main.breadlet-blue-theme.breadlet-blue-theme :is(
   .shop-switch, .leaderboard-tab, .friend-card, .profile-friend-row, .profile-trade-row, .chat-input-row input, .bazaar-buy-button
 ) { border-radius: 16px !important; }
 main.breadlet-blue-theme.breadlet-blue-theme .inv-tile { border-radius: 20px; }
+
+/* Long command answers (like the /checkeconomy report) keep their lines and scroll. */
+.global-chat .chat-command-result span { max-height: 50vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }

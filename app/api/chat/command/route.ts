@@ -8,8 +8,12 @@ import { liveCapsules } from '../../../../lib/gameplay-catalog';
 import { loadSiteEdits } from '../../../../lib/site-edits-server';
 import { adminRenamePlayer } from '../../../../lib/admin-rename';
 import { moderateChat } from '../../../../lib/chat-moderation';
+import { runEconomyCheck } from '../../../../lib/economy-check';
+import { notify } from '../../../../lib/inbox';
 
 export const dynamic = 'force-dynamic';
+// /checkeconomy reads the whole economy and waits for the bot's summary.
+export const maxDuration = 60;
 
 const STOCK_MIGRATION = 'Apply migration 0069_admin_stock.sql to use /stock.';
 
@@ -26,7 +30,9 @@ export async function POST(request: Request) {
   { const kid = await kidModeBlock(user.id); if (kid) return kid; }
   const body = await request.json().catch(() => ({}));
   const [head = '', ...args] = String(body.text || '').trim().split(/\s+/);
-  const command = head.replace(/^\//, '').toLowerCase();
+  // /checkreconomy and /economy are typos people make for /checkeconomy.
+  const typed = head.replace(/^\//, '').toLowerCase();
+  const command = typed === 'checkreconomy' || typed === 'economy' ? 'checkeconomy' : typed;
 
   const [moderation, admin] = await Promise.all([chatModerationRole(database, user.id), hasAdminAccess(database, user.id)]);
   const role = admin ? 'admin' : moderation;
@@ -37,6 +43,15 @@ export async function POST(request: Request) {
 
   if (command === 'help') {
     return reply(commandsFor(role).map((entry) => `${entry.usage} - ${entry.description}`).join('\n'));
+  }
+  if (command === 'checkeconomy') {
+    try {
+      const result = await runEconomyCheck(database);
+      await notify(database, user.id, 'economy_report', { title: `Economy check: ${result.flags ? `${result.flags} red flag${result.flags === 1 ? '' : 's'}` : 'no red flags'}`, message: result.report.slice(0, 6000) });
+      return reply(result.report);
+    } catch (error) {
+      return reply(error instanceof Error ? error.message : 'The economy check failed.', 500);
+    }
   }
   if (command === 'announce') {
     const text = args.join(' ').trim().slice(0, 400);

@@ -15,7 +15,7 @@ const faq: { match: RegExp; answer: string }[] = [
   { match: /\b(bazaar|market|sell)\b/i, answer: '🛒 List Breadlets in the Bazaar. You can take your listings down any time in My Listings.' },
   { match: /\b(craft|crafting|material|recycle)\b/i, answer: '🔨 Recycle extra Breadlets into materials, then use the Crafting tab to make new ones.' },
   { match: /\bclans?\b/i, answer: '🛡️ Clans let you team up, donate to a treasury, upgrade your banner and climb the clan leaderboard.' },
-  { match: /\b(refer|referral|invite)\b/i, answer: '🎁 Share your code from Resources > Refer a Friend. 500 Tokens per signup, Verified badge at 25 and a custom code at 50!' },
+  { match: /(refer|referral|invite)/i, answer: '🎟️ Got a referral code from a player? Enter it with the Referral code button in the Market: they get 3 Tokens for every 25 you spend on bags.' },
   { match: /\b(coin ?flip|word ?race|unscramble|games?)\b/i, answer: '🎮 Tap the Games button for Coin Flip, Word Race and Unscramble. Use /accept to join a flip and /cancel to cancel yours.' },
 ];
 

@@ -22,11 +22,13 @@ export const CHAT_COMMANDS: ChatCommand[] = [
   { name: 'announce', usage: '/announce <message>', description: 'Breadlet posts your message in chat', role: 'admin' },
   { name: 'stock', usage: '/stock <bag> [minutes]', description: 'Put a bag in Ted\'s Shop (60 minutes if no time given) and announce it to everyone', role: 'admin' },
   { name: 'unstock', usage: '/unstock <bag>', description: 'End a bag you put in stock with /stock', role: 'admin' },
+  { name: 'checkeconomy', usage: '/checkeconomy', description: 'A bot checks the economy: who is gaining Tokens fastest, odd Bazaar sales and trades, alts and exploits (the report goes to your Inbox too)', role: 'admin' },
   { name: 'edit', usage: '/edit', description: 'Open or close edit mode (packs, odds, Breadlets and how the site looks)', role: 'admin' },
   { name: 'help', usage: '/help', description: 'List the commands you can use', role: 'mod' },
 ];
 
-export const SERVER_COMMANDS = new Set(CHAT_COMMANDS.filter((command) => command.role !== 'everyone').map((command) => command.name));
+// checkreconomy / economy: typos for /checkeconomy, sent to the server so they're never posted in chat.
+export const SERVER_COMMANDS = new Set([...CHAT_COMMANDS.filter((command) => command.role !== 'everyone').map((command) => command.name), 'checkreconomy', 'economy']);
 
 export const commandsFor = (role: 'admin' | 'full' | 'limited' | 'ban' | null) =>
   CHAT_COMMANDS.filter((command) => command.role === 'everyone'
