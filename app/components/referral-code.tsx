@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Ticket, X } from "lucide-react";
 import { REFERRAL_SHARE_BOTTOM, REFERRAL_SHARE_TOP } from "../../lib/referral-codes";
 
@@ -44,7 +45,8 @@ export function ReferralCodeButton() {
       <button type="button" onClick={() => setOpen(true)} className="referral-code-button" aria-pressed={Boolean(state?.used)} title="Enter a player's referral code">
         <span className="referral-code-icon"><Ticket size={15} aria-hidden="true" /></span>{state?.used ? `Code: ${state.used}` : "Referral code"}
       </button>
-      {open && (
+      {/* The pop-up goes on the page itself: inside the shop header it got trapped between the shelves. */}
+      {open && typeof document !== "undefined" && createPortal(
         <div className="referral-pop-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
           <section className="referral-pop" role="dialog" aria-modal="true" aria-labelledby="referral-pop-title">
             <button type="button" className="referral-pop-close" aria-label="Close" onClick={() => setOpen(false)}><X size={18} /></button>
@@ -70,7 +72,8 @@ export function ReferralCodeButton() {
               </div>
             )}
           </section>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

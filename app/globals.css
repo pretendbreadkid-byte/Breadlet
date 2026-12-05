@@ -2679,7 +2679,7 @@ main.breadlet-blue-theme.breadlet-blue-theme .chat-mention-jump { flex: none; ma
 }
 .bread-drift.page-drift { left: 15rem; }
 .bread-drift.auth-drift { position: absolute; z-index: 0; }
-@keyframes bread-drift { from { background-position: 0 0; } to { background-position: 600px 432px; } }
+@keyframes bread-drift { from { background-position: 0 0; } to { background-position: 300px 300px; } }
 @media (max-width: 767px) {
   .bread-drift.page-drift { left: 0; }
   .breadlet-sidebar .sidebar-brand { width: 120px; margin: 0; }
@@ -4932,8 +4932,8 @@ main.breadlet-blue-theme.breadlet-blue-theme .inv-filter-chips button[aria-press
 main.breadlet-blue-theme.breadlet-blue-theme { background: var(--page-solid) !important; }
 .breadlet-blue-theme .game-workspace:not([data-tab="capsules"]) { background: var(--page-solid) !important; }
 main.auth-screen.auth-screen { background: var(--page-solid) !important; }
-.bread-drift.bread-drift { opacity: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='224' height='224'%3E%3Cg fill='%23fff' fill-opacity='.085'%3E%3Crect x='9.0' y='9.0' width='94' height='94' rx='30' transform='rotate%2822 56 56%29'/%3E%3Crect x='9.0' y='233.0' width='94' height='94' rx='30' transform='rotate%2822 56 280%29'/%3E%3Crect x='233.0' y='9.0' width='94' height='94' rx='30' transform='rotate%2822 280 56%29'/%3E%3Crect x='233.0' y='233.0' width='94' height='94' rx='30' transform='rotate%2822 280 280%29'/%3E%3Crect x='-103.0' y='9.0' width='94' height='94' rx='30' transform='rotate%2822 -56 56%29'/%3E%3Crect x='-103.0' y='233.0' width='94' height='94' rx='30' transform='rotate%2822 -56 280%29'/%3E%3Crect x='121.0' y='9.0' width='94' height='94' rx='30' transform='rotate%2822 168 56%29'/%3E%3Crect x='121.0' y='233.0' width='94' height='94' rx='30' transform='rotate%2822 168 280%29'/%3E%3Crect x='-47.0' y='-103.0' width='94' height='94' rx='30' transform='rotate%2822 0 -56%29'/%3E%3Crect x='-47.0' y='121.0' width='94' height='94' rx='30' transform='rotate%2822 0 168%29'/%3E%3Crect x='177.0' y='-103.0' width='94' height='94' rx='30' transform='rotate%2822 224 -56%29'/%3E%3Crect x='177.0' y='121.0' width='94' height='94' rx='30' transform='rotate%2822 224 168%29'/%3E%3Crect x='65.0' y='-103.0' width='94' height='94' rx='30' transform='rotate%2822 112 -56%29'/%3E%3Crect x='65.0' y='121.0' width='94' height='94' rx='30' transform='rotate%2822 112 168%29'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 224px 224px repeat; animation: bread-drift-squares 30s linear infinite; }
-@keyframes bread-drift-squares { from { background-position: 0 0; } to { background-position: 224px 224px; } }
+.bread-drift.bread-drift { opacity: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cg fill='%23fff' fill-opacity='.085'%3E%3Crect x='11.0' y='11.0' width='128' height='128' rx='40' transform='rotate%2822 75 75%29'/%3E%3Crect x='11.0' y='311.0' width='128' height='128' rx='40' transform='rotate%2822 75 375%29'/%3E%3Crect x='311.0' y='11.0' width='128' height='128' rx='40' transform='rotate%2822 375 75%29'/%3E%3Crect x='311.0' y='311.0' width='128' height='128' rx='40' transform='rotate%2822 375 375%29'/%3E%3Crect x='-139.0' y='11.0' width='128' height='128' rx='40' transform='rotate%2822 -75 75%29'/%3E%3Crect x='-139.0' y='311.0' width='128' height='128' rx='40' transform='rotate%2822 -75 375%29'/%3E%3Crect x='161.0' y='11.0' width='128' height='128' rx='40' transform='rotate%2822 225 75%29'/%3E%3Crect x='161.0' y='311.0' width='128' height='128' rx='40' transform='rotate%2822 225 375%29'/%3E%3Crect x='-64.0' y='-139.0' width='128' height='128' rx='40' transform='rotate%2822 0 -75%29'/%3E%3Crect x='-64.0' y='161.0' width='128' height='128' rx='40' transform='rotate%2822 0 225%29'/%3E%3Crect x='236.0' y='-139.0' width='128' height='128' rx='40' transform='rotate%2822 300 -75%29'/%3E%3Crect x='236.0' y='161.0' width='128' height='128' rx='40' transform='rotate%2822 300 225%29'/%3E%3Crect x='86.0' y='-139.0' width='128' height='128' rx='40' transform='rotate%2822 150 -75%29'/%3E%3Crect x='86.0' y='161.0' width='128' height='128' rx='40' transform='rotate%2822 150 225%29'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 300px 300px repeat; animation: bread-drift-squares 36s linear infinite; }
+@keyframes bread-drift-squares { from { background-position: 0 0; } to { background-position: 300px 300px; } }
 @media (prefers-reduced-motion: reduce) { .bread-drift.bread-drift { animation: none; } }
 
 /* ===== Profile (Dec 2026): four dark orange stat boxes (icon on the left, small label, big
@@ -5002,3 +5002,20 @@ main.breadlet-blue-theme.breadlet-blue-theme .inv-tile { border-radius: 20px; }
 .referral-code-button.referral-code-button { display: inline-flex; align-items: center; white-space: nowrap; gap: 8px; border: 2px solid #7a3300 !important; border-radius: 999px; background: #a8481a !important; padding: 6px 14px 6px 8px; font-weight: 900; color: #fff !important; box-shadow: 0 3px 0 #6e2c08 !important; }
 .referral-code-button .referral-code-icon { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 999px; background: #ED7117; }
 .referral-code-button[aria-pressed="true"] { border-color: #ffd36b !important; }
+/* The referral pop-up is drawn on document.body (outside main), so it sets its own font and colours. */
+.referral-pop-backdrop { z-index: 10050; font-family: Quicksand, ui-rounded, system-ui, sans-serif; }
+.referral-pop, .referral-pop button { color: #fff; }
+.referral-pop-form input { color: #3B1F0E; }
+
+/* Every page's content starts at the top (Dec 2026). The name / Tokens / notifications box in the
+   top right has a small see-through arrow that slides it off to the side when it's in the way. */
+@media (min-width: 768px) {
+  main.breadlet-blue-theme .game-workspace:not([data-tab="capsules"]):not([data-tab="market"]) { padding-top: 22px !important; }
+  .workspace-island.workspace-island { transition: transform .35s cubic-bezier(.2, .9, .3, 1); }
+  .workspace-island.is-tucked { transform: translateX(calc(100% - 28px)); }
+  .workspace-island.is-tucked > :not(.workspace-tuck) { opacity: 0; pointer-events: none !important; transition: opacity .2s; }
+}
+.workspace-tuck { display: grid; width: 26px; height: 46px; flex: none; place-items: center; border: 0; border-radius: 12px; background: rgba(59, 31, 14, .22); padding: 0; opacity: .7; transition: opacity .15s, background .15s; }
+.workspace-tuck:hover, .workspace-tuck:focus-visible { opacity: 1; background: rgba(59, 31, 14, .42); }
+main.breadlet-blue-theme.breadlet-blue-theme .workspace-tuck, main.breadlet-blue-theme.breadlet-blue-theme .workspace-tuck * { color: #fff !important; }
+@media (max-width: 767px) { .workspace-tuck { display: none; } }

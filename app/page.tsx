@@ -92,6 +92,8 @@ import {
   PartyPopper,
   Newspaper,
   X,
+  ChevronLeft,
+  ChevronRight,
   Croissant,
   MessagesSquare,
   Shield,
@@ -689,6 +691,13 @@ function MainPage() {
   const [tourOpen, setTourOpen] = useState(false);
   // Closed the Discord pop-up this visit (it is saved as seen too, see app/components/discord-popup.tsx).
   const [discordClosed, setDiscordClosed] = useState(false);
+  // The arrow on the top-right box (name, Tokens, notifications) slides it out of the way.
+  const [topBoxTucked, setTopBoxTucked] = useState(false);
+  useEffect(() => { try { setTopBoxTucked(window.localStorage.getItem("breadlet-top-box-tucked") === "1"); } catch {} }, []);
+  const toggleTopBox = () => setTopBoxTucked((tucked) => {
+    try { window.localStorage.setItem("breadlet-top-box-tucked", tucked ? "0" : "1"); } catch {}
+    return !tucked;
+  });
   const resetClickCountRef = useRef(0);
   const resetNameRef = useRef("");
   const pendingGuestRef = useRef<Player | null>(null);
@@ -2294,7 +2303,10 @@ function MainPage() {
       {/* Main Workspace Column */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen md:h-screen md:min-h-0 md:overflow-y-auto">
         {/* Top Header Bar */}
-        <div className="workspace-island pointer-events-none fixed right-3 top-3 z-30 flex w-fit max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-2xl border border-[#3d91cd]/50 bg-[#103f75] px-2 py-2 shadow-xl sm:right-5 sm:top-5 sm:gap-3 sm:px-3">
+        <div className={`workspace-island pointer-events-none fixed right-3 top-3 z-30 flex w-fit max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-2xl border border-[#3d91cd]/50 bg-[#103f75] px-2 py-2 shadow-xl sm:right-5 sm:top-5 sm:gap-3 sm:px-3${topBoxTucked ? " is-tucked" : ""}`}>
+          <button type="button" className="workspace-tuck pointer-events-auto" onClick={toggleTopBox} aria-expanded={!topBoxTucked} aria-label={topBoxTucked ? "Show your name, Tokens and notifications" : "Hide your name, Tokens and notifications"} title={topBoxTucked ? "Show" : "Hide"}>
+            {topBoxTucked ? <ChevronLeft size={18} strokeWidth={3} /> : <ChevronRight size={18} strokeWidth={3} />}
+          </button>
           <div className="workspace-summary flex min-w-0 items-center gap-2 sm:gap-4">
             {/* Tokens Balance Counter */}
             <div className="workspace-tokens flex items-center gap-2 font-black text-[#ffe2a0]" aria-label={`${player.tokens.toLocaleString()} Tokens`}>
