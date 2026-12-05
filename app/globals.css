@@ -4932,8 +4932,8 @@ main.breadlet-blue-theme.breadlet-blue-theme .inv-filter-chips button[aria-press
 main.breadlet-blue-theme.breadlet-blue-theme { background: var(--page-solid) !important; }
 .breadlet-blue-theme .game-workspace:not([data-tab="capsules"]) { background: var(--page-solid) !important; }
 main.auth-screen.auth-screen { background: var(--page-solid) !important; }
-.bread-drift.bread-drift { opacity: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='%23fff' fill-opacity='.085'%3E%3Crect x='30.0' y='30.0' width='70' height='70' rx='24' transform='rotate%2822 65 65%29'/%3E%3Crect x='160.0' y='30.0' width='70' height='70' rx='24' transform='rotate%2822 195 65%29'/%3E%3Crect x='-35.0' y='160.0' width='70' height='70' rx='24' transform='rotate%2822 0 195%29'/%3E%3Crect x='95.0' y='160.0' width='70' height='70' rx='24' transform='rotate%2822 130 195%29'/%3E%3Crect x='225.0' y='160.0' width='70' height='70' rx='24' transform='rotate%2822 260 195%29'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 260px 260px repeat; animation: bread-drift-squares 30s linear infinite; }
-@keyframes bread-drift-squares { from { background-position: 0 0; } to { background-position: 260px 260px; } }
+.bread-drift.bread-drift { opacity: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='224' height='224'%3E%3Cg fill='%23fff' fill-opacity='.085'%3E%3Crect x='9.0' y='9.0' width='94' height='94' rx='30' transform='rotate%2822 56 56%29'/%3E%3Crect x='9.0' y='233.0' width='94' height='94' rx='30' transform='rotate%2822 56 280%29'/%3E%3Crect x='233.0' y='9.0' width='94' height='94' rx='30' transform='rotate%2822 280 56%29'/%3E%3Crect x='233.0' y='233.0' width='94' height='94' rx='30' transform='rotate%2822 280 280%29'/%3E%3Crect x='-103.0' y='9.0' width='94' height='94' rx='30' transform='rotate%2822 -56 56%29'/%3E%3Crect x='-103.0' y='233.0' width='94' height='94' rx='30' transform='rotate%2822 -56 280%29'/%3E%3Crect x='121.0' y='9.0' width='94' height='94' rx='30' transform='rotate%2822 168 56%29'/%3E%3Crect x='121.0' y='233.0' width='94' height='94' rx='30' transform='rotate%2822 168 280%29'/%3E%3Crect x='-47.0' y='-103.0' width='94' height='94' rx='30' transform='rotate%2822 0 -56%29'/%3E%3Crect x='-47.0' y='121.0' width='94' height='94' rx='30' transform='rotate%2822 0 168%29'/%3E%3Crect x='177.0' y='-103.0' width='94' height='94' rx='30' transform='rotate%2822 224 -56%29'/%3E%3Crect x='177.0' y='121.0' width='94' height='94' rx='30' transform='rotate%2822 224 168%29'/%3E%3Crect x='65.0' y='-103.0' width='94' height='94' rx='30' transform='rotate%2822 112 -56%29'/%3E%3Crect x='65.0' y='121.0' width='94' height='94' rx='30' transform='rotate%2822 112 168%29'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 224px 224px repeat; animation: bread-drift-squares 30s linear infinite; }
+@keyframes bread-drift-squares { from { background-position: 0 0; } to { background-position: 224px 224px; } }
 @media (prefers-reduced-motion: reduce) { .bread-drift.bread-drift { animation: none; } }
 
 /* ===== Profile (Dec 2026): four dark orange stat boxes (icon on the left, small label, big
@@ -4994,3 +4994,11 @@ main.breadlet-blue-theme.breadlet-blue-theme .inv-tile { border-radius: 20px; }
 
 /* Long command answers (like the /checkeconomy report) keep their lines and scroll. */
 .global-chat .chat-command-result span { max-height: 50vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Ted's Shop: the header (switches, Referral code, Power Hour) sits above the shelves, so a
+   wrapped row of buttons is never covered by a shelf or its sign. */
+.shop-header.shop-header { z-index: 3; }
+.shop-header-right { flex-wrap: wrap; }
+.referral-code-button.referral-code-button { display: inline-flex; align-items: center; white-space: nowrap; gap: 8px; border: 2px solid #7a3300 !important; border-radius: 999px; background: #a8481a !important; padding: 6px 14px 6px 8px; font-weight: 900; color: #fff !important; box-shadow: 0 3px 0 #6e2c08 !important; }
+.referral-code-button .referral-code-icon { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 999px; background: #ED7117; }
+.referral-code-button[aria-pressed="true"] { border-color: #ffd36b !important; }

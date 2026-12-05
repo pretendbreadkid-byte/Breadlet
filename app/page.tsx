@@ -3405,10 +3405,10 @@ function CapsulesTab({
         </button>
         <button type="button" aria-pressed={quickOpen} onClick={() => setQuickOpen(!quickOpen)} title="Faster opening animation" className="shop-switch"><span className="shop-switch-track"><Zap size={13} aria-hidden="true" /></span>Quick open</button>
         <button type="button" aria-pressed={autoOpen} onClick={() => setAutoOpen(!autoOpen)} title="Keeps opening the pack you pick until you run out of Tokens or click the screen" className="shop-switch"><span className="shop-switch-track"><Repeat size={13} aria-hidden="true" /></span>Auto open</button>
-        {!isGuest && <ReferralCodeButton />}
         <div className="shop-header-right">
           {/* Power Hour sits up here as a small sign instead of a big banner in the middle of the shop. */}
           <PowerHourBanner />
+          {!isGuest && <ReferralCodeButton />}
         </div>
       </div>
       <div className="shop-cabinets">

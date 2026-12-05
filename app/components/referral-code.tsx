@@ -41,8 +41,8 @@ export function ReferralCodeButton() {
   if (state && !state.ready) return null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="shop-switch referral-code-button" aria-pressed={Boolean(state?.used)} title="Enter a player's referral code">
-        <span className="shop-switch-track"><Ticket size={13} aria-hidden="true" /></span>{state?.used ? `Code: ${state.used}` : "Referral code"}
+      <button type="button" onClick={() => setOpen(true)} className="referral-code-button" aria-pressed={Boolean(state?.used)} title="Enter a player's referral code">
+        <span className="referral-code-icon"><Ticket size={15} aria-hidden="true" /></span>{state?.used ? `Code: ${state.used}` : "Referral code"}
       </button>
       {open && (
         <div className="referral-pop-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
