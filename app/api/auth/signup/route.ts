@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 import { isNameAllowed } from '../../../../lib/chat-filter';
 import { isStaffLookalike } from '../../../../lib/admin-access';
-import { notify } from '../../../../lib/inbox';
 import { NETWORK_BANNED_MESSAGE, deviceHasAccount, isFingerprintBanned, isNetworkBanned, networkIdentity, recordAccountDevice } from '../../../../lib/network-identity';
 import { deviceBanScreen } from '../../../../lib/ban-screen';
 import { isPin, turnOnKidMode } from '../../../../lib/kid-mode';
@@ -51,14 +50,6 @@ export async function POST(request: Request) {
   if (lookupError) return NextResponse.json({ error: lookupError.message }, { status: 500 });
   if (existingProfile) return NextResponse.json({ error: 'That username is already taken.' }, { status: 409 });
 
-  const referralCode = String(body.referralCode || '').trim().toUpperCase();
-  let referrerId = '';
-  if (referralCode) {
-    const { data: referrer } = await admin.from('profiles').select('id').eq('stats->>referralCode', referralCode).maybeSingle();
-    referrerId = referrer?.id || '';
-    if (!referrer) return NextResponse.json({ error: 'That referral code does not exist.' }, { status: 400 });
-  }
-
   if (await isNetworkBanned(admin, request)) return NextResponse.json({ error: NETWORK_BANNED_MESSAGE, banScreen: await deviceBanScreen(admin, request) }, { status: 403 });
   // A private window or cleared cookies gives a new device ID, but not a new fingerprint.
   if (await isFingerprintBanned(admin, request)) return NextResponse.json({ error: NETWORK_BANNED_MESSAGE, canAppeal: true }, { status: 403 });
@@ -97,16 +88,6 @@ export async function POST(request: Request) {
   if (created?.user && kidAccount) {
     const problem = await turnOnKidMode(admin, created.user.id, String(body.parentPin));
     if (problem) console.error('[KID_MODE] signup failed:', problem);
-  }
-
-  if (referralCode) {
-    const { data: reward, error: rewardError } = await admin.rpc('referral_reward', { p_code: referralCode });
-    if (rewardError) console.error('[REFERRAL] reward failed:', rewardError.message);
-    else if (reward?.rewarded && referrerId) {
-      const count = Number(reward.count) || 0;
-      const extra = count === 25 ? ' You also earned the Verified badge!' : count === 50 ? ' You can now set your own custom code in Refer a Friend!' : '';
-      await notify(admin, referrerId, 'referral', { title: `${username} used your referral code`, message: `+500 Tokens (${count}/50 invited).${extra}`, from: username });
-    }
   }
 
   return NextResponse.json({ ok: true });

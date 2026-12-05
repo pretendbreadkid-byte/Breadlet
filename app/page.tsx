@@ -19,6 +19,7 @@ import { AdminAbusePanel, AdminEventsLayer } from "./components/admin-events";
 import { EventTab, FallFiestaLayer } from "./components/fall-fiesta";
 import { MiningLayer } from "./components/mining-event";
 import { DiscordPopup } from "./components/discord-popup";
+import { ReferralCodeButton } from "./components/referral-code";
 import { gifInMessage } from "../lib/chat-gifs";
 import { FIESTA_SHOP } from "../lib/fall-fiesta";
 import { TermsGate, TermsModal } from "./components/terms";
@@ -106,7 +107,6 @@ type Tab =
   | "promo"
   | "resources"
   | "bank"
-  | "referrals"
   | "clan"
   | "crafting"
   | "settings"
@@ -705,7 +705,6 @@ function MainPage() {
   const [supabaseClient] = useState(() => createSupabaseClient());
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
-  const [referralCode, setReferralCode] = useState("");
   // Birthday on sign-up, "MM-DD" (no year), for the Birthday badge.
   const [birthday, setBirthday] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -1264,7 +1263,7 @@ function MainPage() {
           method: "POST",
           signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
           headers: { "Content-Type": "application/json", "x-breadlet-fp": await deviceFingerprint() },
-          body: JSON.stringify(kidAccount ? { username: username.trim(), password, acceptedTerms, kidAccount: true, parentPin, birthday: /^\d{2}-\d{2}$/.test(birthday) ? birthday : undefined } : { email: email.trim(), username: username.trim(), password, referralCode: referralCode.trim(), acceptedTerms, birthday: /^\d{2}-\d{2}$/.test(birthday) ? birthday : undefined }),
+          body: JSON.stringify(kidAccount ? { username: username.trim(), password, acceptedTerms, kidAccount: true, parentPin, birthday: /^\d{2}-\d{2}$/.test(birthday) ? birthday : undefined } : { email: email.trim(), username: username.trim(), password, acceptedTerms, birthday: /^\d{2}-\d{2}$/.test(birthday) ? birthday : undefined }),
         });
         const signupBody = await signupResponse.json().catch(() => null);
         if (signupBody?.banScreen) return setBanScreen(signupBody.banScreen);
@@ -2080,8 +2079,6 @@ function MainPage() {
         password={password}
         setUsername={setUsername}
         setEmail={setEmail}
-        referralCode={referralCode}
-        setReferralCode={setReferralCode}
         birthday={birthday}
         setBirthday={setBirthday}
         acceptedTerms={acceptedTerms}
@@ -2504,9 +2501,8 @@ function MainPage() {
               </div>
             </div>
           )}
-          {tab === "resources" && <ResourcesTab open={(resource) => setTab(resource)} kidMode={kidMode} />}
+          {tab === "resources" && <ResourcesTab open={(resource) => setTab(resource)} />}
           {tab === "bank" && <TokenBankTab isGuest={isGuest} />}
-          {tab === "referrals" && !kidMode && <ReferralsTab isGuest={isGuest} />}
           {tab === "event" && <EventTab isGuest={isGuest} onBought={() => void refreshPlayerFromServer({ full: true })} />}
           {gardenChooser && <GardenChooser onClose={() => setGardenChooser(false)} onPick={(mode) => { setGardenChooser(false); setGamesMode(mode); setTab("games"); }} />}
           {tab === "games" && gamesMode === "butterflies" && !gardenVisit && !kidMode && !isGuest && player.id && <ButterflyCatch player={{ id: player.id, username: player.username, equipped: player.equipped, chatMutedUntil: player.chatMutedUntil }} artFor={artFor} onBalance={(tokens) => setPlayer((current) => current ? { ...current, tokens } : current)} onExit={leaveGarden} onGarden={() => setGamesMode("garden")} />}
@@ -2715,8 +2711,6 @@ function LoginScreen({
   password,
   setUsername,
   setEmail,
-  referralCode,
-  setReferralCode,
   birthday,
   setBirthday,
   acceptedTerms,
@@ -2743,8 +2737,6 @@ function LoginScreen({
   password: string;
   setUsername: (value: string) => void;
   setEmail: (value: string) => void;
-  referralCode: string;
-  setReferralCode: (value: string) => void;
   birthday: string;
   setBirthday: (value: string) => void;
   acceptedTerms: boolean;
@@ -2831,8 +2823,6 @@ function LoginScreen({
           placeholder="Skip to use username login only"
           className="mt-2 w-full rounded-xl bg-[#0c3b70] px-4 py-3 text-white outline-none focus:border-[#73c8ff]"
         />}
-        {!forgotPassword && authMode === "signup" && !kidAccount && <label className="mt-5 block text-xs font-bold uppercase tracking-widest text-[#eac477]" htmlFor="referral">Referral code <span className="normal-case tracking-normal text-white/50">(optional)</span></label>}
-        {!forgotPassword && authMode === "signup" && !kidAccount && <input id="referral" value={referralCode} maxLength={16} onChange={(event) => setReferralCode(event.target.value.toUpperCase())} placeholder="Got a friend's code?" className="mt-2 w-full rounded-xl bg-[#0c3b70] px-4 py-3 text-white outline-none focus:border-[#73c8ff]" />}
         {!forgotPassword && authMode === "signup" && <BirthdayPicker value={birthday} onChange={setBirthday} />}
         {!forgotPassword && authMode === "signup" && !kidAccount && <p className="mt-1 text-xs text-white/55">Without email, you can’t receive password reset links.</p>}
         {!forgotPassword && <label
@@ -3388,6 +3378,7 @@ function CapsulesTab({
         </button>
         <button type="button" aria-pressed={quickOpen} onClick={() => setQuickOpen(!quickOpen)} title="Faster opening animation" className="shop-switch"><span className="shop-switch-track"><Zap size={13} aria-hidden="true" /></span>Quick open</button>
         <button type="button" aria-pressed={autoOpen} onClick={() => setAutoOpen(!autoOpen)} title="Keeps opening the pack you pick until you run out of Tokens or click the screen" className="shop-switch"><span className="shop-switch-track"><Repeat size={13} aria-hidden="true" /></span>Auto open</button>
+        {!isGuest && <ReferralCodeButton />}
         <div className="shop-header-right">
           {/* Power Hour sits up here as a small sign instead of a big banner in the middle of the shop. */}
           <PowerHourBanner />
@@ -4610,7 +4601,7 @@ function BlookListingsModal({
 }
 
 // Tabs a kid account never sees (Settings > Kid mode).
-const KID_HIDDEN_TABS: Tab[] = ["chat", "market", "clan", "explore", "games", "referrals"];
+const KID_HIDDEN_TABS: Tab[] = ["chat", "market", "clan", "explore", "games"];
 const REVEAL_TIER: Record<string, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4, Mythic: 5, Secret: 6, Unique: 6, Breadled: 6, Chroma: 6 };
 const REVEAL_GLOW: Record<string, string> = { Common: "#cbd5e1", Uncommon: "#4ade80", Rare: "#38bdf8", Epic: "#c084fc", Legendary: "#fbbf24", Mythic: "#f472b6", Secret: "#818cf8", Unique: "#fb923c", Breadled: "#f43f5e", Chroma: "#22d3ee" };
 
@@ -5833,10 +5824,9 @@ function PromoTab({
     </div>
   );
 }
-function ResourcesTab({ open, kidMode = false }: { open: (tab: "promo" | "bank" | "referrals") => void; kidMode?: boolean }) {
+function ResourcesTab({ open }: { open: (tab: "promo" | "bank") => void }) {
   const resources = [
     { title: "Promo Codes", description: "Redeem a Breadlet code for its reward.", icon: <Percent size={22} />, tab: "promo" as const },
-    { title: "Refer a Friend", description: "Share your code and earn 500 Tokens per signup.", icon: <Gift size={22} />, tab: "referrals" as const },
   { title: "Tokens Bank", description: "See a running total of your Tokens spending.", icon: <img src="/assets/piggy bank.svg" alt="" className="h-7 w-7 object-contain" />, tab: "bank" as const },
   ];
   return (
@@ -5847,7 +5837,7 @@ function ResourcesTab({ open, kidMode = false }: { open: (tab: "promo" | "bank" 
         <p className="resources-description mt-3 max-w-2xl leading-7">Guides, account tools, and the artwork behind Breadlet, all in one place.</p>
       </header>
       <div className="grid gap-4 sm:grid-cols-2">
-        {resources.filter((resource) => !(kidMode && resource.tab === "referrals")).map((resource) => (
+        {resources.map((resource) => (
           <button key={resource.title} type="button" onClick={() => open(resource.tab)} className="resource-card group flex min-h-36 items-start gap-4 rounded-2xl border p-5 text-left shadow-lg shadow-[#031426]/10">
             <span className="resource-icon grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-white/10">{resource.icon}</span>
             <span className="min-w-0 flex-1">
@@ -5862,75 +5852,6 @@ function ResourcesTab({ open, kidMode = false }: { open: (tab: "promo" | "bank" 
   );
 }
 
-const referralRewards = [
-  { at: 1, label: "Every signup with your code", reward: "500 Tokens each" },
-  { at: 25, label: "25 referrals", reward: "Verified badge" },
-  { at: 50, label: "50 referrals (max)", reward: "Your own custom code" },
-];
-
-function ReferralsTab({ isGuest }: { isGuest: boolean }) {
-  const [info, setInfo] = useState<{ code: string; count: number } | null>(null);
-  const [error, setError] = useState("");
-  const [custom, setCustom] = useState("");
-  const [message, setMessage] = useState("");
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (isGuest) return;
-    fetch("/api/referrals", { cache: "no-store" })
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Referrals could not load.");
-        setInfo(result);
-      })
-      .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Referrals could not load."));
-  }, [isGuest]);
-
-  const count = info?.count || 0;
-  const saveCustom = async () => {
-    setMessage("");
-    const response = await fetch("/api/referrals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customCode: custom }) });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) { setMessage(result.error || "Could not save your code."); return; }
-    setInfo(result);
-    setCustom("");
-    setMessage("Custom code saved!");
-  };
-
-  return (
-    <div className="resources-workspace mx-auto w-full max-w-3xl">
-      <p className="resources-eyebrow text-xs font-black uppercase tracking-[0.25em]">Resources / Refer a Friend</p>
-      <h1 className="page-sign mt-2 text-4xl font-black">Refer a Friend</h1>
-      <section className="bank-card mt-6 rounded-3xl border p-6 text-center sm:p-9">
-        <p className="text-xs font-black uppercase tracking-[0.2em]">Your referral code</p>
-        <p className="mt-2 text-4xl font-black tracking-widest">{isGuest ? "Sign in" : info?.code || "…"}</p>
-        {info && <button type="button" className="mt-3 rounded-xl bg-[#E77D22] px-5 py-2 font-black text-white" onClick={() => { void navigator.clipboard?.writeText(info.code); setCopied(true); window.setTimeout(() => setCopied(false), 1500); }}>{copied ? "Copied!" : "Copy code"}</button>}
-        <p className="mt-4 text-sm font-bold">{count} / 50 players invited</p>
-        <div className="mx-auto mt-2 h-3 w-full max-w-sm overflow-hidden rounded-full bg-black/40"><div className="h-full bg-[#E77D22]" style={{ width: `${Math.min(100, count * 2)}%` }} /></div>
-        <p className="bank-note mt-3 text-xs leading-5">New players type your code when they sign up. You get 500 Tokens for each one, up to 50.</p>
-        {error && <p className="mt-2 text-sm font-bold text-[#ff5a4d]">{error}</p>}
-      </section>
-      <section className="bank-card mt-4 rounded-3xl border p-6">
-        <h2 className="text-lg font-black">Rewards</h2>
-        <div className="mt-3 space-y-2">
-          {referralRewards.map((entry) => (
-            <div key={entry.at} className={`flex items-center justify-between rounded-xl border p-3 ${count >= entry.at ? "opacity-100" : "opacity-60"}`}>
-              <span className="font-bold">{entry.label}</span>
-              <span className="font-black">{count >= entry.at ? "✓ " : ""}{entry.reward}</span>
-            </div>
-          ))}
-        </div>
-        {count >= 50 && (
-          <div className="mt-4 flex gap-2">
-            <input value={custom} maxLength={16} onChange={(event) => setCustom(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} placeholder="Custom code (4-16 letters/numbers)" className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-white" />
-            <button type="button" onClick={() => void saveCustom()} className="rounded-xl bg-[#E77D22] px-4 py-2 font-black text-white">Save</button>
-          </div>
-        )}
-        {message && <p className="mt-2 text-sm font-bold">{message}</p>}
-      </section>
-    </div>
-  );
-}
 function TokenBankTab({ isGuest }: { isGuest: boolean }) {
   const [bank, setBank] = useState<{ historicalEstimate: number; trackedSpent: number; totalSpent: number; bankBalance?: number } | null>(null);
   const [error, setError] = useState("");

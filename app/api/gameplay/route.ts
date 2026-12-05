@@ -4,6 +4,7 @@ import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
 import { depositBankSpend } from '../../../lib/bank';
 import { planGameplay } from '../../../lib/gameplay-actions';
+import { referralPayoutFor } from '../../../lib/referral-codes';
 import { addSeedsToPouch } from '../../../lib/garden-pouch';
 import { loadSiteEdits } from '../../../lib/site-edits-server';
 import type { GameplaySnapshot } from '../../../lib/gameplay-actions';
@@ -66,7 +67,16 @@ export async function POST(request: Request) {
       const missing = error.code === 'PGRST202' || error.code === '42883';
       return NextResponse.json({ error: missing ? 'Apply supabase/migrations/0015_secure_gameplay.sql to enable protected gameplay.' : error.message }, { status: missing ? 503 : 409 });
     }
-    if (plan.tokenDelta < 0) await depositBankSpend(admin, user.id, -plan.tokenDelta);
+    // Bags bought with someone's referral code entered (lib/referral-codes.ts): the code's owner
+    // gets 3/25 of the price, taken out of what would have gone to the bank.
+    let referralPaid = 0;
+    const referralCode = typeof profile.stats?.referralCodeUsed === 'string' ? profile.stats.referralCodeUsed : '';
+    if (plan.action === 'open' && plan.tokenDelta < 0 && referralCode) {
+      const { data: paid, error: referralError } = await admin.rpc('referral_code_payout', { p_code: referralCode, p_buyer: user.id, p_amount: referralPayoutFor(-plan.tokenDelta) });
+      if (referralError) console.error('[REFERRAL] payout failed:', referralError.message);
+      else referralPaid = Number(paid) || 0;
+    }
+    if (plan.tokenDelta < 0) await depositBankSpend(admin, user.id, -plan.tokenDelta - referralPaid);
     // Bonus garden seeds from the bags go into the seed pouch. If that save fails, the seeds are
     // dropped from the results so the reveal doesn't show a seed the player didn't get.
     const seedsSaved = Object.keys(plan.seeds).length ? await addSeedsToPouch(admin, user.id, plan.seeds) : true;

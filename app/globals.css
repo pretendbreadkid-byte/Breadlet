@@ -4879,3 +4879,23 @@ main.breadlet-blue-theme.breadlet-blue-theme .sell-picker-actions button.is-sell
 .garden-viewport.is-lite .garden-grow-sway { animation: none; }
 .garden-viewport.is-lite .garden-grow-dirt { display: none; }
 @media (prefers-reduced-motion: reduce) { .garden-grow-sway, .garden-grow-frame.is-on, .garden-grow-dirt i { animation: none !important; } }
+
+/* Referral code button and pop-up on the Market (app/components/referral-code.tsx). */
+.referral-pop-backdrop { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 16px; background: rgba(28, 14, 4, .7); }
+.referral-pop { position: relative; display: flex; width: min(400px, 100%); flex-direction: column; align-items: center; gap: 12px; border: 4px solid #3B1F0E; border-radius: 28px; background: #b8531a; padding: 26px 22px 22px; text-align: center; color: #fff; box-shadow: 0 8px 0 #3B1F0E, 0 24px 50px rgba(0, 0, 0, .45); animation: link-popup-in .25s cubic-bezier(.2, 1.4, .4, 1) both; }
+.referral-pop h2 { margin: 0; font-family: "DynaPuff", Impact, sans-serif; font-size: 1.6rem; font-weight: 800; }
+.referral-pop p { margin: 0; font-size: .95rem; line-height: 1.4; }
+.referral-pop-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: rgba(59, 31, 14, .35); }
+.referral-pop-icon { display: grid; place-items: center; width: 62px; height: 62px; border: 4px solid #3B1F0E; border-radius: 20px; background: #F0894A; box-shadow: 0 4px 0 #3B1F0E; }
+.referral-pop-form { display: flex; width: 100%; gap: 8px; }
+.referral-pop-form input { min-width: 0; flex: 1; border: 3px solid #3B1F0E; border-radius: 16px; background: #fff3df; padding: 10px 14px; font-weight: 900; letter-spacing: .06em; color: #3B1F0E; }
+main.breadlet-blue-theme.breadlet-blue-theme .referral-pop-form input { color: #3B1F0E !important; }
+.referral-pop-form button, .referral-pop-using button { flex: none; border: 3px solid #3B1F0E; border-radius: 16px; background: #ED7117; padding: 8px 14px; font-weight: 900; box-shadow: 0 4px 0 #3B1F0E; }
+.referral-pop-form button:disabled { opacity: .55; }
+.referral-pop-using { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; border-radius: 18px; background: rgba(59, 31, 14, .3); padding: 8px 8px 8px 14px; }
+.referral-pop-using button { background: #7a3300; padding: 6px 12px; font-size: .85rem; box-shadow: 0 3px 0 #3B1F0E; }
+.referral-pop-message { font-weight: 800; }
+.referral-pop-mine { display: flex; width: 100%; flex-direction: column; gap: 2px; border: 3px dashed rgba(255, 243, 223, .55); border-radius: 18px; padding: 10px; }
+.referral-pop-mine small { font-size: .72rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.referral-pop-mine b { font-size: 1.5rem; font-weight: 900; letter-spacing: .06em; }
+.referral-pop-mine span { font-size: .85rem; opacity: .9; }

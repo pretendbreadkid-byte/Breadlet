@@ -4,7 +4,7 @@
 // (Tokens, trades, Bazaar, bans, chat and alts). Only rendered for admins; the server checks too.
 import { useCallback, useEffect, useState } from "react";
 import { KillButton } from "./staff-player-panel";
-import { Ban, History, KeyRound, MicOff, ShieldCheck, Trash2 } from "lucide-react";
+import { Ban, History, KeyRound, MicOff, ShieldCheck, Ticket, Trash2 } from "lucide-react";
 
 type Offer = { tokens: number; blooks: { name: string; quantity: number }[] };
 type HistoryData = {
@@ -40,6 +40,10 @@ export function AdminPlayerPanel({ target, openPlayerProfile }: { target: { id: 
   const [deleted, setDeleted] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
+  // Referral code (lib/referral-codes.ts): admins give players a code others enter on the Market.
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [codeInput, setCodeInput] = useState("");
+  const [code, setCode] = useState<{ code: string; purchases?: number; earned?: number } | null>(null);
 
   const load = useCallback(async () => {
     const response = await fetch(`/api/admin/history?targetId=${encodeURIComponent(target.id)}`, { cache: "no-store" }).catch(() => null);
@@ -48,6 +52,18 @@ export function AdminPlayerPanel({ target, openPlayerProfile }: { target: { id: 
     else setNotice(json?.error || "Could not load this player's history.");
   }, [target.id]);
   useEffect(() => { setData(null); setSection(null); setNotice(""); setDeleted(false); void load(); }, [load]);
+  useEffect(() => {
+    setCode(null);
+    void fetch(`/api/admin/referral-codes?targetId=${encodeURIComponent(target.id)}`, { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null)).then((json) => { setCode(json?.code || null); setCodeInput(json?.code?.code || ""); }).catch(() => undefined);
+  }, [target.id]);
+  const saveCode = async (remove = false) => {
+    const json = await act({ method: "POST", body: JSON.stringify(remove ? { targetId: target.id, remove: true } : { targetId: target.id, code: codeInput }) }, "/api/admin/referral-codes");
+    if (!json) return;
+    setCode(json.code);
+    if (remove) setCodeInput("");
+    setNotice(remove ? `${target.username} no longer has a referral code.` : `${target.username}'s referral code is ${json.code.code}.`);
+  };
 
   const act = async (init: RequestInit, url = "/api/admin") => {
     setBusy(true);
@@ -148,6 +164,7 @@ export function AdminPlayerPanel({ target, openPlayerProfile }: { target: { id: 
               ? <button type="button" disabled={busy} onClick={() => void recovery(false)}><KeyRound size={15} />Cancel recovery</button>
               : null}
             <button type="button" disabled={busy} onClick={() => { setPasswordOpen((open) => !open); setBanOpen(false); setDeleteOpen(false); }} title="Choose a new password for this player, then tell them it"><KeyRound size={15} />Set new password</button>
+            <button type="button" disabled={busy} onClick={() => setCodeOpen((open) => !open)} title="Give this player a referral code"><Ticket size={15} />{code ? `Code: ${code.code}` : "Referral code"}</button>
             <button type="button" disabled={busy} className="is-danger" onClick={() => { setDeleteOpen((open) => !open); setBanOpen(false); setPasswordOpen(false); }}><Trash2 size={15} />Delete account</button>
           </span>
         </div>
@@ -167,6 +184,17 @@ export function AdminPlayerPanel({ target, openPlayerProfile }: { target: { id: 
           <input value={newPassword} onChange={(event) => setNewPassword(event.target.value)} maxLength={72} placeholder="New password" autoComplete="off"
             onKeyDown={(event) => { if (event.key === "Enter") void setPassword(); }} />
           <button type="button" disabled={busy || newPassword.length < 4} onClick={() => void setPassword()}>Save password</button>
+        </div>
+      )}
+      {codeOpen && (
+        <div className="admin-player-form">
+          <p>{code ? `${target.username}'s code is ${code.code}: used on ${(code.purchases || 0).toLocaleString()} bag purchases, earned ${(code.earned || 0).toLocaleString()} Tokens.` : `Give ${target.username} a referral code.`} When players enter it on the Market, {target.username} gets 3 Tokens for every 25 they spend on bags.</p>
+          <input value={codeInput} onChange={(event) => setCodeInput(event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ""))} maxLength={20} placeholder="CODE (3-20 letters or numbers)" autoComplete="off"
+            onKeyDown={(event) => { if (event.key === "Enter") void saveCode(); }} />
+          <div className="admin-player-choices">
+            <button type="button" disabled={busy || codeInput.length < 3 || codeInput === code?.code} onClick={() => void saveCode()}>{code ? "Change code" : "Give code"}</button>
+            {code && <button type="button" className="is-danger" disabled={busy} onClick={() => void saveCode(true)}>Take code away</button>}
+          </div>
         </div>
       )}
       {deleteOpen && (
