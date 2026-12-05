@@ -72,6 +72,7 @@ import {
   LogOut,
   UserMinus,
   Search,
+  SlidersHorizontal,
   GitBranch,
   Package,
   Gift,
@@ -3678,14 +3679,21 @@ function InventoryTab({
   const [massSellOpen, setMassSellOpen] = useState(false);
   const [sellQuantities, setSellQuantities] = useState<Record<string, number>>({});
   const [search, setSearch] = useState("");
-  const [rarityFilter, setRarityFilter] = useState("All");
+  // The Filter button: bags, rarities, owned or missing, and the order bags are listed in.
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [bagFilter, setBagFilter] = useState<string[]>([]);
+  const [rarityFilter, setRarityFilter] = useState<string[]>([]);
   const [show, setShow] = useState<"all" | "owned" | "missing">("all");
+  const [bagOrder, setBagOrder] = useState<"shop" | "newest" | "oldest">("shop");
   const locked = new Set(player.lockedBlooks || []);
-  const filtering = Boolean(search.trim()) || rarityFilter !== "All" || show !== "all";
+  const activeFilters = (bagFilter.length ? 1 : 0) + (rarityFilter.length ? 1 : 0) + (show !== "all" ? 1 : 0) + (bagOrder !== "shop" ? 1 : 0);
+  const filtering = Boolean(search.trim()) || rarityFilter.length > 0 || show !== "all" || bagFilter.length > 0;
   const matches = (name: string, rarity: string, quantity: number) =>
     (!search.trim() || name.toLowerCase().includes(search.trim().toLowerCase()))
-    && (rarityFilter === "All" || rarity === rarityFilter)
+    && (!rarityFilter.length || rarityFilter.includes(rarity))
     && (show === "all" || (show === "owned" ? quantity > 0 : quantity === 0));
+  const bagShown = (name: string) => !bagFilter.length || bagFilter.includes(name);
+  const toggleIn = (list: string[], value: string) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
 
   const owned = (name: string) =>
     player.inventory.filter((item) => item === name).length;
@@ -3717,10 +3725,13 @@ function InventoryTab({
   }, []);
 
   // Retired bags that still get their own section in the collection.
-  const catalog = [...liveCapsules, ...legacyCapsules.filter((capsule) => RETIRED_IN_COLLECTION.includes(capsule.name))].map((capsule) => {
+  const allBags = [...liveCapsules, ...legacyCapsules.filter((capsule) => RETIRED_IN_COLLECTION.includes(capsule.name))].map((capsule) => {
     const extras = (PACK_EXTRAS[capsule.name] || []).map((name) => ({ name, rarity: rarityFor(name), weight: 0 }));
     return { ...capsule, pool: [...capsule.pool, ...extras] };
   });
+  const addedAt = (name: string) => BAG_ADDED[name] || "2026-09-30";
+  const orderedBags = bagOrder === "shop" ? allBags : [...allBags].sort((a, b) => (bagOrder === "newest" ? addedAt(b.name).localeCompare(addedAt(a.name)) : addedAt(a.name).localeCompare(addedAt(b.name))));
+  const catalog = orderedBags.filter((capsule) => bagShown(capsule.name));
   const assignedNames = new Set([
     ...catalog.flatMap((capsule) => capsule.pool.map((reward) => reward.name)),
     ...craftRecipes.map((recipe) => recipe.name),
@@ -3795,7 +3806,8 @@ function InventoryTab({
     ...filteredCrafted.map((recipe) => ({ reward: { name: recipe.name, rarity: craftedRarityFor(recipe.name), weight: 0, art: artFor(recipe.name) } as Reward, inspectLocked: false })),
   ];
   const anyBagMatch = catalog.some((capsule) => capsule.pool.some((reward) => matches(reward.name, reward.rarity, owned(reward.name))));
-  const rarityOptions = ["All", ...rarityOrder.filter((rarity) => rarity !== "Chroma")];
+  const rarityOptions = rarityOrder.filter((rarity) => rarity !== "Chroma");
+  const clearFilters = () => { setBagFilter([]); setRarityFilter([]); setShow("all"); setBagOrder("shop"); };
   const massSellTotal = sellableBreads.reduce((total, bread) => total + (sellQuantities[bread.name] || 0) * sellValueForBlook(bread.name, rarityFor(bread.name)), 0);
 
   return (
@@ -3804,8 +3816,36 @@ function InventoryTab({
         <h1 className="page-sign inv-title">My Breadlets</h1>
         <div className="inv-toggles">
           <label className="inventory-search"><Search size={16} aria-hidden="true" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search Breadlets" aria-label="Search your Breadlets" /></label>
-          <select className="inv-select" value={rarityFilter} onChange={(event) => setRarityFilter(event.target.value)} aria-label="Filter by rarity">{rarityOptions.map((rarity) => <option key={rarity} value={rarity}>{rarity === "All" ? "All rarities" : rarity}</option>)}</select>
-          <button type="button" className="inv-check" aria-pressed={show !== "owned"} onClick={() => setShow(show === "owned" ? "all" : "owned")}><span aria-hidden="true">{show !== "owned" ? "✓" : ""}</span>Show missing</button>
+          <div className="inv-filter-wrap">
+            <button type="button" className="inv-check inv-filter-button" aria-expanded={filterOpen} onClick={() => setFilterOpen((open) => !open)}><SlidersHorizontal size={16} aria-hidden="true" />Filter{activeFilters > 0 && <b>{activeFilters}</b>}</button>
+            {filterOpen && (
+              <>
+                <div className="inv-filter-backdrop" onClick={() => setFilterOpen(false)} aria-hidden="true" />
+                <div className="inv-filter-panel" role="dialog" aria-label="Filter your Breadlets">
+                  <div className="inv-filter-group">
+                    <h3>Show</h3>
+                    <div className="inv-filter-chips">{(["all", "owned", "missing"] as const).map((value) => <button key={value} type="button" aria-pressed={show === value} onClick={() => setShow(value)}>{value === "all" ? "Everything" : value === "owned" ? "Owned" : "Missing"}</button>)}</div>
+                  </div>
+                  <div className="inv-filter-group">
+                    <h3>Rarity</h3>
+                    <div className="inv-filter-chips">{rarityOptions.map((rarity) => <button key={rarity} type="button" aria-pressed={rarityFilter.includes(rarity)} onClick={() => setRarityFilter(toggleIn(rarityFilter, rarity))} style={{ "--chip": stallColors[rarity] || stallColors.Common } as React.CSSProperties} className="is-rarity">{rarity}</button>)}</div>
+                  </div>
+                  <div className="inv-filter-group">
+                    <h3>Bag</h3>
+                    <div className="inv-filter-chips">{[...allBags.map((capsule) => capsule.name), "Misc"].map((name) => <button key={name} type="button" aria-pressed={bagFilter.includes(name)} onClick={() => setBagFilter(toggleIn(bagFilter, name))}>{name}</button>)}</div>
+                  </div>
+                  <div className="inv-filter-group">
+                    <h3>Order bags by</h3>
+                    <div className="inv-filter-chips">{([["shop", "Shop order"], ["newest", "Newest first"], ["oldest", "Oldest first"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={bagOrder === value} onClick={() => setBagOrder(value)}>{label}</button>)}</div>
+                  </div>
+                  <div className="inv-filter-foot">
+                    <button type="button" onClick={clearFilters} disabled={!activeFilters}>Clear filters</button>
+                    <button type="button" className="is-done" onClick={() => setFilterOpen(false)}>Done</button>
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
           <button onClick={() => { setSellQuantities({}); setMassSellOpen(true); }} disabled={!sellableBreads.length} className="inv-check is-action disabled:cursor-not-allowed disabled:opacity-40"><Coins size={16} aria-hidden="true" />Mass sell</button>
         </div>
       </div>
@@ -3828,13 +3868,13 @@ function InventoryTab({
               </section>
             );
           })}
-          {miscItems.length > 0 && (
+          {miscItems.length > 0 && bagShown("Misc") && (
             <section className="inv-pack">
               <div className="inv-pack-head"><h2>Misc</h2></div>
               <div className="inv-tiles">{tilesWithInfo(miscItems)}</div>
             </section>
           )}
-          {filtering && !anyBagMatch && !miscItems.length && <p className="py-10 text-center font-bold text-white/80">No Breadlets match those filters.</p>}
+          {filtering && !anyBagMatch && !(miscItems.length && bagShown("Misc")) && <p className="py-10 text-center font-bold text-white/80">No Breadlets match those filters.</p>}
         </div>
         {shown && detailFor(shown)}
 
@@ -5606,6 +5646,13 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
 const RETIRED_IN_COLLECTION = ["Fall Bag", "Breadlet Goes Mining"];
 // The Breadlet whose outline repeats faintly behind each bag's heading in My Breadlets (one with an
 // easy-to-spot shape, not one drawn on a full square). Bags not listed use their first Breadlet.
+// When each bag came out (first added to the game), for My Breadlets' "Newest bags first" sort.
+const BAG_ADDED: Record<string, string> = {
+  "Bread Bag": "2026-09-30", "Space Bag": "2026-09-30", "Lost and Found Bag": "2026-09-30", "Food Bag": "2026-09-30",
+  "Artifact Bag": "2026-09-30", "Combat Bag": "2026-09-30", "Inventions Bag": "2026-10-05", "Winter Bag": "2026-10-24",
+  "Fall Bag": "2026-10-25", "YouTube Bag": "2026-11-05", "Candy Bag": "2026-11-14", "Toxic Bag": "2026-11-22",
+  "Backyard Bag": "2026-11-25", "Breadlet Goes Mining": "2026-11-30",
+};
 const PACK_SYMBOL: Record<string, string> = {
   "Inventions Bag": "Gears", "Space Bag": "Sun", "Lost and Found Bag": "Car Keys", "Food Bag": "Carrot",
   "Artifact Bag": "Timeglass", "Combat Bag": "Sword", "YouTube Bag": "Microphone", "Bread Bag": "Sour Dough",

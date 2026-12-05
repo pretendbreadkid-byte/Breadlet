@@ -4904,3 +4904,23 @@ main.breadlet-blue-theme.breadlet-blue-theme .referral-pop-form input { color: #
 .not-exchangeable-tag { display: inline-flex; align-items: center; margin-left: 6px; border-radius: 999px; background: #3B1F0E; padding: 1px 8px; font-size: .68rem; font-style: normal; font-weight: 900; letter-spacing: .02em; white-space: nowrap; color: #ffd9b8; }
 main.breadlet-blue-theme.breadlet-blue-theme .not-exchangeable-tag { color: #ffd9b8 !important; }
 .not-exchangeable-tag.is-tile { position: absolute; left: 50%; bottom: 4px; z-index: 2; margin: 0; transform: translateX(-50%); padding: 0 5px; font-size: .5rem; line-height: 1.5; opacity: .92; pointer-events: none; }
+
+/* My Breadlets: the toolbar sits on the left next to the title (the username menu covers the
+   top right), and the Filter button opens a panel of chips. */
+.inv-top { justify-content: flex-start; }
+.inv-filter-wrap { position: relative; }
+.inv-filter-button b { display: inline-grid; min-width: 20px; height: 20px; place-items: center; border-radius: 999px; background: #fff; padding: 0 5px; font-size: .75rem; color: #c8611f; }
+main.breadlet-blue-theme.breadlet-blue-theme .inv-filter-button b { color: #c8611f !important; }
+.inv-filter-backdrop { position: fixed; inset: 0; z-index: 40; }
+.inv-filter-panel { position: absolute; top: calc(100% + 10px); left: 0; z-index: 41; display: flex; width: min(440px, calc(100vw - 32px)); max-height: min(70vh, 560px); flex-direction: column; gap: 14px; overflow-y: auto; border: 3px solid #5a2600; border-radius: 24px; background: #a8481a; padding: 16px; box-shadow: 0 6px 0 #5a2600, 0 18px 40px rgba(0, 0, 0, .35); animation: link-popup-in .2s cubic-bezier(.2, 1.4, .4, 1) both; }
+.inv-filter-group h3 { margin: 0 0 6px; font-size: .75rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+.inv-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.inv-filter-chips button { border: 2px solid #5a2600; border-radius: 999px; background: #c8611f; padding: 4px 12px; font-size: .85rem; font-weight: 800; transition: background .15s, transform .1s; }
+.inv-filter-chips button:hover { background: #d8732d; }
+.inv-filter-chips button[aria-pressed="true"] { border-color: #fff; background: #fff3df; color: #7a3300; }
+main.breadlet-blue-theme.breadlet-blue-theme .inv-filter-chips button[aria-pressed="true"] { color: #7a3300 !important; }
+.inv-filter-chips button.is-rarity { box-shadow: inset 4px 0 0 var(--chip); padding-left: 14px; }
+.inv-filter-foot { display: flex; justify-content: space-between; gap: 8px; }
+.inv-filter-foot button { border: 2px solid #5a2600; border-radius: 14px; background: #7a3300; padding: 6px 14px; font-weight: 900; }
+.inv-filter-foot button:disabled { opacity: .5; }
+.inv-filter-foot .is-done { background: #ED7117; }
