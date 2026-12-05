@@ -66,6 +66,7 @@ import {
   ShoppingBag,
   Store,
   Users,
+  UserPlus,
   ChevronDown,
   Image as ImageIcon,
   HelpCircle,
@@ -2980,6 +2981,8 @@ function ProfileTab({
   const [tradeChatInput, setTradeChatInput] = useState("");
   const [profileLookupOpen, setProfileLookupOpen] = useState(false);
   const [friendFilter, setFriendFilter] = useState("");
+  // The Friends pop-up (the Friends and Requests buttons on the profile).
+  const [friendsView, setFriendsView] = useState<"friends" | "requests" | null>(null);
   const [showAllFriends, setShowAllFriends] = useState(false);
   const [friendsData, setFriendsData] = useState<{ friends: { id: string; username: string; equipped?: string }[]; incoming: { id: string; username: string }[]; outgoing: { id: string; username: string }[]; relation: string }>({ friends: [], incoming: [], outgoing: [], relation: "none" });
   const friendsProfileId = viewedProfile && viewedProfile.id !== player.id ? viewedProfile.id : player.id;
@@ -3000,7 +3003,6 @@ function ProfileTab({
   const profileInventoryCount = viewingOther ? viewedProfile!.inventoryCount : player.inventory.length;
   const profileBadges = viewingOther ? viewedProfile!.badges : player.badges;
   const profileCapsulesOpened = viewingOther ? viewedProfile!.capsulesOpened : player.capsulesOpened || 0;
-  const profileMessagesSent = viewingOther ? viewedProfile!.messagesSent : player.messagesSent || 0;
   const profileCreatedAt = viewingOther ? viewedProfile!.createdAt : player.createdAt;
   const foundUser = lookup.trim() && lookup.trim().toLowerCase() !== player.username.toLowerCase() ? lookup.trim() : "";
   const realtimeClient = useMemo(() => isGuest ? null : createSupabaseClient(), [isGuest]);
@@ -3110,7 +3112,7 @@ function ProfileTab({
           <div className="profile-avatar-frame profile-avatar-float"><span className="profile-float-inner">{profileEquipped ? <BlookImg name={profileEquipped} className="h-full w-full" /> : <img src="/assets/breadlet-icon.svg" alt="" className="h-full w-full object-contain" />}</span></div>
           <div className="profile-player-copy"><span className="profile-subtitle">Player profile</span><h1>{profileName}{(viewingOther ? viewedProfile?.clanTag : player.clanTag) && <span> [{viewingOther ? viewedProfile?.clanTag : player.clanTag}]</span>}</h1>{viewingOther && friendsData.relation === "friends" && <span className="profile-friended">(You&apos;ve friended)</span>}<p>{profileEquipped ? `${profileEquipped} · ${rarityFor(profileEquipped)}` : "No Bread equipped"}</p>
             {viewingOther && <button onClick={closeViewedProfile} className="mt-2 text-xs font-bold text-sky-200 hover:text-white">Back to my profile</button>}
-            <div className="profile-quick-actions">{viewingOther ? !kidMode && <><button onClick={() => void requestTrade(viewedProfile!.id, viewedProfile!.username)}><ShoppingBag size={17} />Trade</button>{!isGuest && <button onClick={() => toggleBlock({ id: viewedProfile!.id, username: viewedProfile!.username })} className="profile-block-button">{blockedThem ? "Unblock" : "Block"}</button>}</> : <button onClick={openClaim}><Package size={17} />Claim Tokens</button>}<button onClick={openLookup}><Search size={17} />Find Player</button>{!viewingOther && !isGuest && <button onClick={openInbox} className="profile-inbox-button">📬 Inbox{inboxUnreadCount > 0 && <span className="nav-unread-badge">{inboxUnreadCount > 9 ? "9+" : inboxUnreadCount}</span>}</button>}</div>
+            <div className="profile-quick-actions">{viewingOther ? !kidMode && <><button onClick={() => void requestTrade(viewedProfile!.id, viewedProfile!.username)}><ShoppingBag size={17} />Trade</button>{!isGuest && <button onClick={() => toggleBlock({ id: viewedProfile!.id, username: viewedProfile!.username })} className="profile-block-button">{blockedThem ? "Unblock" : "Block"}</button>}</> : <button onClick={openClaim}><Package size={17} />Claim Tokens</button>}<button onClick={openLookup}><Search size={17} />Find Player</button>{!viewingOther && !isGuest && <button onClick={openInbox} className="profile-pill-button"><Bell size={17} fill="currentColor" />Inbox{inboxUnreadCount > 0 && <b className="profile-pill-badge">{inboxUnreadCount > 999 ? "999+" : inboxUnreadCount}</b>}</button>}{!kidMode && !isGuest && <button onClick={() => setFriendsView("friends")} className="profile-pill-button"><Users size={17} />Friends<small>{friendsData.friends.length}</small></button>}{!kidMode && !isGuest && !viewingOther && <button onClick={() => setFriendsView("requests")} className="profile-pill-button"><UserPlus size={17} />Requests{friendsData.incoming.length > 0 && <b className="profile-pill-badge">{friendsData.incoming.length > 999 ? "999+" : friendsData.incoming.length}</b>}</button>}{!kidMode && viewingOther && (!isGuest && (friendsData.relation === "none" ? <button className="profile-pill-button" onClick={() => void friendAction("POST", { friendProfileId: viewedProfile!.id })}>Add Friend</button> : friendsData.relation === "pending-in" ? <button className="profile-pill-button" onClick={() => void friendAction("POST", { friendProfileId: viewedProfile!.id })}>Accept</button> : friendsData.relation === "pending-out" ? <button className="profile-pill-button" onClick={() => void friendAction("DELETE", { friendProfileId: viewedProfile!.id })}>Request Sent (Cancel)</button> : friendsData.relation === "friends" ? <button className="profile-pill-button" onClick={() => void friendAction("DELETE", { friendProfileId: viewedProfile!.id })}>Unfriend</button> : null))}</div>
           </div>
         </section>
         <section className="profile-badges-panel"><div className="profile-section-label">Badges</div><div className="profile-badge-row">{displayedBadges.length ? displayedBadges.map((badge) => <button key={badge} title={badge} onClick={() => showBadge(badge)}><img src={badgeIconFor(badge)} alt={badge} /></button>) : <span className="profile-empty">No badges yet</span>}</div><div className="profile-token-rank">{["1M Tokens", "100K Tokens", "10K Tokens"].find((badge) => displayedBadges.includes(badge)) || "Token milestones: 10K · 100K · 1M"}</div>{!viewingOther && !isGuest && <button onClick={() => savePrefs({ hideBadges: !player.hideBadges })} className="profile-hide-badges" aria-pressed={Boolean(player.hideBadges)}>{player.hideBadges ? "Badges hidden from others · Show them" : "Hide my badges"}</button>}</section>
@@ -3121,12 +3123,41 @@ function ProfileTab({
         <ProfileMetric label="Tokens" value={profileTokens.toLocaleString()} icon="/assets/token.svg" />
         <ProfileMetric label="Breadlets Owned" value={profileInventoryCount.toLocaleString()} icon={<Backpack size={38} strokeWidth={2.4} />} />
         <ProfileMetric label="Bags Opened" value={String(profileCapsulesOpened)} icon="/assets/space-bag-4.svg" />
-        <ProfileMetric label="Messages Sent" value={String(profileMessagesSent)} icon={<MessageCircle size={38} strokeWidth={2.4} />} />
         <ProfileMetric label="Account Age" value={accountAgeLabel(profileCreatedAt)} icon={<CalendarDays size={38} strokeWidth={2.4} />} />
       </div></section>
-      {!kidMode && <div className="profile-lower-grid"><section className="profile-list-panel"><div className="profile-list-heading"><h2>Friends{friendsData.friends.length ? ` (${friendsData.friends.length})` : ""}</h2>{!viewingOther ? <button onClick={openLookup}>Find Player</button> : !isGuest && (friendsData.relation === "none" ? <button onClick={() => void friendAction("POST", { friendProfileId: viewedProfile!.id })}>Add Friend</button> : friendsData.relation === "pending-in" ? <button onClick={() => void friendAction("POST", { friendProfileId: viewedProfile!.id })}>Accept</button> : friendsData.relation === "pending-out" ? <button onClick={() => void friendAction("DELETE", { friendProfileId: viewedProfile!.id })}>Request Sent (Cancel)</button> : friendsData.relation === "friends" ? <button onClick={() => void friendAction("DELETE", { friendProfileId: viewedProfile!.id })}>Unfriend</button> : null)}</div><div className="profile-list-body">
-        {!viewingOther && friendsData.incoming.map((request) => <div key={request.id} className="profile-friend-row"><img src="/assets/breadlet-icon.svg" alt="" /><span className="min-w-0 flex-1 truncate">{request.username} wants to be friends</span><button onClick={() => void friendAction("PATCH", { requesterId: request.id, decision: "accept" })}>Accept</button><button onClick={() => void friendAction("PATCH", { requesterId: request.id, decision: "decline" })}>Decline</button></div>)}
-        {friendsData.friends.length ? (() => {
+      {!viewingOther && <div className="profile-lower-grid">
+        {!isGuest && !kidMode && <section className="profile-list-panel" id="profile-trades"><div className="profile-list-heading"><h2>Trades</h2><div className="flex gap-2"><button aria-pressed={tradesCompletedOnly} onClick={() => setTradesCompletedOnly(!tradesCompletedOnly)}>{tradesCompletedOnly ? "Showing completed" : "Completed only"}</button><button onClick={() => void loadTrades()}>Refresh</button></div></div>{tradeMessage && <p role="status" className="profile-alert-inline">{tradeMessage}</p>}<div className="profile-list-body profile-trade-list">{trades.filter((trade) => !tradesCompletedOnly || trade.status === "completed").map((trade) => {
+          const sentByMe = trade.sender_profile_id === player.id;
+          const otherName = sentByMe ? trade.receiver_username : trade.sender_username;
+          const myOffer = sentByMe ? trade.sender_offer_json : trade.receiver_offer_json;
+          const theirOffer = sentByMe ? trade.receiver_offer_json : trade.sender_offer_json;
+          const confirmed = sentByMe ? trade.sender_confirmed : trade.receiver_confirmed;
+          return <article key={trade.id} className="profile-trade-row"><div className="profile-trade-head"><strong>{otherName}</strong>{trade.updated_at && <small className="profile-trade-date">{new Date(trade.updated_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small>}<span className={`profile-trade-status status-${trade.status}`}>{trade.status}</span></div><p>You: {offerSummary(myOffer)}</p><p>Them: {offerSummary(theirOffer)}</p><div className="profile-trade-actions">{trade.status === "pending" && <span className="profile-empty">Open in the live trade window</span>}{trade.status === "completed" && <button className="profile-action-primary" onClick={() => { setChatTrade(trade); setTradeMessages([]); }}>Open live chat</button>}</div></article>;
+        })}{!trades.filter((trade) => !tradesCompletedOnly || trade.status === "completed").length && <p className="profile-empty">{tradesCompletedOnly ? "No completed trades yet." : "No trades yet. Find a player to send a trade request."}</p>}</div></section>}
+      </div>}
+      {friendsView && !kidMode && (
+        <div className="modal-layer fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 px-4 py-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setFriendsView(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="friends-popup-title" className="profile-popup friends-popup">
+            <div className="profile-list-heading">
+              <h2 id="friends-popup-title">{viewingOther ? `${profileName}'s friends` : friendsView === "requests" ? "Friend requests" : "Friends"}</h2>
+              <button type="button" aria-label="Close" onClick={() => setFriendsView(null)}><X size={18} /></button>
+            </div>
+            {!viewingOther && (
+              <div className="friends-popup-tabs">
+                <button type="button" aria-pressed={friendsView === "friends"} onClick={() => setFriendsView("friends")}><Users size={16} />Friends<small>{friendsData.friends.length}</small></button>
+                <button type="button" aria-pressed={friendsView === "requests"} onClick={() => setFriendsView("requests")}><UserPlus size={16} />Requests{friendsData.incoming.length > 0 && <b className="profile-pill-badge">{friendsData.incoming.length}</b>}</button>
+              </div>
+            )}
+            <div className="profile-list-body friends-popup-body">
+              {friendsView === "requests" && !viewingOther ? (
+                <>
+                  {!viewingOther && friendsData.incoming.map((request) => <div key={request.id} className="profile-friend-row"><img src="/assets/breadlet-icon.svg" alt="" /><span className="min-w-0 flex-1 truncate">{request.username} wants to be friends</span><button onClick={() => void friendAction("PATCH", { requesterId: request.id, decision: "accept" })}>Accept</button><button onClick={() => void friendAction("PATCH", { requesterId: request.id, decision: "decline" })}>Decline</button></div>)}
+                  {!viewingOther && friendsData.outgoing.map((request) => <div key={request.id} className="profile-friend-row"><img src="/assets/breadlet-icon.svg" alt="" /><span className="min-w-0 flex-1 truncate">{request.username} (request sent)</span><button onClick={() => void friendAction("DELETE", { friendProfileId: request.id })}>Cancel</button></div>)}
+                  {!friendsData.incoming.length && !friendsData.outgoing.length && <p className="profile-empty">No friend requests right now.</p>}
+                </>
+              ) : (
+                <>
+                  {friendsData.friends.length ? (() => {
           // A grid of friend cards (their Breadlet and name), with a filter and "Show all" after 8.
           const typed = friendFilter.trim().toLowerCase();
           const matching = friendsData.friends.filter((friend) => friend.username.toLowerCase().includes(typed));
@@ -3145,19 +3176,13 @@ function ProfileTab({
             {!typed && matching.length > 8 && <button type="button" className="friend-show-all" onClick={() => setShowAllFriends((open) => !open)}>{showAllFriends ? "Show less" : `Show all ${matching.length}`}</button>}
             {typed && !matching.length && <p className="profile-empty">No friends match that name.</p>}
           </>;
-        })() : !friendsData.incoming.length && <p className="profile-empty">{isGuest ? "Sign in to add friends." : "No friends yet."}</p>}
-        {!viewingOther && friendsData.outgoing.map((request) => <div key={request.id} className="profile-friend-row"><img src="/assets/breadlet-icon.svg" alt="" /><span className="min-w-0 flex-1 truncate">{request.username} (request sent)</span><button onClick={() => void friendAction("DELETE", { friendProfileId: request.id })}>Cancel</button></div>)}
-      </div></section></div>}
-      {!viewingOther && <div className="profile-lower-grid">
-        {!isGuest && !kidMode && <section className="profile-list-panel" id="profile-trades"><div className="profile-list-heading"><h2>Trades</h2><div className="flex gap-2"><button aria-pressed={tradesCompletedOnly} onClick={() => setTradesCompletedOnly(!tradesCompletedOnly)}>{tradesCompletedOnly ? "Showing completed" : "Completed only"}</button><button onClick={() => void loadTrades()}>Refresh</button></div></div>{tradeMessage && <p role="status" className="profile-alert-inline">{tradeMessage}</p>}<div className="profile-list-body profile-trade-list">{trades.filter((trade) => !tradesCompletedOnly || trade.status === "completed").map((trade) => {
-          const sentByMe = trade.sender_profile_id === player.id;
-          const otherName = sentByMe ? trade.receiver_username : trade.sender_username;
-          const myOffer = sentByMe ? trade.sender_offer_json : trade.receiver_offer_json;
-          const theirOffer = sentByMe ? trade.receiver_offer_json : trade.sender_offer_json;
-          const confirmed = sentByMe ? trade.sender_confirmed : trade.receiver_confirmed;
-          return <article key={trade.id} className="profile-trade-row"><div className="profile-trade-head"><strong>{otherName}</strong>{trade.updated_at && <small className="profile-trade-date">{new Date(trade.updated_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small>}<span className={`profile-trade-status status-${trade.status}`}>{trade.status}</span></div><p>You: {offerSummary(myOffer)}</p><p>Them: {offerSummary(theirOffer)}</p><div className="profile-trade-actions">{trade.status === "pending" && <span className="profile-empty">Open in the live trade window</span>}{trade.status === "completed" && <button className="profile-action-primary" onClick={() => { setChatTrade(trade); setTradeMessages([]); }}>Open live chat</button>}</div></article>;
-        })}{!trades.filter((trade) => !tradesCompletedOnly || trade.status === "completed").length && <p className="profile-empty">{tradesCompletedOnly ? "No completed trades yet." : "No trades yet. Find a player to send a trade request."}</p>}</div></section>}
-      </div>}
+        })() : <p className="profile-empty">{isGuest ? "Sign in to add friends." : viewingOther ? "No friends yet." : "No friends yet. Find a player to add one."}</p>}
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
       {profileLookupOpen && <div className="modal-layer fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 px-4 py-6 backdrop-blur-sm"><section role="dialog" aria-modal="true" className="profile-popup"><div className="profile-list-heading"><h2>Find a Player</h2><button aria-label="Close player lookup" onClick={() => setProfileLookupOpen(false)}>×</button></div><div className="profile-search-row"><input value={lookup} onChange={(event) => setLookup(event.target.value)} onKeyDown={(event) => event.key === "Enter" && void searchPlayers()} placeholder="Search username" /><button onClick={() => void searchPlayers()}>Search</button></div><div className="mt-3 max-h-72 space-y-2 overflow-y-auto">{matches.map((match) => <div key={match.id} className="profile-friend-row"><button onClick={() => { setProfileLookupOpen(false); void openPlayerProfile(match.username); }} className="min-w-0 flex-1 truncate text-left font-bold">{match.username}</button>{!kidMode && <><button onClick={() => addFriend(match.username)}>Add</button><button disabled={isGuest} onClick={() => { setProfileLookupOpen(false); void requestTrade(match.id, match.username); }}>Trade</button></>}</div>)}{!matches.length && <p className="profile-empty">Search for a username to add, trade, or view.</p>}</div></section></div>}
       {chatTrade && <TradeChatModal trade={chatTrade} playerId={player.id || ""} username={player.username} messages={tradeMessages} input={tradeChatInput} setInput={setTradeChatInput} close={() => setChatTrade(null)} send={sendTradeMessage} />}
       {tradeErrorPopup && <div className="modal-layer fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 px-4"><section role="alertdialog" aria-modal="true" className="profile-popup w-full max-w-sm"><h2 className="text-xl font-black">Trade unavailable</h2><p className="mt-3 text-sm">{tradeErrorPopup}</p><button autoFocus onClick={() => setTradeErrorPopup("")} className="profile-action-primary mt-5 w-full rounded-lg px-4 py-3 font-black">OK</button></section></div>}
@@ -3168,7 +3193,7 @@ function ProfileTab({
 function ProfileMetric({ label, value, icon }: { label: string; value: string; icon: string | React.ReactNode }) {
   return <div className="profile-metric">
     <span className="profile-metric-icon" aria-hidden="true">{typeof icon === "string" ? <img src={icon} alt="" /> : icon}</span>
-    <div className="min-w-0 text-center"><p>{label}</p><strong>{value}</strong></div>
+    <div className="profile-metric-text"><p>{label}</p><strong>{value}</strong></div>
   </div>;
 }
 

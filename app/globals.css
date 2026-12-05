@@ -4924,3 +4924,70 @@ main.breadlet-blue-theme.breadlet-blue-theme .inv-filter-chips button[aria-press
 .inv-filter-foot button { border: 2px solid #5a2600; border-radius: 14px; background: #7a3300; padding: 6px 14px; font-weight: 900; }
 .inv-filter-foot button:disabled { opacity: .5; }
 .inv-filter-foot .is-done { background: #ED7117; }
+
+/* Background (Dec 2026): one solid orange with rows of rotated, very rounded squares that drift
+   slowly across the page. Rows are staggered, so the squares stack up like bricks. The tile moves
+   one tile per loop, so it repeats seamlessly. */
+:root { --page-solid: #E5772A; }
+main.breadlet-blue-theme.breadlet-blue-theme { background: var(--page-solid) !important; }
+.breadlet-blue-theme .game-workspace:not([data-tab="capsules"]) { background: var(--page-solid) !important; }
+main.auth-screen.auth-screen { background: var(--page-solid) !important; }
+.bread-drift.bread-drift { opacity: 1; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cg fill='%23fff' fill-opacity='.085'%3E%3Crect x='30.0' y='30.0' width='70' height='70' rx='24' transform='rotate%2822 65 65%29'/%3E%3Crect x='160.0' y='30.0' width='70' height='70' rx='24' transform='rotate%2822 195 65%29'/%3E%3Crect x='-35.0' y='160.0' width='70' height='70' rx='24' transform='rotate%2822 0 195%29'/%3E%3Crect x='95.0' y='160.0' width='70' height='70' rx='24' transform='rotate%2822 130 195%29'/%3E%3Crect x='225.0' y='160.0' width='70' height='70' rx='24' transform='rotate%2822 260 195%29'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 260px 260px repeat; animation: bread-drift-squares 30s linear infinite; }
+@keyframes bread-drift-squares { from { background-position: 0 0; } to { background-position: 260px 260px; } }
+@media (prefers-reduced-motion: reduce) { .bread-drift.bread-drift { animation: none; } }
+
+/* ===== Profile (Dec 2026): four dark orange stat boxes (icon on the left, small label, big
+   number), and Inbox / Friends / Requests as rounded buttons with red count badges. ===== */
+main.breadlet-blue-theme.breadlet-blue-theme .profile-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 900px) { main.breadlet-blue-theme.breadlet-blue-theme .profile-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-metric {
+  min-height: 92px; justify-content: flex-start; gap: 18px; padding: 16px 22px;
+  border: 3px solid #7a3300 !important; border-radius: 22px;
+  background: #a8481a !important; box-shadow: 0 5px 0 #6e2c08 !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+main.breadlet-blue-theme.breadlet-blue-theme .profile-metric-icon { width: 48px; height: 48px; }
+.profile-metric-text { min-width: 0; text-align: left; }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-metric p { margin: 0; font-size: .9rem; font-weight: 700; color: #ffd9b8 !important; }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-metric strong { margin-top: 2px; font-size: clamp(1.4rem, 2.4vw, 1.9rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff !important; }
+@media (max-width: 520px) {
+  main.breadlet-blue-theme.breadlet-blue-theme .profile-metric { gap: 10px; padding: 12px 14px; min-height: 76px; }
+  main.breadlet-blue-theme.breadlet-blue-theme .profile-metric-icon { width: 34px; height: 34px; }
+}
+
+main.breadlet-blue-theme.breadlet-blue-theme .profile-quick-actions { gap: 12px; }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-quick-actions .profile-pill-button {
+  position: relative; gap: 8px; padding: 9px 16px; border: 2px solid #7a3300 !important; border-radius: 16px;
+  background: #a8481a !important; box-shadow: 0 4px 0 #6e2c08 !important; font-weight: 900; color: #fff !important;
+}
+main.breadlet-blue-theme.breadlet-blue-theme .profile-quick-actions .profile-pill-button:active { transform: translateY(2px); box-shadow: 0 2px 0 #6e2c08 !important; }
+.profile-pill-button small, .friends-popup-tabs small { border-radius: 999px; background: rgba(59, 31, 14, .45); padding: 0 8px; font-size: .8rem; font-weight: 900; }
+.profile-pill-badge { position: absolute; top: -10px; right: -10px; min-width: 24px; border-radius: 999px; background: #e5242f; padding: 1px 7px; font-size: .78rem; font-weight: 900; line-height: 1.45; text-align: center; box-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-pill-badge { color: #fff !important; }
+.friends-popup-tabs .profile-pill-badge { position: static; margin-left: 2px; }
+
+/* The Friends pop-up (opened from the Friends and Requests buttons). */
+.friends-popup { display: flex; width: min(680px, 100%); max-height: min(82vh, 720px); flex-direction: column; gap: 12px; }
+.friends-popup .profile-list-heading button { display: grid; width: 38px; height: 38px; place-items: center; padding: 0; border-radius: 999px; }
+.friends-popup-tabs { display: flex; gap: 8px; }
+.friends-popup-tabs button { display: inline-flex; align-items: center; gap: 7px; border: 2px solid #7a3300; border-radius: 999px; background: rgba(59, 31, 14, .3); padding: 6px 14px; font-weight: 900; }
+.friends-popup-tabs button[aria-pressed="true"] { background: #ED7117; }
+.friends-popup-body.friends-popup-body { max-height: none; flex: 1; overflow-y: auto; }
+
+/* ===== Rounder everything (Dec 2026): panels, cards, pop-ups and buttons get softer corners. ===== */
+main.breadlet-blue-theme.breadlet-blue-theme :is(.rounded, .rounded-md) { border-radius: 12px; }
+main.breadlet-blue-theme.breadlet-blue-theme .rounded-lg { border-radius: 16px; }
+main.breadlet-blue-theme.breadlet-blue-theme .rounded-xl { border-radius: 20px; }
+main.breadlet-blue-theme.breadlet-blue-theme .rounded-2xl { border-radius: 26px; }
+main.breadlet-blue-theme.breadlet-blue-theme .rounded-3xl { border-radius: 32px; }
+main.breadlet-blue-theme.breadlet-blue-theme :is(
+  .profile-player-panel, .profile-badges-panel, .profile-stats-panel, .profile-list-panel, .profile-popup,
+  .bank-card, .resource-card, .ui-panel, .leaderboard-row, .leaderboard-podium-card,
+  .clan-discover-card, .clan-member-card, .clan-upgrade-card, .inv-pack, .inv-board, .blook-card,
+  .mining-card, .mining-hero, .news-card, .link-popup, .garden-shop, .bazaar-stall, .trade-chat-modal
+) { border-radius: 26px !important; }
+main.breadlet-blue-theme.breadlet-blue-theme :is(
+  .profile-quick-actions button, .profile-list-heading button, .profile-list-heading, .inventory-search, .inv-check, .inv-select,
+  .shop-switch, .leaderboard-tab, .friend-card, .profile-friend-row, .profile-trade-row, .chat-input-row input, .bazaar-buy-button
+) { border-radius: 16px !important; }
+main.breadlet-blue-theme.breadlet-blue-theme .inv-tile { border-radius: 20px; }
