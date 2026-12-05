@@ -1,9 +1,9 @@
 "use client";
 
 // Everything you see in the Breadlet Garden that isn't game logic: the meadow, the fence,
-// the shed, the well, the wheat field, trees, butterflies and every crop's growth stages.
+// butterflies and every crop's growth stages. Outside the fence it's just grass.
 // fields-world.tsx places these and handles walking, planting and harvesting.
-import { memo, type CSSProperties } from "react";
+import { memo, useRef, type CSSProperties } from "react";
 import { GARDEN, GATE, ROWS, propNamed, type PlacedProp, type SeedName } from "../../lib/fields";
 export { GARDEN, GATE, ROWS };
 
@@ -12,10 +12,6 @@ const FRONT = GARDEN.y + GARDEN.height;
 // Where you can walk: the garden and a strip of meadow around it (no wandering off across the map).
 export const WALK_AREA = { left: GARDEN.x - 190, right: GARDEN.x + GARDEN.width + 190, top: GARDEN.y - 140, bottom: FRONT + 210 };
 const SIGN = { x: GATE.x + 200, y: FRONT + 92 };
-const TREES = [
-  { x: 260, y: 330, size: 1.1 }, { x: 640, y: 230, size: 0.9 }, { x: 2380, y: 1000, size: 1.1 }, { x: 2250, y: 1560, size: 0.95 },
-  { x: 120, y: 1180, size: 1 }, { x: 1720, y: 1600, size: 0.85 }, { x: 2200, y: 300, size: 0.95 }, { x: 760, y: 1120, size: 0.85 },
-] as const;
 
 // Seeded random so the meadow looks the same for everyone in the garden.
 const seeded = (start: number) => {
@@ -28,11 +24,6 @@ const seeded = (start: number) => {
   };
 };
 
-const blocked = (x: number, y: number) =>
-  (x > GARDEN.x - 70 && x < GARDEN.x + GARDEN.width + 70 && y > GARDEN.y - 90 && y < GARDEN.y + GARDEN.height + 60)
-  || (Math.abs(x - SIGN.x) < 100 && y > SIGN.y - 150 && y < SIGN.y + 30)
-  || TREES.some((tree) => Math.hypot(x - tree.x, y - tree.y + 60) < 125 * tree.size);
-
 // Things you can't walk through: the fence (except the gate), the sign, the gate posts,
 // tree trunks and props. Points are where a Breadlet's feet are.
 const SOLID_BOXES: [number, number, number, number][] = [
@@ -44,7 +35,6 @@ const SOLID_BOXES: [number, number, number, number][] = [
   [SIGN.x - 45, SIGN.y - 28, SIGN.x + 45, SIGN.y + 6],
 ];
 const SOLID_CIRCLES = [
-  ...TREES.map((tree) => ({ x: tree.x - 4 * tree.size, y: tree.y - 10 * tree.size, r: 26 * tree.size })),
   { x: GATE.x - 65, y: FRONT, r: 16 }, { x: GATE.x + 65, y: FRONT, r: 16 },
 ];
 type Circle = { x: number; y: number; r: number };
@@ -66,14 +56,7 @@ type Decor = { kind: DecorKind; x: number; y: number; tint: number; flip: boolea
 const DECOR: Decor[] = (() => {
   const random = seeded(20261114);
   const list: Decor[] = [];
-  // Detailed but light: plain shapes (no shadow filters), so walking stays smooth on phones.
-  const kinds: DecorKind[] = ["flower", "flower", "tuft", "tuft", "tuft", "clover", "bush", "rock", "mushroom", "pebble"];
-  for (let tries = 0; list.length < 55 && tries < 4000; tries += 1) {
-    const x = 30 + random() * (WORLD.width - 60);
-    const y = 60 + random() * (WORLD.height - 90);
-    if (blocked(x, y)) continue;
-    list.push({ kind: kinds[Math.floor(random() * kinds.length)], x, y, tint: Math.floor(random() * 4), flip: random() < 0.5 });
-  }
+  // Outside the fence it's just grass, so the only decor is the flower borders inside the fence.
   // Flower borders along the inside of the garden fence.
   for (let x = GARDEN.x + 40; x < GARDEN.x + GARDEN.width - 20; x += 70 + random() * 30) {
     list.push({ kind: random() < 0.75 ? "flower" : "tuft", x, y: GARDEN.y + 44, tint: Math.floor(random() * 4), flip: random() < 0.5 });
@@ -216,11 +199,6 @@ function Fence({ isOwner }: { isOwner: boolean }) {
   );
 }
 
-// Trees use the Tree prop art, so the meadow matches what players can place.
-function Tree({ x, y, size }: { x: number; y: number; size: number }) {
-  return <img src="/assets/garden/tree-prop.svg" alt="" className="garden-decor garden-decor-img" style={{ left: x, top: y, width: 170 * size, zIndex: Math.round(y), transform: "translate(-50%, -100%)" }} draggable={false} />;
-}
-
 // lite: performance mode (a plainer map).
 export const Meadow = memo(function Meadow({ isOwner, lite = false }: { isOwner: boolean; lite?: boolean }) {
   return (
@@ -229,7 +207,6 @@ export const Meadow = memo(function Meadow({ isOwner, lite = false }: { isOwner:
       <div className="garden-lawn" style={{ left: GARDEN.x, top: GARDEN.y, width: GARDEN.width, height: GARDEN.height }} />
       {ROWS.map((row, index) => <div key={index} className="garden-row" style={{ left: row.x, top: row.y, width: row.width, height: row.height }} />)}
       {(lite ? LITE_DECOR : DECOR).map((item, index) => <DecorSprite key={index} item={item} />)}
-      {TREES.map((tree, index) => <Tree key={index} {...tree} />)}
       <Fence isOwner={isOwner} />
     </>
   );
@@ -287,11 +264,45 @@ const CROP_FRAMES: Record<SeedName, string[]> = {
 // The fully grown picture of a crop (for the basket and your hand).
 export const cropImage = (seed: SeedName) => CROP_FRAMES[seed][CROP_FRAMES[seed].length - 1];
 
+// Which growth frame shows at this progress (0 to 1), and how far through that frame it is.
+const growthStage = (count: number, progress: number) => {
+  if (progress >= 1) return { frame: count - 1, through: 1 };
+  const growing = count - 1;
+  const exact = Math.max(0, progress) * growing;
+  const frame = Math.min(growing - 1, Math.floor(exact));
+  return { frame, through: Math.min(1, exact - frame) };
+};
+
 // size: once it's grown the crop shows at its size (a bit toned down so giants still fit the bed).
-export function CropArt({ seed, progress, size = 1 }: { seed: SeedName; progress: number; size?: number }) {
+// animated (Settings > Beta > Plant growth animations): the crop grows smoothly instead of
+// jumping from picture to picture (see GrowingCrop).
+export function CropArt({ seed, progress, size = 1, animated = false }: { seed: SeedName; progress: number; size?: number; animated?: boolean }) {
   const list = CROP_FRAMES[seed];
   const ready = progress >= 1;
-  const frame = ready ? list.length - 1 : Math.min(list.length - 2, Math.floor(progress * (list.length - 1)));
+  if (animated) return <GrowingCrop frames={list} progress={progress} size={size} />;
+  const { frame } = growthStage(list.length, progress);
   return <img src={list[frame]} alt="" className={`garden-growth${ready ? " is-ready" : ""}`} style={ready ? { scale: String(0.75 + size * 0.3) } : undefined} draggable={false} />;
+}
+
+// The animated growth. Every frame of the crop is stacked up (so they're loaded before they're
+// needed) and only the current one shows:
+//  - within a frame the plant slowly gets bigger (72% to 100%) and sways in the breeze;
+//  - each new frame pops up out of the soil with a little puff of dirt while the old one fades;
+//  - when it's ready it does a happy squash-and-stretch and then sits still with the sparkles.
+function GrowingCrop({ frames: list, progress, size }: { frames: string[]; progress: number; size: number }) {
+  const ready = progress >= 1;
+  const { frame, through } = growthStage(list.length, progress);
+  const grow = ready ? 0.75 + size * 0.3 : 0.72 + 0.28 * through;
+  // Dirt only puffs when the crop moves to a new frame, not when the garden first loads.
+  const firstFrame = useRef(frame);
+  const changed = frame !== firstFrame.current;
+  return (
+    <span className={`garden-growth garden-grow${ready ? " is-ready" : ""}`} style={{ "--grow": grow } as CSSProperties} aria-hidden="true">
+      <span className="garden-grow-sway">
+        {list.map((src, index) => <img key={src} src={src} alt="" draggable={false} className={`garden-grow-frame${index === frame ? " is-on" : ""}${index === list.length - 1 ? " is-last" : ""}`} />)}
+      </span>
+      {changed && <span key={frame} className="garden-grow-dirt"><i /><i /><i /><i /><i /></span>}
+    </span>
+  );
 }
 

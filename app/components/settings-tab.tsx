@@ -16,8 +16,8 @@ export type Settings = {
   gardenPerformance: boolean;
   // How the Bazaar shows what's for sale: market booths, or paper notes on a notice board.
   bazaarStyle: "tags" | "booths" | "notices";
-  // Beta: show the Christmas advent calendar tab (looks only, no rewards yet).
-  christmasCalendar: boolean;
+  // Beta: garden crops grow with an animation (app/components/garden-art.tsx GrowingCrop).
+  plantGrowthAnimations: boolean;
 };
 
 export const defaultSettings: Settings = {
@@ -31,7 +31,7 @@ export const defaultSettings: Settings = {
   navLayout: "rail",
   gardenPerformance: false,
   bazaarStyle: "notices",
-  christmasCalendar: false,
+  plantGrowthAnimations: false,
 };
 
 const storageKey = "breadlet-settings";
@@ -303,7 +303,7 @@ export function SettingsTab({ username, onLogout, isGuest, onRenamed, kidMode = 
         {section === "Beta" && (
           <>
             <p className="mb-5 text-[#c9c7c0]">Try things that aren&apos;t finished yet. They only change this device.</p>
-            {renderRows([{ key: "christmasCalendar", title: "Christmas calendar", description: "Adds a Calendar tab with a Christmas advent calendar. It's a sneak peek: the doors don't give anything yet." }])}
+            {renderRows([{ key: "plantGrowthAnimations", title: "Plant growth animations", description: "Crops in the Garden grow smoothly: they get bigger, sway in the breeze and pop up out of the soil at each stage." }])}
           </>
         )}
         {section === "Chat" && renderRows(chatRows)}

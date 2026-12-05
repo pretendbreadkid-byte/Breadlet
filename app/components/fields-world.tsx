@@ -90,6 +90,8 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
   const [now, setNow] = useState(Date.now());
   // Performance mode (saved in settings): a plainer map with no butterflies or sparkles.
   const { settings: gardenSettings, update: updateSettings } = useSettings();
+  // Settings > Beta: crops grow with an animation instead of jumping between pictures.
+  const smoothGrowth = gardenSettings.plantGrowthAnimations;
   const lite = gardenSettings.gardenPerformance;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const act = useRef<{ choose: (target: any) => void; viewportPoint: (x: number, y: number) => { x: number; y: number }; post: (body: Record<string, unknown>) => Promise<unknown> }>(null!);
@@ -389,13 +391,13 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
                 aria-label={ready ? `Pick ${plant.seed}` : `${plant.seed} growing`}
                 className={`garden-plant${ready ? " is-ready" : ""}${isNearest ? " is-near" : ""}${theirs ? " is-theirs" : ""}`} style={{ left: plant.x, top: plant.y, zIndex: Math.round(plant.y) }}>
                 <span className="garden-mound" aria-hidden="true" />
-                <CropArt seed={seed.name} progress={progress} size={plant.size} />
+                <CropArt seed={seed.name} progress={progress} size={plant.size} animated={smoothGrowth} />
                 {ready && <span className="garden-sparkles" aria-hidden="true"><i /><i /><i /><i /></span>}
                 {!ready && <span className="garden-timer">{theirs ? `${plant.plantedByName || "Friend"} · ` : ""}{clock(readyAt(plant, seed) - now)}</span>}
                 {ready && theirs && <span className="garden-ready">{plant.plantedByName || "Friend"}&apos;s</span>}
               </button>
             );
-          }), [plants, now, nearestPlantId, ownerKey, player.id]);
+          }), [plants, now, nearestPlantId, ownerKey, player.id, smoothGrowth]);
   const propLayer = useMemo(() => props.map((saved) => {
             const prop = draft && draft.id === saved.id ? draft : saved;
             const def = propNamed(prop.kind);

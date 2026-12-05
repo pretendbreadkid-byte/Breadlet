@@ -20,7 +20,6 @@ import { EventTab, FallFiestaLayer } from "./components/fall-fiesta";
 import { MiningLayer } from "./components/mining-event";
 import { DiscordPopup } from "./components/discord-popup";
 import { gifInMessage } from "../lib/chat-gifs";
-import { AdventCalendar } from "./components/advent-calendar";
 import { FIESTA_SHOP } from "../lib/fall-fiesta";
 import { TermsGate, TermsModal } from "./components/terms";
 import { BanCrawl } from "./components/ban-crawl";
@@ -94,7 +93,6 @@ import {
   MessagesSquare,
   Shield,
   Trophy,
-  Snowflake,
 } from "lucide-react";
 
 type Tab =
@@ -118,7 +116,6 @@ type Tab =
   | "games"
   | "inbox"
   | "news"
-  | "calendar"
   | "other";
 
 
@@ -2133,8 +2130,6 @@ function MainPage() {
     { id: "leaderboard", label: "Leaderboard", icon: <TrophyIcon size={20} /> },
     // The Garden is open to everyone signed in (guests and kid accounts can't use it).
     ...(!isGuest && !kidMode ? [{ id: "games" as Tab, label: "Garden", icon: <Sprout size={20} strokeWidth={2.2} /> }] : []),
-    // Beta (Settings > Beta): the Christmas advent calendar. Looks only for now, no rewards.
-    ...(uiSettings.christmasCalendar ? [{ id: "calendar" as Tab, label: "Calendar", icon: <Snowflake size={20} strokeWidth={2.2} /> }] : []),
   ];
   const visibleNav = isGuest
     ? nav.filter((item) => !["clan", "market", "chat", "leaderboard"].includes(item.id))
@@ -2512,7 +2507,6 @@ function MainPage() {
           {tab === "resources" && <ResourcesTab open={(resource) => setTab(resource)} kidMode={kidMode} />}
           {tab === "bank" && <TokenBankTab isGuest={isGuest} />}
           {tab === "referrals" && !kidMode && <ReferralsTab isGuest={isGuest} />}
-          {tab === "calendar" && uiSettings.christmasCalendar && <AdventCalendar artFor={artFor} />}
           {tab === "event" && <EventTab isGuest={isGuest} onBought={() => void refreshPlayerFromServer({ full: true })} />}
           {gardenChooser && <GardenChooser onClose={() => setGardenChooser(false)} onPick={(mode) => { setGardenChooser(false); setGamesMode(mode); setTab("games"); }} />}
           {tab === "games" && gamesMode === "butterflies" && !gardenVisit && !kidMode && !isGuest && player.id && <ButterflyCatch player={{ id: player.id, username: player.username, equipped: player.equipped, chatMutedUntil: player.chatMutedUntil }} artFor={artFor} onBalance={(tokens) => setPlayer((current) => current ? { ...current, tokens } : current)} onExit={leaveGarden} onGarden={() => setGamesMode("garden")} />}
