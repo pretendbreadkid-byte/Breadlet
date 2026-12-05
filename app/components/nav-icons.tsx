@@ -69,15 +69,17 @@ export function SwordsIcon({ size = 20 }: IconProps) {
 }
 
 export function GavelIcon({ size = 20 }: IconProps) {
-  // A gavel: the head across the top and the handle going down, tipped over to the left.
+  // A gavel tipped over to the left: the barrel head with its two end caps, the handle reaching
+  // down to the right, and the round striking block underneath (so it reads as a gavel, not a hammer).
   return (
-    <svg {...box(size)} viewBox="1.8 1.8 20.4 20.4" fill="currentColor">
-      <g transform="rotate(45 12 12)">
-        <rect x="5.5" y="2.5" width="13" height="7" rx="1.6" />
-        <rect x="4" y="1.5" width="3" height="9" rx="1.2" />
-        <rect x="17" y="1.5" width="3" height="9" rx="1.2" />
-        <rect x="10.6" y="9" width="2.8" height="13.5" rx="1.4" />
+    <svg {...box(size)} viewBox="0 0 24 24" fill="currentColor">
+      <g transform="rotate(-45 9.5 8.5)">
+        <rect x="3" y="5.6" width="13" height="5.8" rx="1.6" />
+        <rect x="1.6" y="4.3" width="3.2" height="8.4" rx="1.3" />
+        <rect x="14.2" y="4.3" width="3.2" height="8.4" rx="1.3" />
+        <rect x="8.15" y="10.6" width="2.7" height="12" rx="1.35" />
       </g>
+      <rect x="12" y="19.4" width="10.5" height="3.2" rx="1.6" />
     </svg>
   );
 }
