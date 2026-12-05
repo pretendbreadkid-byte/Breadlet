@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { luckyChanceFor as chanceFor, POWER_HOUR_LUCK, powerHourAt, isRewardActive, isUntradableBreadlet, isInventorySellable, PACK_SEEDS, rotationSlotFor, craftRecipeFor, craftRecipes, craftedRarityFor, dismantleBundleFor, legacyCapsules, liveCapsules, materialNames, rarityOrder, sellValueForBlook, sortByRarity, untradableReason, wheelRewards } from "../lib/gameplay-catalog";
+import { luckyChanceFor as chanceFor, POWER_HOUR_LUCK, powerHourAt, isRewardActive, isUntradableBreadlet, isUnsellableBreadlet, isInventorySellable, PACK_SEEDS, rotationSlotFor, craftRecipeFor, craftRecipes, craftedRarityFor, dismantleBundleFor, legacyCapsules, liveCapsules, materialNames, rarityOrder, sellValueForBlook, sortByRarity, untradableReason, wheelRewards } from "../lib/gameplay-catalog";
 import type { Capsule, MaterialBundle, Reward } from "../lib/gameplay-catalog";
 import { isMarketPackInStock, isSeasonalPackLocked, marketPackStock, nextMarketRefreshAt, seasonalPackOpensAt, type ForcedStock } from "../lib/market-stock";
 import { GameTour } from "./components/game-tour";
@@ -1656,7 +1656,7 @@ function MainPage() {
   // count: how many copies to sell (the sell picker in a Breadlet's card chooses it).
   const sell = (name: string, count = 1) => {
     if (!player || player.inventory.length <= 1) return;
-    if (isUntradableBreadlet(name)) return setNotice(`${untradableReason(name)} and can't be sold.`);
+    if (isUnsellableBreadlet(name)) return setNotice(`${untradableReason(name)} and can't be sold.`);
     if (!isInventorySellable(name, rarityFor(name))) return setNotice(`${name} is Unique, so it can't be sold from your inventory. List it on the Bazaar or trade it.`);
     if (!isGuest) {
       void massSell({ [name]: count });
@@ -1680,7 +1680,7 @@ function MainPage() {
     if (!player) return false;
     const unique = Object.keys(quantities).filter((name) => !isInventorySellable(name, rarityFor(name)) && quantities[name] > 0);
     const requested = Object.fromEntries(Object.entries(withoutLocked(quantities, "sell")).filter(([name, quantity]) => quantity > 0 && isInventorySellable(name, rarityFor(name))));
-    if (unique.length) setNotice(unique.length === 1 ? (isUntradableBreadlet(unique[0]) ? `${untradableReason(unique[0])} and can't be sold.` : `${unique[0]} is Unique, so it can't be sold from your inventory.`) : `${unique.join(", ")} can't be sold from your inventory (Unique or removed from the game).`);
+    if (unique.length) setNotice(unique.length === 1 ? (isUnsellableBreadlet(unique[0]) ? `${untradableReason(unique[0])} and can't be sold.` : `${unique[0]} is Unique, so it can't be sold from your inventory.`) : `${unique.join(", ")} can't be sold from your inventory (Unique or removed from the game).`);
     if (!Object.keys(requested).length) {
       if (!unique.length) setNotice("Choose at least one extra Breadlet to sell.");
       return false;
@@ -2173,7 +2173,7 @@ function MainPage() {
   openShopCapsuleRef.current = (capsule) => { if (autoOpen) void startAutoOpen(capsule); else setCapsuleToConfirm(capsule); };
   shortcutStateRef.current = { tab, busy: Boolean(reveal) || autoCount !== null, auto: autoOpen };
   return (
-    <main className={`breadlet-blue-theme nav-${navLayout} min-h-screen bg-[#0c3b70] text-white flex flex-col md:h-screen md:overflow-hidden md:flex-row`}>
+    <main className={`breadlet-blue-theme nav-${navLayout}${uiSettings.glassSidebar ? " sidebar-glass" : ""} min-h-screen bg-[#0c3b70] text-white flex flex-col md:h-screen md:overflow-hidden md:flex-row`}>
       {/* Left Blooket-style Persistent Sidebar */}
       <aside className="breadlet-sidebar w-full md:w-[204px] md:h-screen md:overflow-y-auto shrink-0 border-r border-[#3d91cd]/30 bg-[#072a54] p-3 flex flex-col justify-between z-20 shadow-xl">
         <div>
@@ -2774,9 +2774,13 @@ function LoginScreen({
   setAuthFeedback: (value: string) => void;
 }) {
   const [termsOpen, setTermsOpen] = useState(false);
+  // Logged out you land on the welcome page first; Log in / Sign up / Get started open the form.
+  const [landing, setLanding] = useState(true);
+  if (landing && !notice) return <LandingPage onAuth={(mode) => { setAuthMode(mode); setForgotPassword(false); setLanding(false); }} />;
   return (
     <main className="auth-screen relative flex min-h-screen items-center justify-center overflow-hidden bg-[#0c3b70] px-5 text-white">
       <BreadDrift className="auth-drift" />
+      <button type="button" onClick={() => setLanding(true)} className="auth-back">← Back</button>
       <div className="auth-stack">
       <form
         onSubmit={login}
@@ -2884,6 +2888,39 @@ function LoginScreen({
         </button>}
       </form>
       </div>
+    </main>
+  );
+}
+
+// The welcome page logged-out visitors see first: logo and buttons on top, a big headline on the
+// left and a pile of Breadlets on the right, split by a slanted line.
+const LANDING_BREADLETS = liveCapsules
+  .flatMap((capsule) => capsule.pool.filter((reward) => !craftRecipeFor(reward.name)).slice(0, 3))
+  .map((reward) => reward.name)
+  .slice(0, 20);
+function LandingPage({ onAuth }: { onAuth: (mode: "login" | "signup") => void }) {
+  return (
+    <main className="auth-screen landing-screen">
+      <BreadDrift className="auth-drift" />
+      <div className="landing-side" aria-hidden="true">
+        <div className="landing-pile">
+          {LANDING_BREADLETS.map((name, index) => (
+            <img key={name} src={artFor(name)} alt="" draggable={false} style={{ "--tilt": `${((index * 37) % 30) - 15}deg`, animationDelay: `${-(index % 7) * 0.6}s` } as React.CSSProperties} />
+          ))}
+        </div>
+      </div>
+      <header className="landing-top">
+        <img src="/assets/breadlet-logo-2.svg" alt="Breadlet" className="landing-logo" />
+        <div className="landing-actions">
+          <button type="button" onClick={() => onAuth("login")} className="landing-login">Log in</button>
+          <button type="button" onClick={() => onAuth("signup")} className="landing-register">Sign up</button>
+        </div>
+      </header>
+      <section className="landing-hero">
+        <h1>Open.<br />Collect.<br />Trade.</h1>
+        <p>Open bags, grow a garden and trade with friends.<br />How many Breadlets can you collect?</p>
+        <button type="button" onClick={() => onAuth("signup")} className="landing-start">Get started</button>
+      </section>
     </main>
   );
 }
@@ -3786,7 +3823,8 @@ function InventoryTab({
     .map((bread) => [bread.name, bread.available])));
   const lockedCount = Array.from(new Set(player.inventory)).filter((name) => locked.has(name) && owned(name) > 1).length;
   const filteredOther = otherItems.filter((name) => matches(name, rarityFor(name), owned(name)));
-  const filteredCrafted = craftRecipes.filter((recipe) => matches(recipe.name, craftedRarityFor(recipe.name), owned(recipe.name)));
+  // Crafting is gone: formerly crafted Breadlets only show up if you own one.
+  const filteredCrafted = craftRecipes.filter((recipe) => owned(recipe.name) > 0 && matches(recipe.name, craftedRarityFor(recipe.name), owned(recipe.name)));
   const showTed = !filtering || matches(tedReward.name, tedReward.rarity, tedQuantity);
   // One Breadlet in the collection. Locked ones show as a silhouette; Ted and crafted Breadlets only
   // open once you own them.
@@ -3815,7 +3853,7 @@ function InventoryTab({
         {locked.has(reward.name) && quantity > 0 && <span className="blook-lock-badge" title="Locked"><Lock size={11} aria-hidden="true" /></span>}
         {!quantity && (player.wishlist || []).includes(reward.name) && <span className="blook-wish-badge" title="On your wishlist">★</span>}
         {player.equipped === reward.name && <span className="inv-tile-equipped" title="Equipped">✓</span>}
-        {quantity > 0 && isUntradableBreadlet(reward.name) && <span className="not-exchangeable-tag is-tile" title="Can't be sold, traded or listed on the Bazaar">Not exchangeable</span>}
+        {quantity > 0 && isUntradableBreadlet(reward.name) && <span className="not-exchangeable-tag is-tile" title={isUnsellableBreadlet(reward.name) ? "Can't be sold, traded or listed on the Bazaar" : "Can't be traded or listed on the Bazaar"}>{isUnsellableBreadlet(reward.name) ? "Not exchangeable" : "Untradable"}</span>}
       </button>
     );
   };
@@ -4028,7 +4066,7 @@ function BlookDetail({
           />
         )}
         <h2 id="blook-card-name">{reward.name}</h2>
-        <p className="blook-card-rarity"><span>{reward.rarity}</span>{chance && <small>{chance}</small>}{!exchangeable && <em className="not-exchangeable-tag" title="Can't be sold, traded or listed on the Bazaar">Not exchangeable</em>}</p>
+        <p className="blook-card-rarity"><span>{reward.rarity}</span>{chance && <small>{chance}</small>}{!exchangeable && <em className="not-exchangeable-tag" title={inventorySellable ? "Can't be traded or listed on the Bazaar" : "Can't be sold, traded or listed on the Bazaar"}>{inventorySellable ? "Untradable" : "Not exchangeable"}</em>}</p>
         <div className="blook-card-art">
           <RewardArt name={reward.name} art={artFor(reward.name)} className={`h-full w-full ${rewardEffectClassFor(reward.name, reward.rarity)}`} />
         </div>
@@ -6572,6 +6610,7 @@ function ClanTab({
   const [requests, setRequests] = useState<ClanJoinRequest[]>([]);
   const [myRequests, setMyRequests] = useState<{ id: string; clanId: string; status: string }[]>([]);
   const [discoverOpen, setDiscoverOpen] = useState(false);
+  const [upgradesOpen, setUpgradesOpen] = useState(false);
   const [renamedClan, setRenamedClan] = useState("");
 
   const toClanRecord = (entry: Record<string, unknown>): ClanRecord => ({
@@ -6941,7 +6980,7 @@ function ClanTab({
           <div className="clan-actions">
             <button type="button" onClick={() => setDiscoverOpen((open) => !open)} className="clan-action clan-action-discover"><Search size={18} />{discoverOpen ? "Hide discovery" : "Discover"}</button>
             <button type="button" onClick={handleDonate} className="clan-action clan-action-deposit"><Wallet size={18} />Deposit 100</button>
-            {isOwner && <button type="button" onClick={() => document.getElementById("clan-upgrades")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="clan-action clan-action-upgrades"><Sparkles size={18} />Upgrades</button>}
+            {isOwner && <button type="button" onClick={() => setUpgradesOpen(true)} className="clan-action clan-action-upgrades"><Sparkles size={18} />Upgrades</button>}
             {!isGuest && <button type="button" onClick={() => void handleLeaveClan()} className="clan-action clan-action-leave"><LogOut size={18} />Leave</button>}
             {isOwner && !isGuest && <button type="button" onClick={() => void handleDisbandClan()} className="clan-action clan-action-leave clan-action-disband"><Trash2 size={18} />Disband</button>}
             {!membershipClanId && <button type="button" aria-label="Create a clan" onClick={() => setShowCreate(true)} className="clan-action clan-action-discover"><Users size={18} />Create</button>}
@@ -7032,8 +7071,9 @@ function ClanTab({
             {requests.length ? <div className="mt-4 divide-y divide-white/10">{requests.filter((request) => request.clanId === clan.id).map((request) => <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><strong>{request.username}</strong><p className="clan-text-muted text-xs">Requested {new Date(request.createdAt).toLocaleDateString()}</p></div><div className="flex gap-2"><button type="button" onClick={() => void reviewRequest(request.id, "approved")} className="clan-primary-button rounded-lg px-3 py-2 text-sm font-black">Approve</button><button type="button" onClick={() => void reviewRequest(request.id, "declined")} className="clan-secondary-button rounded-lg px-3 py-2 text-sm font-black">Decline</button></div></div>)}</div> : <p className="clan-text-muted mt-4 text-sm">No join requests right now.</p>}
           </section>
 
-          <section id="clan-upgrades" className="clan-panel scroll-mt-6 rounded-3xl border p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="clan-eyebrow text-xs font-black uppercase tracking-widest">Chapter 2</p><h2 className="mt-1 text-2xl font-black">Clan upgrades</h2><p className="clan-text-muted mt-1 text-sm">Owners spend the shared treasury to unlock clan features.</p></div><span className="clan-treasury rounded-full px-3 py-1.5 text-sm font-black">{clan.treasury.toLocaleString()} tokens</span></div>
+          {upgradesOpen && <div className="modal-layer fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-black/75 px-5 py-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Clan upgrades" onClick={() => setUpgradesOpen(false)}>
+          <section id="clan-upgrades" onClick={(event) => event.stopPropagation()} className="clan-panel my-auto max-h-[calc(100vh-3rem)] w-full max-w-3xl overflow-y-auto rounded-3xl border p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="clan-eyebrow text-xs font-black uppercase tracking-widest">Chapter 2</p><h2 className="mt-1 text-2xl font-black">Clan upgrades</h2><p className="clan-text-muted mt-1 text-sm">Owners spend the shared treasury to unlock clan features.</p></div><div className="flex items-center gap-3"><span className="clan-treasury rounded-full px-3 py-1.5 text-sm font-black">{clan.treasury.toLocaleString()} tokens</span><button type="button" onClick={() => setUpgradesOpen(false)} className="clan-text-muted font-black">Close</button></div></div>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               {upgradeOptions.map((upgrade) => <article key={upgrade.feature} className="clan-upgrade-card rounded-2xl border p-4"><div className="flex items-start justify-between gap-3"><div><h3 className="font-black">{upgrade.title}{upgrade.level ? <span className="clan-eyebrow ml-2 text-xs">{upgrade.level}</span> : null}</h3><p className="clan-text-muted mt-1 text-sm leading-5">{upgrade.detail}</p></div>{upgrade.owned && <span className="clan-owned-badge rounded-full px-2.5 py-1 text-[10px] font-black uppercase">Unlocked</span>}</div><button type="button" disabled={isGuest || upgrade.owned || clan.treasury < upgrade.price} onClick={() => void upgradeClan(upgrade.feature)} className="clan-upgrade-button mt-4 w-full rounded-lg px-3 py-2.5 text-sm font-black disabled:cursor-not-allowed disabled:opacity-45">{upgrade.owned ? "Purchased" : `Unlock · ${upgrade.price.toLocaleString()} Tokens`}</button></article>)}
             </div>
@@ -7041,6 +7081,7 @@ function ClanTab({
             {(clan.colorsUnlocked || clan.fallTheme) && <div className="mt-5"><label htmlFor="clan-theme" className="clan-text-muted mb-2 block text-sm font-bold">Clan color theme</label><select id="clan-theme" value={clan.theme} onChange={(event) => void upgradeClan("theme", event.target.value)} className="clan-input rounded-xl border px-4 py-3">{themeOptions.map((theme) => <option key={theme} value={theme}>{themeNames[theme]}</option>)}</select></div>}
             {clan.bannerUnlocked && <div className="mt-5"><label className="clan-text-muted mb-2 block text-sm font-bold">Clan banner · wide image visible to all members</label><input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadClanBanner(file); event.currentTarget.value = ""; }} className="clan-input block max-w-full text-sm" /></div>}
           </section>
+          </div>}
         </>
       )}
 

@@ -18,6 +18,8 @@ export type Settings = {
   bazaarStyle: "tags" | "booths" | "notices";
   // Beta: garden crops grow with an animation (app/components/garden-art.tsx GrowingCrop).
   plantGrowthAnimations: boolean;
+  // Beta: the sidebar is slightly see-through, so the background squares show behind it.
+  glassSidebar: boolean;
 };
 
 export const defaultSettings: Settings = {
@@ -32,6 +34,7 @@ export const defaultSettings: Settings = {
   gardenPerformance: false,
   bazaarStyle: "notices",
   plantGrowthAnimations: false,
+  glassSidebar: false,
 };
 
 const storageKey = "breadlet-settings";
@@ -303,7 +306,7 @@ export function SettingsTab({ username, onLogout, isGuest, onRenamed, kidMode = 
         {section === "Beta" && (
           <>
             <p className="mb-5 text-[#c9c7c0]">Try things that aren&apos;t finished yet. They only change this device.</p>
-            {renderRows([{ key: "plantGrowthAnimations", title: "Plant growth animations", description: "Crops in the Garden grow smoothly: they get bigger, sway in the breeze and pop up out of the soil at each stage." }])}
+            {renderRows([{ key: "plantGrowthAnimations", title: "Plant growth animations", description: "Crops in the Garden grow smoothly: they get bigger, sway in the breeze and pop up out of the soil at each stage." }, { key: "glassSidebar", title: "See-through sidebar", description: "The sidebar is slightly see-through, so you can see the background squares drifting behind it." }])}
           </>
         )}
         {section === "Chat" && renderRows(chatRows)}

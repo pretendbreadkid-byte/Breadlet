@@ -734,7 +734,12 @@ test('the leaf shower runs for the first minutes of every hour', () => {
 
 test('Breadlets removed from the game cannot be sold, listed or traded', () => {
   for (const name of ['Worker', 'Red Rex', 'Shiny Pixel Toast', 'Gnome']) assert.equal(catalog.isUntradableBreadlet(name), true, name);
-  for (const name of ['Skeleton Pirate', 'Pumpkin Dragon', 'Lion']) assert.equal(catalog.isUntradableBreadlet(name), false, name);
+  for (const name of ['Skeleton Pirate', 'Pumpkin Dragon']) assert.equal(catalog.isUntradableBreadlet(name), false, name);
+  // Formerly crafted Breadlets can't be traded or listed, but can still be sold.
+  for (const name of ['Lion', 'Shiny Rainbow Astro']) {
+    assert.equal(catalog.isUntradableBreadlet(name), true, name);
+    assert.equal(catalog.isUnsellableBreadlet(name), false, name);
+  }
   // Nothing on the removed list can still be pulled from a pack or crafted.
   const obtainable = new Set([...catalog.liveCapsules.flatMap((pack) => pack.pool.map((reward) => reward.name)), ...catalog.craftRecipes.map((recipe) => recipe.name)]);
   assert.equal(obtainable.has('Worker'), false);

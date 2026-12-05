@@ -57,6 +57,14 @@ const oldBedSpot = (index: number) => {
   return { x: row.x + 90 + slot * ((row.width - 180) / 4), y: row.y + row.height / 2 + 30 };
 };
 
+// Props placed before the back plot existed that would now sit on it move to the grass just in front.
+const offBackPlot = (prop: any) => {
+  const plot = ROWS[2];
+  const half = ((propNamed(prop.kind)?.width || 100) * (Number.isFinite(prop.scale) ? prop.scale : 1)) / 2;
+  const onPlot = prop.x + half > plot.x && prop.x - half < plot.x + plot.width && prop.y > plot.y - 10 && prop.y < plot.y + plot.height + 40;
+  return onPlot ? plot.y + plot.height + 60 : prop.y;
+};
+
 function normalize(raw: any): State {
   const fromBeds = !Array.isArray(raw?.plants) && Array.isArray(raw?.plots)
     ? raw.plots.map((plot: any, index: number) => plot && { ...plot, id: newId(), ...oldBedSpot(index) }).filter(Boolean)
@@ -69,7 +77,7 @@ function normalize(raw: any): State {
     .filter((prop: any) => prop && typeof prop.id === 'string' && propNamed(prop.kind) && Number.isFinite(prop.x) && Number.isFinite(prop.y))
     .slice(0, MAX_PROPS)
     .map((prop: any) => ({
-      id: prop.id.slice(0, 40), kind: prop.kind, x: prop.x, y: prop.y, by: isId(prop.by) ? prop.by : undefined, byName: name(prop.byName),
+      id: prop.id.slice(0, 40), kind: prop.kind, x: prop.x, y: offBackPlot(prop), by: isId(prop.by) ? prop.by : undefined, byName: name(prop.byName),
       scale: Number.isFinite(prop.scale) ? Math.min(MAX_PROP_SCALE, Math.max(MIN_PROP_SCALE, prop.scale)) : undefined,
       flip: prop.flip === true ? true : undefined,
     }));

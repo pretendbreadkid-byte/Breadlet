@@ -3813,6 +3813,9 @@ main.breadlet-blue-theme.breadlet-blue-theme .chat-clan-info span, .chat-clan-in
 
 /* Garden rows: solid soil. */
 .garden-row { background: #8a5a32; }
+/* The lawn inside the fence: the same textured grass as outside (no checkered squares), with soft
+   mowing stripes and a gentle shade along the fence. */
+.garden-lawn { border-radius: 0; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .055) 0 90px, rgba(0, 60, 0, .035) 90px 180px); box-shadow: inset 0 0 46px rgba(20, 70, 10, .22); }
 .garden-decor-img { height: auto; pointer-events: none; filter: drop-shadow(0 5px 3px rgba(0, 0, 0, .18)); }
 /* Edit mode. */
 .garden-chip.is-on { background: #F0894A; }
@@ -4350,11 +4353,10 @@ main.breadlet-blue-theme.breadlet-blue-theme .profile-list-heading button:hover 
 /* ===== Garden chooser and Butterfly Catching (app/components/butterfly-catch.tsx) ===== */
 .garden-chooser-layer { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(30, 14, 4, .62); padding: 16px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .garden-chooser { display: grid; width: min(100%, 760px); grid-template-columns: 1fr 1fr; gap: 18px; }
-.garden-choice { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 10px; border: 3px solid rgba(255, 238, 214, .45); border-radius: 24px; padding: 22px 18px 24px; text-align: center; box-shadow: 0 14px 34px rgba(0, 0, 0, .35); transition: transform .15s ease, border-color .15s ease; }
-.garden-choice.is-garden { background: linear-gradient(180deg, #2fa36a, #17684a); }
-.garden-choice.is-butterflies { background: linear-gradient(180deg, #f39a3d, #b9561a); }
-.garden-choice:hover, .garden-choice:focus-visible { transform: translateY(-4px); border-color: #ffe27a; }
-.garden-choice img { width: 100%; max-width: 280px; height: 140px; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .3)); }
+.garden-choice { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 10px; border: 0; border-radius: 0; padding: 8px; text-align: center; background: none !important; box-shadow: none !important; transition: transform .15s ease; }
+.garden-choice:hover, .garden-choice:focus-visible { transform: translateY(-4px) scale(1.04); outline: none; }
+.garden-choice img { width: 100%; max-width: 320px; height: 170px; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .35)); }
+main.breadlet-blue-theme.breadlet-blue-theme .garden-choice b, main.breadlet-blue-theme.breadlet-blue-theme .garden-choice span { text-shadow: 0 2px 6px rgba(0, 0, 0, .7); }
 main.breadlet-blue-theme.breadlet-blue-theme .garden-choice b { font-family: "DynaPuff", ui-rounded, system-ui, sans-serif; font-size: 1.35rem; color: #fff !important; }
 main.breadlet-blue-theme.breadlet-blue-theme .garden-choice span { font-size: .92rem; font-weight: 800; color: #fff4df !important; }
 @media (max-width: 560px) { .garden-chooser { grid-template-columns: 1fr 1fr; gap: 10px; } .garden-choice { padding: 14px 10px 16px; border-radius: 18px; } .garden-choice img { height: 80px; } main.breadlet-blue-theme.breadlet-blue-theme .garden-choice b { font-size: 1rem; } main.breadlet-blue-theme.breadlet-blue-theme .garden-choice span { font-size: .78rem; } }
@@ -5019,3 +5021,45 @@ main.breadlet-blue-theme.breadlet-blue-theme .inv-tile { border-radius: 20px; }
 .workspace-tuck:hover, .workspace-tuck:focus-visible { opacity: 1; background: rgba(59, 31, 14, .42); }
 main.breadlet-blue-theme.breadlet-blue-theme .workspace-tuck, main.breadlet-blue-theme.breadlet-blue-theme .workspace-tuck * { color: #fff !important; }
 @media (max-width: 767px) { .workspace-tuck { display: none; } }
+
+/* Beta (Settings > Beta > See-through sidebar): the sidebar is slightly see-through and the
+   drifting background squares run underneath it. */
+html main.breadlet-blue-theme.sidebar-glass > aside.breadlet-sidebar { background: linear-gradient(180deg, rgba(170, 72, 10, .38), rgba(140, 56, 6, .42)) !important; border-right-color: rgba(125, 52, 6, .6) !important; }
+main.sidebar-glass .bread-drift.page-drift { left: 0 !important; }
+@media (min-width: 768px) { html main.breadlet-blue-theme.sidebar-glass > aside.breadlet-sidebar { position: relative; z-index: 20; } }
+
+/* Logged-out welcome page (LandingPage in app/page.tsx). */
+main.landing-screen { position: relative; min-height: 100vh; overflow: hidden; display: flex; flex-direction: column; font-family: "DynaPuff", ui-rounded, system-ui, sans-serif; }
+.landing-side { position: absolute; top: 0; right: 0; bottom: 0; width: 56%; z-index: 0; background: rgba(150, 62, 8, .28); clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%); }
+.landing-pile { position: absolute; inset: 12% 4% 8% 20%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4% 3%; align-items: center; justify-items: center; }
+.landing-pile img { width: min(110px, 100%); aspect-ratio: 1; object-fit: contain; transform: rotate(var(--tilt)); filter: drop-shadow(0 8px 6px rgba(70, 25, 0, .35)); animation: landing-bob 4.2s ease-in-out infinite; }
+.landing-pile img:nth-child(odd) { animation-duration: 5s; }
+.landing-pile img:nth-child(5n+3) { margin-top: 30%; }
+@keyframes landing-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@media (prefers-reduced-motion: reduce) { .landing-pile img { animation: none; } }
+.landing-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 32px; }
+.landing-logo { width: min(260px, 46vw); height: auto; filter: drop-shadow(0 4px 0 #13120F); }
+.landing-actions { display: flex; gap: 14px; }
+.landing-actions button, .landing-start { border-radius: 12px; font-weight: 900; transition: transform .15s ease, filter .15s ease; }
+.landing-actions button { white-space: nowrap; min-width: 140px; padding: 10px 26px; font-size: 1.35rem; }
+.landing-actions button:hover, .landing-start:hover { transform: translateY(-2px); filter: brightness(1.05); }
+main.auth-screen.auth-screen .landing-login { border: 0; background: #fff; color: #b8560f !important; box-shadow: 0 5px 0 #c9b8a6; }
+main.auth-screen.auth-screen .landing-register { border: 0; background: #b8560f; color: #fff !important; box-shadow: 0 5px 0 #7d3406; }
+.landing-hero { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 46%; padding: 0 0 8vh 6vw; }
+main.auth-screen.auth-screen .landing-hero h1 { margin: 0; font-size: clamp(3.4rem, 7.6vw, 7rem); font-weight: 900; line-height: 1.02; text-shadow: 0 5px 0 #13120F, 0 10px 20px rgba(70, 25, 0, .35); }
+main.auth-screen.auth-screen .landing-hero p { margin: 28px 0 30px; font-family: "Nunito", ui-rounded, system-ui, sans-serif; font-size: clamp(1.1rem, 1.8vw, 1.6rem); font-weight: 800; line-height: 1.5; text-shadow: 0 2px 0 rgba(19, 18, 15, .45); }
+main.auth-screen.auth-screen .landing-start { align-self: flex-start; border: 3px solid #fff; background: transparent; padding: 12px 46px; font-size: clamp(1.4rem, 2.2vw, 2rem); }
+main.auth-screen.auth-screen .landing-start:hover { background: rgba(255, 255, 255, .14); }
+main.auth-screen .auth-back { position: absolute; top: 18px; left: 18px; z-index: 3; border: 0; border-radius: 10px; background: rgba(70, 26, 0, .35); padding: 8px 14px; font-weight: 900; }
+@media (max-width: 860px) {
+  .landing-top { padding: 16px; }
+  .landing-actions { gap: 8px; }
+  .landing-actions button { min-width: 0; padding: 8px 12px; font-size: .95rem; }
+  .landing-logo { width: min(200px, 36vw); }
+  .landing-hero { max-width: none; flex: 0 0 auto; padding: 24px 16px 0; text-align: center; align-items: center; }
+  main.auth-screen.auth-screen .landing-start { align-self: center; }
+  .landing-side { position: relative; width: 100%; flex: 1; min-height: 320px; margin-top: 28px; clip-path: polygon(0 8%, 100% 0, 100% 100%, 0 100%); order: 3; }
+  .landing-pile { inset: 12% 16px 16px; grid-template-columns: repeat(4, 1fr); }
+  .landing-pile img:nth-child(n+17) { display: none; }
+  .landing-pile img:nth-child(5n+3) { margin-top: 0; }
+}

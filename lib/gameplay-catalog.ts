@@ -124,13 +124,19 @@ export const isRemovedBreadlet = (name: string) => {
     && !craftRecipeFor(baseName);
 };
 
+// Breadlets from the crafting table (crafting was removed). Players keep them and can still sell
+// them for their crafted value, but they can't be traded or listed on the Bazaar.
+export const isCraftedBreadlet = (name: string) => Boolean(craftRecipeFor(name.replace(/^Shiny /, "")));
+
 // Can't be sold, listed or traded: Ted, Walter White and removed Breadlets.
-export const isUntradableBreadlet = (name: string) => isUniqueBreadlet(name) || isRemovedBreadlet(name);
+export const isUnsellableBreadlet = (name: string) => isUniqueBreadlet(name) || isRemovedBreadlet(name);
+// Can't be listed or traded: everything above plus formerly crafted Breadlets.
+export const isUntradableBreadlet = (name: string) => isUnsellableBreadlet(name) || isCraftedBreadlet(name);
 export const untradableReason = (name: string) =>
-  isUniqueBreadlet(name) ? `${name} is Unique` : `${name} was removed from the game`;
+  isUniqueBreadlet(name) ? `${name} is Unique` : isCraftedBreadlet(name) ? `${name} was a crafted Breadlet` : `${name} was removed from the game`;
 
 // Unique Breadlets can't be sold from your inventory for Tokens (only on the Bazaar or in trades).
-export const isInventorySellable = (name: string, rarity: string) => rarity !== "Unique" && !isUntradableBreadlet(name);
+export const isInventorySellable = (name: string, rarity: string) => rarity !== "Unique" && !isUnsellableBreadlet(name);
 
 export const sellValueFor = (rarity: string) =>
   ({

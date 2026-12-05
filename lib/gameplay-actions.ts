@@ -1,4 +1,4 @@
-import { luckyChanceFor as chanceFor, craftRecipeFor, dismantleBundleFor, isUntradableBreadlet, liveCapsules, packIsSafe, rollPackSeed, sellValueForBlook, untradableReason, wheelRewards } from './gameplay-catalog';
+import { luckyChanceFor as chanceFor, craftRecipeFor, dismantleBundleFor, isUnsellableBreadlet, liveCapsules, packIsSafe, rollPackSeed, sellValueForBlook, untradableReason, wheelRewards } from './gameplay-catalog';
 import { isMarketPackInStock, isSeasonalPackLocked, seasonalPackOpensAt, type ForcedStock } from './market-stock';
 import type { Reward } from './gameplay-catalog';
 
@@ -90,7 +90,7 @@ export function planGameplay(body: Record<string, unknown>, snapshot: GameplaySn
       if (!owned || quantity > owned.quantity) throw new Error(`You don't have that many ${name}.`);
       left -= quantity;
       if (left < 1) throw new Error('Keep at least one Breadlet.');
-      if (isUntradableBreadlet(name)) throw new Error(`${untradableReason(name)} and can't be sold.`);
+      if (isUnsellableBreadlet(name)) throw new Error(`${untradableReason(name)} and can't be sold.`);
       if (owned.rarity === 'Unique') throw new Error(`${name} is Unique, so it can't be sold from your inventory. You can list it on the Bazaar or trade it.`);
       addItem(name, -quantity);
       plan.sold[name] = quantity;

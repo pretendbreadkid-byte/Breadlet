@@ -49,11 +49,13 @@ export const nextSeedRestock = (time = Date.now()) => Math.floor(time / 3600000)
 // The garden's place in the world (world pixels). The gate is in the middle of the front fence.
 export const GARDEN = { x: 940, y: 480, width: 980, height: 800 };
 export const GATE = { x: 1430, width: 130 };
-// The two long dirt rows, running from the back fence toward the gate, with grass between them.
+// The two long dirt rows, running from the back fence toward the gate, with grass between them,
+// and a shorter plot at the back between them.
 // Plant anywhere on them, as long as it isn't right on top of another plant.
 export const ROWS = [
   { x: 1010, y: 560, width: 200, height: 560 },
   { x: 1650, y: 560, width: 200, height: 560 },
+  { x: 1300, y: 560, width: 260, height: 210 },
 ];
 export const PLANT_GAP = 30;
 export const MAX_PLANTS = 90;
