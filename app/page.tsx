@@ -3476,7 +3476,6 @@ function CapsulesTab({
           <button key={capsule.name} type="button" onClick={() => setSelectedCapsule(capsule)} className={`shop-shelf-bag${isSeasonalPackLocked(capsule.name, now, forcedStock) ? " is-locked" : ""}${capsule.name === NEW_BAG ? " is-new-bag" : ""}`} data-name={capsule.name} aria-label={`View ${capsule.name}`}>
             {capsule.name === NEW_BAG && <span className="shop-new-glow" aria-hidden="true" />}
             <img src={capsule.art} alt="" className="shop-shelf-art" />
-            {capsule.name === NEW_BAG && <span className="shop-new-tag">New!</span>}
             {soldOut && <span className="shop-sold-stamp" aria-hidden="true">Sold out</span>}
             {isSeasonalPackLocked(capsule.name, now, forcedStock) && <span className="shop-soon-stamp">Opens {opensOnLabel(capsule.name, "short")}</span>}
             <span className="shop-price-tag"><img src="/assets/token.svg" alt="" />{isGuest ? "Free" : capsule.price.toLocaleString()}</span>
