@@ -5022,8 +5022,7 @@ main.breadlet-blue-theme.breadlet-blue-theme .inv-tile { border-radius: 20px; }
 main.breadlet-blue-theme.breadlet-blue-theme .workspace-tuck, main.breadlet-blue-theme.breadlet-blue-theme .workspace-tuck * { color: #fff !important; }
 @media (max-width: 767px) { .workspace-tuck { display: none; } }
 
-/* Beta (Settings > Beta > See-through sidebar): the sidebar is slightly see-through and the
-   drifting background squares run underneath it. */
+/* The sidebar is slightly see-through and the drifting background squares run underneath it. */
 html main.breadlet-blue-theme.sidebar-glass > aside.breadlet-sidebar { background: linear-gradient(180deg, rgba(170, 72, 10, .38), rgba(140, 56, 6, .42)) !important; border-right-color: rgba(125, 52, 6, .6) !important; }
 main.sidebar-glass .bread-drift.page-drift { left: 0 !important; }
 @media (min-width: 768px) { html main.breadlet-blue-theme.sidebar-glass > aside.breadlet-sidebar { position: relative; z-index: 20; } }
@@ -5031,14 +5030,13 @@ main.sidebar-glass .bread-drift.page-drift { left: 0 !important; }
 /* Logged-out welcome page (LandingPage in app/page.tsx). */
 main.landing-screen { position: relative; min-height: 100vh; overflow: hidden; display: flex; flex-direction: column; font-family: "DynaPuff", ui-rounded, system-ui, sans-serif; }
 .landing-side { position: absolute; top: 0; right: 0; bottom: 0; width: 56%; z-index: 0; background: rgba(150, 62, 8, .28); clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%); }
-.landing-pile { position: absolute; inset: 12% 4% 8% 20%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4% 3%; align-items: center; justify-items: center; }
-.landing-pile img { width: min(110px, 100%); aspect-ratio: 1; object-fit: contain; transform: rotate(var(--tilt)); filter: drop-shadow(0 8px 6px rgba(70, 25, 0, .35)); animation: landing-bob 4.2s ease-in-out infinite; }
-.landing-pile img:nth-child(odd) { animation-duration: 5s; }
-.landing-pile img:nth-child(5n+3) { margin-top: 30%; }
+.landing-pile { position: absolute; inset: 0; }
+.landing-pile img { position: absolute; width: clamp(96px, calc(var(--size) * 1vw), calc(var(--size) * 16px)); aspect-ratio: 1; object-fit: contain; transform: translate(-50%, -50%) rotate(var(--tilt)); filter: drop-shadow(0 10px 8px rgba(70, 25, 0, .35)); animation: landing-bob 4.2s ease-in-out infinite; }
+.landing-pile img:nth-child(odd) { animation-duration: 5.2s; }
 @keyframes landing-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
 @media (prefers-reduced-motion: reduce) { .landing-pile img { animation: none; } }
 .landing-top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 32px; }
-.landing-logo { width: min(260px, 46vw); height: auto; filter: drop-shadow(0 4px 0 #13120F); }
+.landing-logo { width: min(440px, 40vw); height: auto; filter: drop-shadow(0 4px 0 #13120F); }
 .landing-actions { display: flex; gap: 14px; }
 .landing-actions button, .landing-start { border-radius: 12px; font-weight: 900; transition: transform .15s ease, filter .15s ease; }
 .landing-actions button { white-space: nowrap; min-width: 140px; padding: 10px 26px; font-size: 1.35rem; }
@@ -5055,11 +5053,32 @@ main.auth-screen .auth-back { position: absolute; top: 18px; left: 18px; z-index
   .landing-top { padding: 16px; }
   .landing-actions { gap: 8px; }
   .landing-actions button { min-width: 0; padding: 8px 12px; font-size: .95rem; }
-  .landing-logo { width: min(200px, 36vw); }
+  .landing-logo { width: min(230px, 40vw); }
   .landing-hero { max-width: none; flex: 0 0 auto; padding: 24px 16px 0; text-align: center; align-items: center; }
   main.auth-screen.auth-screen .landing-start { align-self: center; }
-  .landing-side { position: relative; width: 100%; flex: 1; min-height: 320px; margin-top: 28px; clip-path: polygon(0 8%, 100% 0, 100% 100%, 0 100%); order: 3; }
-  .landing-pile { inset: 12% 16px 16px; grid-template-columns: repeat(4, 1fr); }
-  .landing-pile img:nth-child(n+17) { display: none; }
-  .landing-pile img:nth-child(5n+3) { margin-top: 0; }
+  .landing-side { position: relative; width: 100%; flex: 1; min-height: 460px; margin-top: 28px; clip-path: polygon(0 8%, 100% 0, 100% 100%, 0 100%); order: 3; }
+  .landing-pile { inset: 6% 0 0; }
+  .landing-pile img { width: clamp(78px, calc(var(--size) * 2.1vw), 140px); }
+  .landing-pile img:nth-child(n+7) { display: none; }
 }
+
+/* Luck Potion button at the right of the shop toolbar (replaces Power Hour). */
+.luck-potion { display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid var(--glass-line, rgba(255, 255, 255, .35)); border-radius: 999px; background: var(--glass, rgba(255, 255, 255, .16)); padding: 3px 14px 3px 4px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: transform .15s ease, background .15s ease; }
+.luck-potion:hover:not(:disabled) { transform: translateY(-1px); background: rgba(255, 255, 255, .24); }
+.luck-potion:disabled { opacity: .6; }
+.luck-potion > img { width: 38px; height: 42px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .25)); }
+.luck-potion-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+main.breadlet-blue-theme.breadlet-blue-theme .luck-potion-text b { font-size: .95rem; font-weight: 900; color: #fff !important; }
+main.breadlet-blue-theme.breadlet-blue-theme .luck-potion-text small { display: inline-flex; align-items: center; gap: 3px; font-size: .78rem; font-weight: 900; color: #fff3df !important; }
+.luck-potion-text small img { width: 14px; height: 14px; }
+main.breadlet-blue-theme.breadlet-blue-theme .luck-potion.is-live { border-color: #3fe08f; background: rgba(4, 215, 124, .3); box-shadow: 0 0 14px rgba(4, 215, 124, .45); }
+main.breadlet-blue-theme.breadlet-blue-theme .luck-potion.is-live .luck-potion-text b { color: #d9ffe9 !important; }
+.luck-potion.is-live > img { animation: luck-potion-wiggle 2.4s ease-in-out infinite; }
+@keyframes luck-potion-wiggle { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .luck-potion.is-live > img { animation: none; } }
+
+/* Garden chooser: a Play button under each game. */
+main.breadlet-blue-theme.breadlet-blue-theme .garden-choice .garden-choice-play, .garden-choice .garden-choice-play { margin-top: 6px; border: 3px solid #13120F; border-radius: 14px; background: #F0894A; padding: 8px 34px; font-style: normal; font-size: 1.15rem; font-weight: 900; color: #fff !important; text-shadow: 0 2px 0 rgba(19, 18, 15, .5); box-shadow: 0 5px 0 #13120F; transition: transform .15s ease, background .15s ease; }
+.garden-choice:hover .garden-choice-play, .garden-choice:focus-visible .garden-choice-play { background: #ff9d5c; transform: translateY(-2px); }
+.garden-choice.is-garden .garden-choice-play { background: #2fa36a !important; }
+.garden-choice.is-garden:hover .garden-choice-play { background: #3cbf7e !important; }

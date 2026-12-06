@@ -32,7 +32,7 @@ const integer = (value: unknown, maximum: number) => {
   return amount;
 };
 
-export function planGameplay(body: Record<string, unknown>, snapshot: GameplaySnapshot, random: () => number, now = new Date(), forcedStock: ForcedStock = {}): GameplayPlan {
+export function planGameplay(body: Record<string, unknown>, snapshot: GameplaySnapshot, random: () => number, now = new Date(), forcedStock: ForcedStock = {}, boosted = false): GameplayPlan {
   const action = String(body.action || '');
   const plan: GameplayPlan = { action, tokenDelta: 0, materialDelta: {}, inventoryDelta: {}, candyDelta: 0, capsulesOpened: 0, results: [], seeds: {}, sold: {}, tokensEarned: 0 };
   const addItem = (name: string, quantity: number) => { plan.inventoryDelta[name] = (plan.inventoryDelta[name] || 0) + quantity; };
@@ -56,11 +56,11 @@ export function planGameplay(body: Record<string, unknown>, snapshot: GameplaySn
     plan.tokenDelta = -cost;
     plan.capsulesOpened = count;
     for (const { capsule, quantity } of selected) {
-      const total = capsule.pool.reduce((sum, reward) => sum + chanceFor(capsule, reward, now), 0);
+      const total = capsule.pool.reduce((sum, reward) => sum + chanceFor(capsule, reward, now, boosted), 0);
       for (let opened = 0; opened < quantity; opened += 1) {
         let roll = random() * total;
         // Skip rewards at 0% (rotation items that aren't up today) so a roll can't land on one.
-        const reward = capsule.pool.find((entry) => { const chance = chanceFor(capsule, entry, now); roll -= chance; return chance > 0 && roll < 0; }) || capsule.pool.filter((entry) => chanceFor(capsule, entry, now) > 0).at(-1)!;
+        const reward = capsule.pool.find((entry) => { const chance = chanceFor(capsule, entry, now, boosted); roll -= chance; return chance > 0 && roll < 0; }) || capsule.pool.filter((entry) => chanceFor(capsule, entry, now, boosted) > 0).at(-1)!;
         addItem(reward.name, 1);
         // Paid bags also have a 1 in 8 chance of a bonus garden seed (counted in packIsSafe).
         const seed = capsule.price > 0 ? rollPackSeed(random) : null;

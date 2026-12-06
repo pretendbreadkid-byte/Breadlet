@@ -2,7 +2,7 @@ import { ADMIN_USERNAME, MODERATOR_USERNAMES } from './admin-access';
 import { CHAT_COMMANDS } from './chat-commands';
 import { FIESTA_SHOP, LEAVES_PER_SHOWER, SHOWER_MINUTES, showerAt } from './fall-fiesta';
 import { DAILY_EARN_LIMIT, PROPS, SEEDS } from './fields';
-import { CRAFTED_SELL_RATE, POWER_HOUR_LUCK, chanceFor, craftRecipes, liveCapsules, powerHourAt, sellValueFor, wheelRewards } from './gameplay-catalog';
+import { CRAFTED_SELL_RATE, LUCK_POTION_HOURS, LUCK_POTION_LUCK, LUCK_POTION_PRICE, chanceFor, craftRecipes, liveCapsules, sellValueFor, wheelRewards } from './gameplay-catalog';
 import { limitedItemsOnSale } from './limited-shop';
 import { isMarketPackInStock, isSeasonalPackLocked, marketPackStock, nextMarketRefreshAt, seasonalPackOpensAt } from './market-stock';
 
@@ -29,7 +29,6 @@ export async function gameKnowledge(database: any): Promise<string> {
   });
   const minutesToRestock = Math.max(0, Math.round((nextMarketRefreshAt(now).getTime() - now.getTime()) / 60000));
   const nowMs = now.getTime();
-  const power = powerHourAt(nowMs);
   const shower = showerAt(nowMs);
   const stockChances = marketPackStock.map(({ name, chance }) => `${name} ${Math.round(chance * 100)}%`).join(', ');
   const seasonal = Object.entries(seasonalPackOpensAt).map(([name, at]) => `${name} ${isSeasonalPackLocked(name, now) ? `opens ${at.slice(0, 10)} (shown in the shop early, can't be opened yet)` : 'is open and always in stock'}`).join('; ');
@@ -42,7 +41,7 @@ export async function gameKnowledge(database: any): Promise<string> {
     `Each hour every bag rolls whether it is in Ted's Shop; chance to be in stock per hour: ${stockChances}. At least 4 bags are always in stock. Admins can force a bag into stock with /stock.`,
     `Seasonal bags: ${seasonal}.`,
     `Limited shop (buy the Breadlet itself, no roll): ${limited || 'nothing on sale right now'}.`,
-    `Power Hour: up to ${POWER_HOUR_LUCK}x luck on Legendary and rarer pulls (less on bags where that would make opening and selling profitable) for 1 hour every 3 hours (UTC 02:30, 05:30, 08:30...). ${power.live && nowMs >= power.startsAt ? `It is ON now for ${minutesUntil(power.endsAt, nowMs)} more min.` : `Next one in ${minutesUntil(power.nextAt > nowMs && nowMs >= power.endsAt ? power.nextAt : power.startsAt, nowMs)} min.`}`,
+    `Luck Potion (Power Hour was removed): any player can buy one in Ted's Shop for ${LUCK_POTION_PRICE.toLocaleString()} Tokens. It gives EVERYONE up to ${LUCK_POTION_LUCK}x luck on Legendary and rarer pulls (less on bags where that would make opening and selling profitable) for ${LUCK_POTION_HOURS} hours; buying another adds ${LUCK_POTION_HOURS} more hours. The timer shows in Ted's Shop.`,
     `Fall Fiesta event: a leaf shower falls for ${SHOWER_MINUTES} minutes at the top of every hour (catch up to ${LEAVES_PER_SHOWER} leaves). ${shower.live ? 'A shower is falling right now!' : `Next shower in ${minutesUntil(shower.nextAt, nowMs)} min.`} Leaf shop: ${FIESTA_SHOP.map((item) => `${item.name}${item.badge ? ' badge' : ''} ${item.price} leaves`).join(', ')}.`,
     `Hourly claim: spin the wheel once an hour for ${wheelRewards.map((reward) => `${reward.label} (${reward.chance}%)`).join(', ')}.`,
     'Bazaar sales have a 10% fee that is destroyed (seller gets 90%). Ted and Walter White can never be sold or traded.',

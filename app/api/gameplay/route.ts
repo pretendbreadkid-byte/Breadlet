@@ -4,6 +4,7 @@ import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
 import { depositBankSpend } from '../../../lib/bank';
 import { planGameplay } from '../../../lib/gameplay-actions';
+import { luckPotionLive } from '../../../lib/gameplay-catalog';
 import { referralPayoutFor } from '../../../lib/referral-codes';
 import { addSeedsToPouch } from '../../../lib/garden-pouch';
 import { loadSiteEdits } from '../../../lib/site-edits-server';
@@ -23,12 +24,14 @@ export async function POST(request: Request) {
   if (!admin) return NextResponse.json({ error: 'Gameplay server is not configured.' }, { status: 503 });
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ error: 'Invalid gameplay request.' }, { status: 400 });
-  const [{ data: profile, error: profileError }, { data: inventory, error: inventoryError }, { data: catalog, error: catalogError }, { data: forcedRows }] = await Promise.all([
+  const [{ data: profile, error: profileError }, { data: inventory, error: inventoryError }, { data: catalog, error: catalogError }, { data: forcedRows }, { data: potion }] = await Promise.all([
     admin.from('profiles').select('tokens, materials, stats, is_banned, account_status').eq('id', user.id).single(),
     admin.from('inventory').select('quantity, shiny, blooks(id, name, rarity)').eq('profile_id', user.id),
     admin.from('blooks').select('id, name'),
     // Packs an admin put in stock with /stock (empty if migration 0069 isn't applied).
     admin.from('market_stock_overrides').select('pack_name, ends_at').gt('ends_at', new Date().toISOString()),
+    // The Luck Potion someone bought (empty if migration 0125 isn't applied).
+    admin.from('luck_potion').select('ends_at').eq('id', 1).maybeSingle(),
   ]);
   if (profileError || inventoryError || catalogError || !profile) return NextResponse.json({ error: 'Could not load your current game state.' }, { status: 503 });
   if (profile.is_banned || profile.account_status !== 'active') return NextResponse.json({ error: 'This account cannot play.' }, { status: 403 });
@@ -46,7 +49,7 @@ export async function POST(request: Request) {
   await loadSiteEdits(admin);
   try {
     const forcedStock =Object.fromEntries((forcedRows || []).map((row) => [row.pack_name, row.ends_at]));
-    const plan = planGameplay(body, snapshot, () => randomInt(0, 1000000000) / 1000000000, new Date(), forcedStock);
+    const plan = planGameplay(body, snapshot, () => randomInt(0, 1000000000) / 1000000000, new Date(), forcedStock, luckPotionLive(potion?.ends_at));
     const ids = new Map((catalog || []).map((entry) => [entry.name, entry.id]));
     const deltas = Object.entries(plan.inventoryDelta).map(([name, quantity]) => {
       const id = ids.get(name.replace(/^Shiny /, ''));

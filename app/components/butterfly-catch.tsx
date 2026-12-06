@@ -319,14 +319,16 @@ export function GardenChooser({ onPick, onClose }: { onPick: (mode: "garden" | "
     <div className="garden-chooser-layer" role="dialog" aria-modal="true" aria-label="Choose a game" onClick={onClose}>
       <div className="garden-chooser" onClick={(event) => event.stopPropagation()}>
         <button type="button" className="garden-choice is-garden" onClick={() => onPick("garden")}>
-          <img src="/assets/butterflies/breadlet-garden-logo.svg" alt="" />
+          <img src="/assets/butterflies/breadlet-gardens-logo-2.svg" alt="" />
           <b>Breadlet Garden</b>
           <span>Plant seeds, grow crops and build your garden.</span>
+          <i className="garden-choice-play">▶ Play</i>
         </button>
         <button type="button" className="garden-choice is-butterflies" onClick={() => onPick("butterflies")}>
           <img src="/assets/butterflies/butterfly-catching-logo.svg" alt="" />
           <b>Butterfly Catching</b>
           <span>Walk the meadow and catch butterflies for up to 1,500 Tokens a day.</span>
+          <i className="garden-choice-play">▶ Play</i>
         </button>
       </div>
     </div>

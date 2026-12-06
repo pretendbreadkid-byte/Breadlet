@@ -1,8 +1,13 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { luckyChanceFor as chanceFor, POWER_HOUR_LUCK, powerHourAt, isRewardActive, isUntradableBreadlet, isUnsellableBreadlet, isInventorySellable, PACK_SEEDS, rotationSlotFor, craftRecipeFor, craftRecipes, craftedRarityFor, dismantleBundleFor, legacyCapsules, liveCapsules, materialNames, rarityOrder, sellValueForBlook, sortByRarity, untradableReason, wheelRewards } from "../lib/gameplay-catalog";
+import { luckyChanceFor, LUCK_POTION_HOURS, LUCK_POTION_LUCK, LUCK_POTION_PRICE, luckPotionLive, isRewardActive, isUntradableBreadlet, isUnsellableBreadlet, isInventorySellable, PACK_SEEDS, rotationSlotFor, craftRecipeFor, craftRecipes, craftedRarityFor, dismantleBundleFor, legacyCapsules, liveCapsules, materialNames, rarityOrder, sellValueForBlook, sortByRarity, untradableReason, wheelRewards } from "../lib/gameplay-catalog";
 import type { Capsule, MaterialBundle, Reward } from "../lib/gameplay-catalog";
+
+// Whether a Luck Potion is going (kept up to date by LuckPotionButton), so the odds shown match
+// what the server rolls.
+let clientPotionLive = false;
+const chanceFor = (capsule: Capsule, reward: Reward, date = new Date()) => luckyChanceFor(capsule, reward, date, clientPotionLive);
 import { isMarketPackInStock, isSeasonalPackLocked, marketPackStock, nextMarketRefreshAt, seasonalPackOpensAt, type ForcedStock } from "../lib/market-stock";
 import { GameTour } from "./components/game-tour";
 import { LiveTrade } from "./components/live-trade";
@@ -2173,7 +2178,7 @@ function MainPage() {
   openShopCapsuleRef.current = (capsule) => { if (autoOpen) void startAutoOpen(capsule); else setCapsuleToConfirm(capsule); };
   shortcutStateRef.current = { tab, busy: Boolean(reveal) || autoCount !== null, auto: autoOpen };
   return (
-    <main className={`breadlet-blue-theme nav-${navLayout}${uiSettings.glassSidebar ? " sidebar-glass" : ""} min-h-screen bg-[#0c3b70] text-white flex flex-col md:h-screen md:overflow-hidden md:flex-row`}>
+    <main className={`breadlet-blue-theme nav-${navLayout} sidebar-glass min-h-screen bg-[#0c3b70] text-white flex flex-col md:h-screen md:overflow-hidden md:flex-row`}>
       {/* Left Blooket-style Persistent Sidebar */}
       <aside className="breadlet-sidebar w-full md:w-[204px] md:h-screen md:overflow-y-auto shrink-0 border-r border-[#3d91cd]/30 bg-[#072a54] p-3 flex flex-col justify-between z-20 shadow-xl">
         <div>
@@ -2468,6 +2473,7 @@ function MainPage() {
               inventory={player.inventory}
               shopBought={player.shopBought || []}
               buyLimited={buyLimited}
+              onPotionBought={() => void refreshPlayerFromServer()}
             />
           )}
           {tab === "inventory" && (
@@ -2894,19 +2900,31 @@ function LoginScreen({
 
 // The welcome page logged-out visitors see first: logo and buttons on top, a big headline on the
 // left and a pile of Breadlets on the right, split by a slanted line.
-const LANDING_BREADLETS = liveCapsules
-  .flatMap((capsule) => capsule.pool.filter((reward) => !craftRecipeFor(reward.name)).slice(0, 3))
+// The newest Breadlets: the rarest few from each of the most recently added bags, scattered at
+// different sizes and angles. Computed on render (BAG_ADDED is defined further down this file).
+const LANDING_SPOTS = [
+  { left: 34, top: 27, size: 12, tilt: -12 }, { left: 62, top: 22, size: 8.5, tilt: 10 }, { left: 86, top: 33, size: 10, tilt: -6 },
+  { left: 48, top: 53, size: 14, tilt: 8 }, { left: 78, top: 58, size: 10.5, tilt: -15 }, { left: 26, top: 79, size: 9.5, tilt: 14 },
+  { left: 56, top: 84, size: 12.5, tilt: -8 }, { left: 86, top: 83, size: 9, tilt: 6 },
+];
+const landingBreadlets = () => [...liveCapsules, ...legacyCapsules]
+  .filter((capsule, index, all) => BAG_ADDED[capsule.name] && all.findIndex((other) => other.name === capsule.name) === index)
+  .sort((a, b) => BAG_ADDED[b.name].localeCompare(BAG_ADDED[a.name]))
+  .slice(0, 4)
+  .flatMap((capsule) => [...capsule.pool].sort((a, b) => rarityOrder.indexOf(b.rarity) - rarityOrder.indexOf(a.rarity)).slice(0, 2))
   .map((reward) => reward.name)
-  .slice(0, 20);
+  .filter((name, index, all) => all.indexOf(name) === index)
+  .slice(0, LANDING_SPOTS.length);
 function LandingPage({ onAuth }: { onAuth: (mode: "login" | "signup") => void }) {
   return (
     <main className="auth-screen landing-screen">
       <BreadDrift className="auth-drift" />
       <div className="landing-side" aria-hidden="true">
         <div className="landing-pile">
-          {LANDING_BREADLETS.map((name, index) => (
-            <img key={name} src={artFor(name)} alt="" draggable={false} style={{ "--tilt": `${((index * 37) % 30) - 15}deg`, animationDelay: `${-(index % 7) * 0.6}s` } as React.CSSProperties} />
-          ))}
+          {landingBreadlets().map((name, index) => {
+            const spot = LANDING_SPOTS[index];
+            return <img key={name} src={artFor(name)} alt="" draggable={false} style={{ left: `${spot.left}%`, top: `${spot.top}%`, "--size": spot.size, "--tilt": `${spot.tilt}deg`, animationDelay: `${-index * 0.7}s` } as React.CSSProperties} />;
+          })}
         </div>
       </div>
       <header className="landing-top">
@@ -3292,29 +3310,49 @@ function rarityFor(name: string) {
   );
 }
 
-// Power Hour banner at the top of the shop: live with a countdown, or when the next one starts.
-function PowerHourBanner() {
+// Luck Potion (replaces Power Hour), at the top of the shop. Any player can buy one for 15,000 Tokens:
+// everyone gets up to 3x luck on Legendary and rarer pulls for 3 hours (buying more adds time).
+function LuckPotionButton({ isGuest, onBought }: { isGuest: boolean; onBought: () => void }) {
   const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(timer);
+  const [potion, setPotion] = useState<{ endsAt: string | null; boughtBy: string | null }>({ endsAt: null, boughtBy: null });
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    const response = await fetch("/api/luck-potion", { cache: "no-store" }).catch(() => null);
+    const body = await response?.json().catch(() => null);
+    if (body) setPotion({ endsAt: body.endsAt || null, boughtBy: body.boughtBy || null });
   }, []);
-  const hour = powerHourAt(now);
-  const left = Math.max(0, (hour.live ? hour.endsAt : hour.nextAt) - now);
+  useEffect(() => {
+    void load();
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    const poll = window.setInterval(() => void load(), 60000);
+    return () => { window.clearInterval(tick); window.clearInterval(poll); };
+  }, [load]);
+  const live = luckPotionLive(potion.endsAt, now);
+  clientPotionLive = live;
+  const left = live ? new Date(potion.endsAt as string).getTime() - now : 0;
   const clock = [Math.floor(left / 3600000), Math.floor((left % 3600000) / 60000), Math.floor((left % 60000) / 1000)]
     .map((part, index) => (index ? String(part).padStart(2, "0") : String(part))).join(":");
+  const buy = async () => {
+    if (isGuest) return window.alert("Sign in to buy a Luck Potion.");
+    if (!window.confirm(`Buy a Luck Potion for ${LUCK_POTION_PRICE.toLocaleString()} Tokens?
+
+Everyone gets up to ${LUCK_POTION_LUCK}x luck on Legendary and rarer pulls for ${LUCK_POTION_HOURS} hours${live ? " (added to the time left)" : ""}.`)) return;
+    setBusy(true);
+    const response = await fetch("/api/luck-potion", { method: "POST" }).catch(() => null);
+    const body = await response?.json().catch(() => null);
+    setBusy(false);
+    if (!response?.ok) return window.alert(body?.error || "That didn't go through. Try again.");
+    await load();
+    onBought();
+  };
   return (
-    <div className={`power-hour${hour.live ? " is-live" : ""}`} role="status">
-      <div className="power-hour-board">
-        <span className="power-hour-bolt"><img src="/assets/power-hour.svg" alt="" /></span>
-        <div className="power-hour-text">
-          <span className="power-hour-kicker">{hour.live ? "On now" : "Every 3 hours"}</span>
-          <b>Power Hour</b>
-          <span className="power-hour-perk">Up to <em>{POWER_HOUR_LUCK}x</em> luck on Legendary &amp; rarer</span>
-        </div>
-        <div className="power-hour-clock"><small>{hour.live ? "Ends in" : "Starts in"}</small><span>{clock}</span></div>
-      </div>
-    </div>
+    <button type="button" onClick={() => void buy()} disabled={busy} className={`luck-potion${live ? " is-live" : ""}`} title={live ? `Luck Potion going${potion.boughtBy ? ` (from ${potion.boughtBy})` : ""}. Buy another to add ${LUCK_POTION_HOURS} hours.` : `Buy ${LUCK_POTION_HOURS} hours of up to ${LUCK_POTION_LUCK}x luck for everyone`}>
+      <img src="/assets/luck-potion.svg" alt="" />
+      <span className="luck-potion-text">
+        <b>Luck Potion</b>
+        <small>{live ? <>{LUCK_POTION_LUCK}x luck · {clock}</> : <><img src="/assets/token.svg" alt="" />{LUCK_POTION_PRICE.toLocaleString()}</>}</small>
+      </span>
+    </button>
   );
 }
 
@@ -3332,7 +3370,9 @@ function CapsulesTab({
   forcedStock,
   shopBought,
   buyLimited,
+  onPotionBought,
 }: {
+  onPotionBought: () => void;
   shopBought: string[];
   buyLimited: (item: LimitedShopItem) => Promise<string>;
   inventory: string[];
@@ -3455,8 +3495,7 @@ function CapsulesTab({
         <button type="button" aria-pressed={quickOpen} onClick={() => setQuickOpen(!quickOpen)} title="Faster opening animation" className="shop-switch"><span className="shop-switch-track"><Zap size={13} aria-hidden="true" /></span>Quick open</button>
         <button type="button" aria-pressed={autoOpen} onClick={() => setAutoOpen(!autoOpen)} title="Keeps opening the pack you pick until you run out of Tokens or click the screen" className="shop-switch"><span className="shop-switch-track"><Repeat size={13} aria-hidden="true" /></span>Auto open</button>
         <div className="shop-header-right">
-          {/* Power Hour sits up here as a small sign instead of a big banner in the middle of the shop. */}
-          <PowerHourBanner />
+          <LuckPotionButton isGuest={isGuest} onBought={onPotionBought} />
           {!isGuest && <ReferralCodeButton />}
         </div>
       </div>

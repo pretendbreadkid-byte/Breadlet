@@ -169,28 +169,11 @@ function FenceSide({ height }: { height: number }) {
   );
 }
 
-// The gateway: two tall posts in the fence's own wood with a curved wooden arch over the path,
-// a little vine and a few flowers on it. You walk underneath it.
-function GateArch({ x, y }: { x: number; y: number }) {
-  const leaves = [[40, 25], [58, 16], [78, 12], [102, 12], [122, 16], [140, 25], [30, 52], [150, 64], [28, 86]];
-  const flowers = [[66, 13, "#ff8fb8"], [112, 13, "#fff3df"], [146, 34, "#ffd23f"], [32, 66, "#ff8fb8"]] as const;
+// The gateway: two posts like the fence's own, just a bit taller.
+function GatePost({ x, y }: { x: number; y: number }) {
   return (
-    <svg className="garden-decor" style={{ left: x, top: y, zIndex: y + 2, transform: "translate(-50%, -100%)" }} width="184" height="144" viewBox="0 0 184 144" aria-hidden="true">
-      <ellipse cx="27" cy="139" rx="16" ry="4" fill="rgba(0,0,0,.18)" />
-      <ellipse cx="157" cy="139" rx="16" ry="4" fill="rgba(0,0,0,.18)" />
-      <path d="M27 38 Q92 -8 157 38" fill="none" stroke={FENCE_LINE} strokeWidth="19" strokeLinecap="round" />
-      <path d="M27 38 Q92 -8 157 38" fill="none" stroke={FENCE_WOOD} strokeWidth="12.5" strokeLinecap="round" />
-      <path d="M40 30 Q92 -2 144 30" fill="none" stroke="#f0bd85" strokeWidth="3" strokeLinecap="round" opacity=".8" />
-      {[27, 157].map((cx) => (
-        <g key={cx}>
-          <rect x={cx - 11} y="30" width="22" height="108" rx="5" fill={FENCE_DARK} stroke={FENCE_LINE} strokeWidth="3" />
-          <rect x={cx - 5} y="36" width="5" height="96" rx="2.5" fill="#a86d34" opacity=".8" />
-          <rect x={cx - 14} y="24" width="28" height="12" rx="5" fill={FENCE_WOOD} stroke={FENCE_LINE} strokeWidth="3" />
-        </g>
-      ))}
-      <path d="M22 132 C34 112 20 98 30 82 C40 66 24 56 34 40 C50 22 70 12 92 10 C116 10 136 20 148 30" fill="none" stroke="#2f8a2c" strokeWidth="2.6" strokeLinecap="round" />
-      {leaves.map(([cx, cy], index) => <ellipse key={index} cx={cx} cy={cy} rx="6" ry="3.6" fill={index % 2 ? "#3fa53a" : "#4fc04d"} stroke="#24702a" strokeWidth="1" transform={`rotate(${index % 2 ? 30 : -30} ${cx} ${cy})`} />)}
-      {flowers.map(([cx, cy, color]) => <g key={`${cx}-${cy}`}>{[0, 72, 144, 216, 288].map((angle) => <ellipse key={angle} cx={cx} cy={cy - 3.4} rx="2.6" ry="3.6" fill={color} stroke="rgba(0,0,0,.18)" strokeWidth=".8" transform={`rotate(${angle} ${cx} ${cy})`} />)}<circle cx={cx} cy={cy} r="2.2" fill="#ffd23f" /></g>)}
+    <svg className="garden-decor" style={{ left: x, top: y, zIndex: y + 2, transform: "translate(-50%, -100%)" }} width="24" height="66" viewBox="0 0 24 66" aria-hidden="true">
+      <rect x="2" y="2" width="20" height="62" rx="6" fill={FENCE_DARK} stroke={FENCE_LINE} strokeWidth="2.5" />
     </svg>
   );
 }
@@ -205,7 +188,8 @@ function Fence({ isOwner }: { isOwner: boolean }) {
       <div className="garden-fence-run" style={{ left: rightStart - 12, top: FRONT - 46, zIndex: FRONT }}><FenceRun width={GARDEN.x + GARDEN.width - rightStart} /></div>
       <div className="garden-fence-run" style={{ left: GARDEN.x - 12, top: GARDEN.y - 6, zIndex: GARDEN.y }}><FenceSide height={GARDEN.height} /></div>
       <div className="garden-fence-run" style={{ left: GARDEN.x + GARDEN.width - 12, top: GARDEN.y - 6, zIndex: GARDEN.y }}><FenceSide height={GARDEN.height} /></div>
-      <GateArch x={GATE.x} y={FRONT + 8} />
+      <GatePost x={GATE.x - GATE.width / 2} y={FRONT + 9} />
+      <GatePost x={GATE.x + GATE.width / 2} y={FRONT + 9} />
       <img src={`/assets/garden/sign-${isOwner ? "yours" : "theirs"}.svg`} alt={isOwner ? "Your Garden" : "Their Garden"} className="garden-sign" style={{ left: SIGN.x, top: SIGN.y, zIndex: SIGN.y }} draggable={false} />
     </>
   );

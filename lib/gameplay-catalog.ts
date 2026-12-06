@@ -707,22 +707,17 @@ export const legacyCapsules: Capsule[] = [
   },
 ];
 
-// Power Hour: 3x luck on Goodybags for an hour every 3 hours. It starts 30 minutes before a Fall
-// Fiesta leaf shower (those fall on every UTC hour): 02:30-03:30, 05:30-06:30, ... UTC.
-// The server rolls with luckyChanceFor, so the boost can't be faked.
-export const POWER_HOUR_LUCK = 3;
-const POWER_HOUR_EVERY = 3 * 3600000;
-const POWER_HOUR_OFFSET = 2.5 * 3600000;
-const POWER_HOUR_LENGTH = 3600000;
-export const powerHourAt = (now: number) => {
-  const startsAt = Math.floor((now - POWER_HOUR_OFFSET) / POWER_HOUR_EVERY) * POWER_HOUR_EVERY + POWER_HOUR_OFFSET;
-  const endsAt = startsAt + POWER_HOUR_LENGTH;
-  return { live: now < endsAt, startsAt, endsAt, nextAt: startsAt + POWER_HOUR_EVERY };
-};
+// Luck Potion (replaces Power Hour): any player can buy one for 15,000 Tokens and it gives everyone
+// up to 3x luck on Goodybags for 3 hours (buying more adds time). When it ends is kept on the server
+// (migration 0125, app/api/luck-potion); the server passes `boosted` when it rolls, so it can't be faked.
+export const LUCK_POTION_LUCK = 3;
+export const LUCK_POTION_PRICE = 15000;
+export const LUCK_POTION_HOURS = 3;
+export const luckPotionLive = (endsAt: string | number | null | undefined, now = Date.now()) => Boolean(endsAt) && new Date(endsAt as string | number).getTime() > now;
 // Opening a bag and selling what's inside must always lose Tokens on average, or players farm
-// it (the Candy Bag paid back ~27 for 25, Lost and Found paid ~34 in Power Hour). A bag's average
+// it (the Candy Bag paid back ~27 for 25, Lost and Found paid ~34 with boosted luck). A bag's average
 // resale has to stay under this share of its price; tests/pack-economy.test.cjs checks every bag on
-// every day (with and without Power Hour) and fails the build if one doesn't, and the server refuses
+// every day (with and without a Luck Potion) and fails the build if one doesn't, and the server refuses
 // to open a bag that breaks it (packIsSafe in gameplay-actions).
 export const MAX_PACK_RESALE_RATE = 0.9;
 const resaleOf = (reward: Reward) => sellValueForBlook(reward.name, reward.rarity);
@@ -760,7 +755,7 @@ const seedValueFor = (capsule: Capsule) => (capsule.price > 0 ? PACK_SEED_VALUE 
 // Legendary and rarer Breadlets are up to 3x as likely; everything else shrinks so the odds still add
 // up. The boost is smaller for bags where 3x would push the average resale past the safe limit.
 const luckyRarity = (rarity: string) => rarityOrder.indexOf(rarity) >= rarityOrder.indexOf("Legendary");
-export const powerHourLuckFor = (capsule: Capsule, date = new Date()) => {
+export const luckPotionLuckFor = (capsule: Capsule, date = new Date()) => {
   let plain = 0, plainValue = 0, lucky = 0, luckyValue = 0;
   for (const item of capsule.pool) {
     const chance = chanceFor(capsule, item, date);
@@ -771,24 +766,26 @@ export const powerHourLuckFor = (capsule: Capsule, date = new Date()) => {
   const cap = capsule.price * MAX_PACK_RESALE_RATE * 0.97 - seedValueFor(capsule);
   // Average resale with boost k is (plainValue + k * luckyValue) / (plain + k * lucky); solve for the cap.
   const room = luckyValue - cap * lucky;
-  if (!lucky || room <= 0) return POWER_HOUR_LUCK;
+  if (!lucky || room <= 0) return LUCK_POTION_LUCK;
   const k = (cap * plain - plainValue) / room;
-  return Math.max(1, Math.min(POWER_HOUR_LUCK, k));
+  return Math.max(1, Math.min(LUCK_POTION_LUCK, k));
 };
-export const luckyChanceFor = (capsule: Capsule, reward: Reward, date = new Date()) => {
+// boosted: a Luck Potion is going.
+export const luckyChanceFor = (capsule: Capsule, reward: Reward, date = new Date(), boosted = false) => {
   const chance = chanceFor(capsule, reward, date);
-  if (!chance || !powerHourAt(date.getTime()).live) return chance;
-  const luck = powerHourLuckFor(capsule, date);
+  if (!chance || !boosted) return chance;
+  const luck = luckPotionLuckFor(capsule, date);
   const total = capsule.pool.reduce((sum, item) => sum + chanceFor(capsule, item, date), 0);
-  const boosted = capsule.pool.reduce((sum, item) => sum + chanceFor(capsule, item, date) * (luckyRarity(item.rarity) ? luck : 1), 0);
-  return boosted ? (chance * (luckyRarity(reward.rarity) ? luck : 1) * total) / boosted : chance;
+  const boostedTotal = capsule.pool.reduce((sum, item) => sum + chanceFor(capsule, item, date) * (luckyRarity(item.rarity) ? luck : 1), 0);
+  return boostedTotal ? (chance * (luckyRarity(reward.rarity) ? luck : 1) * total) / boostedTotal : chance;
 };
 
 // What a bag pays back on average if you sell everything in it, with the odds the server really uses.
-export const packResaleFor = (capsule: Capsule, date = new Date()) => {
-  const total = capsule.pool.reduce((sum, item) => sum + luckyChanceFor(capsule, item, date), 0);
-  return total ? capsule.pool.reduce((sum, item) => sum + luckyChanceFor(capsule, item, date) * resaleOf(item), 0) / total : 0;
+export const packResaleFor = (capsule: Capsule, date = new Date(), boosted = false) => {
+  const total = capsule.pool.reduce((sum, item) => sum + luckyChanceFor(capsule, item, date, boosted), 0);
+  return total ? capsule.pool.reduce((sum, item) => sum + luckyChanceFor(capsule, item, date, boosted) * resaleOf(item), 0) / total : 0;
 };
 // Breadlet resale plus the bonus seed's value.
-export const packPaybackFor = (capsule: Capsule, date = new Date()) => packResaleFor(capsule, date) + seedValueFor(capsule);
-export const packIsSafe = (capsule: Capsule, date = new Date()) => capsule.price <= 0 || packPaybackFor(capsule, date) < capsule.price * MAX_PACK_RESALE_RATE;
+export const packPaybackFor = (capsule: Capsule, date = new Date(), boosted = false) => packResaleFor(capsule, date, boosted) + seedValueFor(capsule);
+// Checked with and without a Luck Potion, so a bag is only open if it's safe either way.
+export const packIsSafe = (capsule: Capsule, date = new Date()) => capsule.price <= 0 || Math.max(packPaybackFor(capsule, date, false), packPaybackFor(capsule, date, true)) < capsule.price * MAX_PACK_RESALE_RATE;

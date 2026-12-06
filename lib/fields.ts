@@ -55,7 +55,7 @@ export const GATE = { x: 1430, width: 130 };
 export const ROWS = [
   { x: 1010, y: 560, width: 200, height: 560 },
   { x: 1650, y: 560, width: 200, height: 560 },
-  { x: 1300, y: 560, width: 260, height: 210 },
+  { x: 1232, y: 560, width: 396, height: 130 },
 ];
 export const PLANT_GAP = 30;
 export const MAX_PLANTS = 90;
