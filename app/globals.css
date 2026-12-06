@@ -5082,3 +5082,15 @@ main.breadlet-blue-theme.breadlet-blue-theme .garden-choice .garden-choice-play,
 .garden-choice:hover .garden-choice-play, .garden-choice:focus-visible .garden-choice-play { background: #ff9d5c; transform: translateY(-2px); }
 .garden-choice.is-garden .garden-choice-play { background: #2fa36a !important; }
 .garden-choice.is-garden:hover .garden-choice-play { background: #3cbf7e !important; }
+
+/* The newest bag (NEW_BAG in lib/gameplay-catalog.ts): a spinning rainbow glow behind it and a
+   "New!" tag, first on the shelf. */
+.shop-shelf-bag.is-new-bag { z-index: 1; }
+.shop-new-glow { position: absolute; left: 50%; bottom: 26px; z-index: 0; width: 118%; aspect-ratio: 1; max-width: 190px; border-radius: 50%; pointer-events: none; transform: translateX(-50%); background: conic-gradient(from 0deg, #ff4d4d, #ffb03b, #ffe66d, #4fd67a, #3fc8ff, #9b6bff, #ff5fc8, #ff4d4d); filter: blur(14px); opacity: .85; animation: shop-new-spin 4s linear infinite, shop-new-pulse 2s ease-in-out infinite alternate; }
+.shop-new-glow::after { content: ""; position: absolute; inset: 18%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .55), transparent 70%); }
+.shop-shelf-bag.is-new-bag .shop-shelf-art { position: relative; z-index: 1; filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 14px rgba(255, 230, 109, .9)); }
+main.breadlet-blue-theme.breadlet-blue-theme .shop-new-tag { position: absolute; top: -6px; right: 4px; z-index: 2; border: 2px solid #13120F; border-radius: 999px; background: linear-gradient(90deg, #ff4d4d, #ffb03b, #ffe66d, #4fd67a, #3fc8ff, #9b6bff); background-size: 200% 100%; padding: 2px 9px; font-size: .78rem; font-weight: 900; color: #13120F !important; transform: rotate(8deg); box-shadow: 0 3px 0 #13120F; animation: shop-new-tag 3s linear infinite; }
+@keyframes shop-new-spin { to { transform: translateX(-50%) rotate(360deg); } }
+@keyframes shop-new-pulse { from { opacity: .6; } to { opacity: .95; } }
+@keyframes shop-new-tag { to { background-position: 200% 0; } }
+@media (prefers-reduced-motion: reduce) { .shop-new-glow, main.breadlet-blue-theme.breadlet-blue-theme .shop-new-tag { animation: none; } }

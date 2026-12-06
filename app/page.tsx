@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { luckyChanceFor, LUCK_POTION_HOURS, LUCK_POTION_LUCK, LUCK_POTION_PRICE, luckPotionLive, isRewardActive, isUntradableBreadlet, isUnsellableBreadlet, isInventorySellable, PACK_SEEDS, rotationSlotFor, craftRecipeFor, craftRecipes, craftedRarityFor, dismantleBundleFor, legacyCapsules, liveCapsules, materialNames, rarityOrder, sellValueForBlook, sortByRarity, untradableReason, wheelRewards } from "../lib/gameplay-catalog";
+import { luckyChanceFor, NEW_BAG, LUCK_POTION_HOURS, LUCK_POTION_LUCK, LUCK_POTION_PRICE, luckPotionLive, isRewardActive, isUntradableBreadlet, isUnsellableBreadlet, isInventorySellable, PACK_SEEDS, rotationSlotFor, craftRecipeFor, craftRecipes, craftedRarityFor, dismantleBundleFor, legacyCapsules, liveCapsules, materialNames, rarityOrder, sellValueForBlook, sortByRarity, untradableReason, wheelRewards } from "../lib/gameplay-catalog";
 import type { Capsule, MaterialBundle, Reward } from "../lib/gameplay-catalog";
 
 // Whether a Luck Potion is going (kept up to date by LuckPotionButton), so the odds shown match
@@ -3473,8 +3473,10 @@ function CapsulesTab({
           </button>
         ))}
         {bags.map((capsule) => (
-          <button key={capsule.name} type="button" onClick={() => setSelectedCapsule(capsule)} className={`shop-shelf-bag${isSeasonalPackLocked(capsule.name, now, forcedStock) ? " is-locked" : ""}`} data-name={capsule.name} aria-label={`View ${capsule.name}`}>
+          <button key={capsule.name} type="button" onClick={() => setSelectedCapsule(capsule)} className={`shop-shelf-bag${isSeasonalPackLocked(capsule.name, now, forcedStock) ? " is-locked" : ""}${capsule.name === NEW_BAG ? " is-new-bag" : ""}`} data-name={capsule.name} aria-label={`View ${capsule.name}`}>
+            {capsule.name === NEW_BAG && <span className="shop-new-glow" aria-hidden="true" />}
             <img src={capsule.art} alt="" className="shop-shelf-art" />
+            {capsule.name === NEW_BAG && <span className="shop-new-tag">New!</span>}
             {soldOut && <span className="shop-sold-stamp" aria-hidden="true">Sold out</span>}
             {isSeasonalPackLocked(capsule.name, now, forcedStock) && <span className="shop-soon-stamp">Opens {opensOnLabel(capsule.name, "short")}</span>}
             <span className="shop-price-tag"><img src="/assets/token.svg" alt="" />{isGuest ? "Free" : capsule.price.toLocaleString()}</span>
@@ -5765,13 +5767,13 @@ const BAG_ADDED: Record<string, string> = {
   "Bread Bag": "2026-09-30", "Space Bag": "2026-09-30", "Lost and Found Bag": "2026-09-30", "Food Bag": "2026-09-30",
   "Artifact Bag": "2026-09-30", "Combat Bag": "2026-09-30", "Inventions Bag": "2026-10-05", "Winter Bag": "2026-10-24",
   "Fall Bag": "2026-10-25", "YouTube Bag": "2026-11-05", "Candy Bag": "2026-11-14", "Toxic Bag": "2026-11-22",
-  "Backyard Bag": "2026-11-25", "Breadlet Goes Mining": "2026-11-30",
+  "Backyard Bag": "2026-11-25", "Breadlet Goes Mining": "2026-11-30", "Retro Pack": "2026-12-06",
 };
 const PACK_SYMBOL: Record<string, string> = {
   "Inventions Bag": "Gears", "Space Bag": "Sun", "Lost and Found Bag": "Car Keys", "Food Bag": "Carrot",
   "Artifact Bag": "Timeglass", "Combat Bag": "Sword", "YouTube Bag": "Microphone", "Bread Bag": "Sour Dough",
   "Candy Bag": "Lollipop", "Toxic Bag": "Toxic Mushroom", "Winter Bag": "Snowman", "Backyard Bag": "Shovel",
-  "Breadlet Goes Mining": "Pickaxe", "Fall Bag": "Fall Leaf",
+  "Breadlet Goes Mining": "Pickaxe", "Fall Bag": "Fall Leaf", "Retro Pack": "Joystick",
 };
 const PACK_EXTRAS: Record<string, string[]> = {
   "Fall Bag": FIESTA_SHOP.filter((item) => !item.badge).map((item) => item.name),

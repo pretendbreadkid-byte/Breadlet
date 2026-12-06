@@ -237,7 +237,46 @@ export const sellValueForBlook = (name: string, rarity: string) =>
     ? Math.max(1, Math.floor(sellValueFor(rarity) * CRAFTED_SELL_RATE))
     : sellValueFor(rarity);
 
+// The newest bag: first on the shelf with a rainbow glow in Ted's Shop.
+export const NEW_BAG = "Retro Pack";
+
 export const liveCapsules: Capsule[] = [
+  {
+    // Newest bag (Dec 2026): first in the list so it's at the top of Ted's Shop, with a rainbow glow
+    // (NEW_BAG). Every rarity from Common to Secret, and the Bread-Boy Color is the Breadled at 0.005%
+    // like the other Breadleds. Checked by npm run test:packs.
+    name: "Retro Pack",
+    price: 25,
+    rarityChances: { Epic: 6, Legendary: 1.5, Mythic: 0.3, Secret: 0.01 },
+    art: "/assets/bags/retro-pack.svg",
+    pool: rewards([
+      ["Game Disc", "Common"],
+      ["Mini Radio", "Common"],
+      ["8 Ball", "Uncommon"],
+      ["Joystick", "Uncommon"],
+      ["Walkie Talkie", "Uncommon"],
+      ["Console Controller", "Rare"],
+      ["Retro TV", "Rare"],
+      ["Blook a Sketch", "Epic"],
+      ["Pocket Pet", "Legendary"],
+      ["Bread-Boy", "Mythic"],
+      ["Claw Machine", "Secret"],
+      ["Bread-Boy Color", "Breadled"],
+    ], {
+      "Game Disc": "/assets/breadlets/retro-pack/game-disc.webp",
+      "Mini Radio": "/assets/breadlets/retro-pack/mini-radio.svg",
+      "8 Ball": "/assets/breadlets/retro-pack/8-ball.svg",
+      "Joystick": "/assets/breadlets/retro-pack/joystick.webp",
+      "Walkie Talkie": "/assets/breadlets/retro-pack/walkie-talkie.svg",
+      "Console Controller": "/assets/breadlets/retro-pack/console-controller.svg",
+      "Retro TV": "/assets/breadlets/retro-pack/retro-tv.webp",
+      "Blook a Sketch": "/assets/breadlets/retro-pack/blook-a-sketch.webp",
+      "Pocket Pet": "/assets/breadlets/retro-pack/pocket-pet.webp",
+      "Bread-Boy": "/assets/breadlets/retro-pack/bread-boy.webp",
+      "Claw Machine": "/assets/breadlets/retro-pack/claw-machine.svg",
+      "Bread-Boy Color": "/assets/breadlets/retro-pack/bread-boy-color.svg",
+    }, { "Bread-Boy Color": 0.005 }),
+  },
   {
     name: "Inventions Bag",
     price: 25,

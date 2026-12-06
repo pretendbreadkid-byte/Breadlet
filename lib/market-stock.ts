@@ -15,6 +15,7 @@ export const marketPackStock: MarketPackStock[] = [
   { name: "Candy Bag", chance: 0.8 },
   { name: "Toxic Bag", chance: 0.8 },
   { name: "Backyard Bag", chance: 0.6 },
+  { name: "Retro Pack", chance: 1 },
 ];
 
 const hourlyRollFor = (hour: string, packName: string) => {
