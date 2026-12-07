@@ -1,7 +1,7 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { luckyChanceFor, NEW_BAG, LUCK_POTION_HOURS, LUCK_POTION_LUCK, LUCK_POTION_PRICE, luckPotionLive, isRewardActive, isUntradableBreadlet, isUnsellableBreadlet, isInventorySellable, PACK_SEEDS, rotationSlotFor, craftRecipeFor, craftRecipes, craftedRarityFor, dismantleBundleFor, legacyCapsules, liveCapsules, materialNames, rarityOrder, sellValueForBlook, sortByRarity, untradableReason, wheelRewards } from "../lib/gameplay-catalog";
+import { luckyChanceFor, shopLook, LUCK_POTION_HOURS, LUCK_POTION_LUCK, LUCK_POTION_PRICE, luckPotionLive, isRewardActive, isUntradableBreadlet, isUnsellableBreadlet, isInventorySellable, PACK_SEEDS, rotationSlotFor, craftRecipeFor, craftRecipes, craftedRarityFor, dismantleBundleFor, legacyCapsules, liveCapsules, materialNames, rarityOrder, sellValueForBlook, sortByRarity, untradableReason, wheelRewards } from "../lib/gameplay-catalog";
 import type { Capsule, MaterialBundle, Reward } from "../lib/gameplay-catalog";
 
 // Whether a Luck Potion is going (kept up to date by LuckPotionButton), so the odds shown match
@@ -36,6 +36,7 @@ import { ResetPasswordScreen, recoveryErrorFromUrl, recoveryTokenFromUrl } from 
 import type { BanScreen } from "../lib/ban-screen";
 import { TERMS_VERSION } from "../lib/terms";
 import { EditModePanel, SiteVisualEdits, TOGGLE_EDIT_MODE, useSiteEdits } from "./components/edit-mode";
+import { Creator, OPEN_CREATOR } from "./components/creator";
 import { artOverrides } from "../lib/site-edits";
 import { MOVED_ARTWORK_KEYS } from "../lib/asset-moves";
 import { CoinFlipPopup, GamesMenu, postGameAction } from "./components/chat-games";
@@ -684,11 +685,14 @@ const UPDATING_MESSAGE = "🔨 Quick maintenance: Breadlet is updating right now
 function MainPage() {
   const [player, setPlayer] = useState<Player | null>(null);
   const [editMode, setEditMode] = useState(false);
-  // /edit in chat (the owner only) opens and closes edit mode.
+  const [creatorOpen, setCreatorOpen] = useState(false);
+  // /edit in chat (the owner only) opens and closes edit mode; /creator opens the Creator.
   useEffect(() => {
     const toggle = () => setEditMode((open) => !open);
+    const openCreator = () => setCreatorOpen(true);
     window.addEventListener(TOGGLE_EDIT_MODE, toggle);
-    return () => window.removeEventListener(TOGGLE_EDIT_MODE, toggle);
+    window.addEventListener(OPEN_CREATOR, openCreator);
+    return () => { window.removeEventListener(TOGGLE_EDIT_MODE, toggle); window.removeEventListener(OPEN_CREATOR, openCreator); };
   }, []);
   const [isGuest, setIsGuest] = useState(false);
   const [guestProgressUnlocked, setGuestProgressUnlocked] = useState(false);
@@ -2373,6 +2377,18 @@ function MainPage() {
                       Admin Panel
                     </button>
                   )}
+                  {!isGuest && player.username.toLowerCase() === ADMIN_USERNAME && (
+                    <button
+                      onClick={() => {
+                        setCreatorOpen(true);
+                        setUserMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#ffe2a0] hover:bg-[#18558f]"
+                    >
+                      <Sparkles size={18} />
+                      Creator
+                    </button>
+                  )}
                   <hr className="my-1 border-[#3d91cd]/40" />
                   <hr className="my-1 border-[#3d91cd]/40" />
                   <button onClick={() => { setNewsOpen(true); setUserMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold"><Newspaper size={18} />News</button>
@@ -2609,6 +2625,7 @@ function MainPage() {
       )}
       {badgeInfo && <BadgeModal badge={badgeInfo} close={() => setBadgeInfo(null)} />}
       {editMode && !isGuest && player.username.toLowerCase() === ADMIN_USERNAME && <EditModePanel close={() => setEditMode(false)} />}
+      {creatorOpen && !isGuest && player.username.toLowerCase() === ADMIN_USERNAME && <Creator close={() => setCreatorOpen(false)} artFor={artFor} rarityFor={rarityFor} />}
       {!isGuest && !kidMode && !discordClosed && !player.discordPopupSeen && !tourOpen && player.termsVersion === TERMS_VERSION && <DiscordPopup close={() => setDiscordClosed(true)} />}
       {player.termsVersion !== TERMS_VERSION && (isGuest || player.termsVersion !== undefined) && <TermsGate onAccept={acceptTerms} onDecline={leaveSession} />}
       {selectedListing && <ListingModal listing={selectedListing} close={() => setSelectedListing(null)} buy={buyListing} isGuest={isGuest} />}
@@ -3472,8 +3489,8 @@ function CapsulesTab({
           </button>
         ))}
         {bags.map((capsule) => (
-          <button key={capsule.name} type="button" onClick={() => setSelectedCapsule(capsule)} className={`shop-shelf-bag${isSeasonalPackLocked(capsule.name, now, forcedStock) ? " is-locked" : ""}${capsule.name === NEW_BAG ? " is-new-bag" : ""}`} data-name={capsule.name} aria-label={`View ${capsule.name}`}>
-            {capsule.name === NEW_BAG && <span className="shop-new-glow" aria-hidden="true" />}
+          <button key={capsule.name} type="button" onClick={() => setSelectedCapsule(capsule)} className={`shop-shelf-bag${isSeasonalPackLocked(capsule.name, now, forcedStock) ? " is-locked" : ""}${capsule.name === shopLook.newBag ? " is-new-bag" : ""}`} data-name={capsule.name} aria-label={`View ${capsule.name}`}>
+            {capsule.name === shopLook.newBag && <span className="shop-new-glow" aria-hidden="true" />}
             <img src={capsule.art} alt="" className="shop-shelf-art" />
             {soldOut && <span className="shop-sold-stamp" aria-hidden="true">Sold out</span>}
             {isSeasonalPackLocked(capsule.name, now, forcedStock) && <span className="shop-soon-stamp">Opens {opensOnLabel(capsule.name, "short")}</span>}
@@ -5383,6 +5400,12 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
     }
     // Staff commands run on the server and are never posted to chat.
     const commandName = text.startsWith("/") ? text.slice(1).split(/\s+/)[0].toLowerCase() : "";
+    if (commandName === "creator" && commandRole === "admin") {
+      window.dispatchEvent(new Event(OPEN_CREATOR));
+      setChatError("");
+      setCommandResult("Creator opened.");
+      return;
+    }
     if (commandName === "edit" && commandRole === "admin") {
       window.dispatchEvent(new Event(TOGGLE_EDIT_MODE));
       setChatError("");

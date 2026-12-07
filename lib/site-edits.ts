@@ -1,4 +1,4 @@
-import { liveCapsules, rarityBudget, rarityOrder } from './gameplay-catalog';
+import { NEW_BAG, liveCapsules, packIsSafe, rarityBudget, rarityOrder, shopLook } from './gameplay-catalog';
 import type { Capsule, Reward } from './gameplay-catalog';
 import { marketPackStock, seasonalPackOpensAt } from './market-stock';
 
@@ -9,7 +9,10 @@ export type PackItem = { name: string; rarity: string; chance?: number };
 // stock: the 0-1 chance the pack is in Ted's Shop each hour.
 export type PackEdit = { name: string; price: number; art: string; stock: number; rarityChances: Record<string, number>; items: PackItem[]; removed?: boolean };
 export type BlookEdit = { rarity?: string; art?: string };
-export type CatalogEdits = { packs: Record<string, PackEdit>; blooks: Record<string, BlookEdit> };
+// Ted's Shop: the order bags stand on the shelves (names; bags not listed follow in their usual
+// order), and which bag gets the rainbow glow (null: none; missing: NEW_BAG).
+export type ShopEdit = { order?: string[]; newBag?: string | null };
+export type CatalogEdits = { packs: Record<string, PackEdit>; blooks: Record<string, BlookEdit>; shop?: ShopEdit };
 export type VisualRule = { id: string; label: string; selector: string; style: Record<string, string>; text?: string; src?: string; href?: string };
 export type VisualEdits = { font?: string; rules: VisualRule[] };
 
@@ -74,6 +77,14 @@ export function applyCatalogEdits(edits: CatalogEdits) {
     if (stockIndex >= 0) marketPackStock[stockIndex] = { name: edit.name, chance: edit.stock };
     else marketPackStock.push({ name: edit.name, chance: edit.stock });
   }
+
+  const order = edits.shop?.order || [];
+  if (order.length) {
+    const place = (name: string) => { const at = order.indexOf(name); return at < 0 ? order.length : at; };
+    const sorted = liveCapsules.map((capsule, index) => ({ capsule, index })).sort((left, right) => place(left.capsule.name) - place(right.capsule.name) || left.index - right.index);
+    liveCapsules.splice(0, liveCapsules.length, ...sorted.map((entry) => entry.capsule));
+  }
+  shopLook.newBag = edits.shop && edits.shop.newBag !== undefined ? edits.shop.newBag : NEW_BAG;
 
   for (const [name, edit] of Object.entries(edits.blooks || {})) {
     if (edit.art) artOverrides[name] = edit.art;
@@ -141,7 +152,39 @@ export function cleanCatalogEdits(input: any): CatalogEdits | string {
     if (edit.rarity || edit.art) blooks[name] = edit;
   }
   if (Object.keys(packs).length > 60 || Object.keys(blooks).length > 500) return 'That is too many edits.';
-  return { packs, blooks };
+  const result: CatalogEdits = { packs, blooks };
+  const rawShop = input?.shop;
+  if (rawShop && typeof rawShop === 'object') {
+    const shop: ShopEdit = {};
+    if (Array.isArray(rawShop.order)) {
+      if (rawShop.order.length > 100) return 'That shelf is too long.';
+      shop.order = Array.from(new Set(rawShop.order.map(nameOf).filter(Boolean)));
+    }
+    if (rawShop.newBag === null) shop.newBag = null;
+    else if (rawShop.newBag !== undefined) {
+      const glow = nameOf(rawShop.newBag);
+      if (!glow) return 'Pick a bag for the glow.';
+      shop.newBag = glow;
+    }
+    if (shop.order || shop.newBag !== undefined) result.shop = shop;
+  }
+  return result;
+}
+
+// Bags the owner changed that would pay back too much (open and sell, with or without a Luck
+// Potion, on any day of the daily rotations). Applies the edits to check, so the caller must reload
+// the saved edits afterwards (forgetSiteEdits on the server).
+export function unsafeEditedPacks(edits: CatalogEdits, from = new Date()) {
+  applyCatalogEdits(edits);
+  const edited = new Set(Object.values(edits.packs).filter((pack) => !pack.removed).map((pack) => pack.name));
+  const unsafe: string[] = [];
+  for (const capsule of liveCapsules) {
+    if (!edited.has(capsule.name)) continue;
+    for (let day = 0; day < 14; day += 1) {
+      if (!packIsSafe(capsule, new Date(from.getTime() + day * 86400000))) { unsafe.push(capsule.name); break; }
+    }
+  }
+  return unsafe;
 }
 
 export const STYLE_PROPS = ['color', 'background', 'background-image', 'font-family', 'font-size', 'font-weight', 'text-shadow', 'box-shadow', 'border', 'border-radius', 'opacity', 'display'];

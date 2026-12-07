@@ -14,7 +14,7 @@ import { shrinkImage } from "../../lib/shrink-image";
 export const TOGGLE_EDIT_MODE = "breadlet-toggle-edit-mode";
 const EDITS_CHANGED = "breadlet-site-edits-changed";
 
-type SiteEdits = { ready: boolean; catalog: CatalogEdits; visual: VisualEdits };
+export type SiteEdits = { ready: boolean; catalog: CatalogEdits; visual: VisualEdits };
 let siteEdits: SiteEdits = { ready: false, catalog: emptyCatalogEdits(), visual: emptyVisualEdits() };
 let requested = false;
 
@@ -43,7 +43,7 @@ export function useSiteEdits() {
 }
 
 // Saves catalog or page edits. Returns an error message, or "" when it worked.
-const saveEdits = async (body: { catalog?: CatalogEdits; visual?: VisualEdits }) => {
+export const saveEdits = async (body: { catalog?: CatalogEdits; visual?: VisualEdits }) => {
   const response = await fetch("/api/site/edits", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   const result = await response?.json().catch(() => null);
   if (!response?.ok) return result?.error || "Could not save. Try again.";
@@ -174,7 +174,7 @@ function usePicker(active: boolean, onPick: (element: Element) => void) {
   return box;
 }
 
-function ImageField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function ImageField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const upload = async (file?: File) => {

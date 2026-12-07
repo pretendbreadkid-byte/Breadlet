@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 import { hasAdminAccess } from '../../../../lib/admin-access';
-import { cleanCatalogEdits, cleanVisualEdits, emptyCatalogEdits, emptyVisualEdits } from '../../../../lib/site-edits';
+import { cleanCatalogEdits, cleanVisualEdits, emptyCatalogEdits, emptyVisualEdits, unsafeEditedPacks } from '../../../../lib/site-edits';
 import type { CatalogEdits } from '../../../../lib/site-edits';
-import { forgetSiteEdits } from '../../../../lib/site-edits-server';
+import { forgetSiteEdits, loadSiteEdits } from '../../../../lib/site-edits-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,6 +63,11 @@ export async function POST(request: Request) {
   if (typeof value === 'string') return NextResponse.json({ error: value }, { status: 400 });
 
   if (key === 'catalog') {
+    // No bag may pay back 90% or more of its price when opened and sold (lib/gameplay-catalog.ts).
+    const unsafe = unsafeEditedPacks(value as CatalogEdits);
+    forgetSiteEdits();
+    await loadSiteEdits(database);
+    if (unsafe.length) return NextResponse.json({ error: `${unsafe.join(', ')} would make Tokens when opened and sold. Lower the odds of the rarer Breadlets or raise the price.` }, { status: 400 });
     const problem = await syncBlooks(database, value as CatalogEdits);
     if (problem) return NextResponse.json({ error: `Could not update the Breadlets: ${problem}` }, { status: 500 });
   }

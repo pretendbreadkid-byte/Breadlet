@@ -239,6 +239,9 @@ export const sellValueForBlook = (name: string, rarity: string) =>
 
 // The newest bag: first on the shelf with a rainbow glow in Ted's Shop.
 export const NEW_BAG = "Retro Pack";
+// What the shop shows right now: NEW_BAG unless the owner picked another bag (or none) in the
+// Creator (lib/site-edits.ts applies it).
+export const shopLook: { newBag: string | null } = { newBag: NEW_BAG };
 
 export const liveCapsules: Capsule[] = [
   {
