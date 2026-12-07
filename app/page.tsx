@@ -3310,7 +3310,7 @@ function rarityFor(name: string) {
   );
 }
 
-// Luck Potion (replaces Power Hour), at the top of the shop. Any player can buy one for 15,000 Tokens:
+// Luck Potion (replaces Power Hour), first thing on the top shelf of the shop, like the limited flag. Any player can buy one for 15,000 Tokens:
 // everyone gets up to 3x luck on Legendary and rarer pulls for 3 hours (buying more adds time).
 function LuckPotionButton({ isGuest, onBought }: { isGuest: boolean; onBought: () => void }) {
   const [now, setNow] = useState(() => Date.now());
@@ -3346,12 +3346,10 @@ Everyone gets up to ${LUCK_POTION_LUCK}x luck on Legendary and rarer pulls for $
     onBought();
   };
   return (
-    <button type="button" onClick={() => void buy()} disabled={busy} className={`luck-potion${live ? " is-live" : ""}`} title={live ? `Luck Potion going${potion.boughtBy ? ` (from ${potion.boughtBy})` : ""}. Buy another to add ${LUCK_POTION_HOURS} hours.` : `Buy ${LUCK_POTION_HOURS} hours of up to ${LUCK_POTION_LUCK}x luck for everyone`}>
-      <img src="/assets/luck-potion.svg" alt="" />
-      <span className="luck-potion-text">
-        <b>Luck Potion</b>
-        <small>{live ? <>{LUCK_POTION_LUCK}x luck · {clock}</> : <><img src="/assets/token.svg" alt="" />{LUCK_POTION_PRICE.toLocaleString()}</>}</small>
-      </span>
+    <button type="button" onClick={() => void buy()} disabled={busy} className={`shop-shelf-bag shop-shelf-potion${live ? " is-live" : ""}`} data-name="Luck Potion" aria-label="Buy a Luck Potion" title={live ? `Luck Potion going${potion.boughtBy ? ` (from ${potion.boughtBy})` : ""}. Buy another to add ${LUCK_POTION_HOURS} hours.` : `Buy ${LUCK_POTION_HOURS} hours of up to ${LUCK_POTION_LUCK}x luck for everyone`}>
+      {live && <span className="shop-potion-timer">{LUCK_POTION_LUCK}x luck · {clock}</span>}
+      <img src="/assets/luck-potion.svg" alt="" className="shop-shelf-art" />
+      <span className="shop-price-tag"><img src="/assets/token.svg" alt="" />{LUCK_POTION_PRICE.toLocaleString()}</span>
     </button>
   );
 }
@@ -3465,6 +3463,7 @@ function CapsulesTab({
     <section className={`shop-cabinet ${soldOut ? "is-sold-out" : ""}`} aria-label={label}>
       <div className="shop-cabinet-sign"><span>{label}</span></div>
       <div className="shop-cabinet-shelves">
+        {!soldOut && limited && <LuckPotionButton isGuest={isGuest} onBought={onPotionBought} />}
         {!soldOut && limited && limitedItems.map((item) => (
           <button key={item.name} type="button" onClick={() => { setLimitedItem(item); setLimitedState({ busy: false, error: "", bought: false }); }} className="shop-shelf-bag shop-shelf-limited" data-name={item.name} aria-label={`Buy ${item.name}`}>
             <img src={item.art} alt="" className="shop-shelf-art" />
@@ -3496,7 +3495,6 @@ function CapsulesTab({
         <button type="button" aria-pressed={quickOpen} onClick={() => setQuickOpen(!quickOpen)} title="Faster opening animation" className="shop-switch"><span className="shop-switch-track"><Zap size={13} aria-hidden="true" /></span>Quick open</button>
         <button type="button" aria-pressed={autoOpen} onClick={() => setAutoOpen(!autoOpen)} title="Keeps opening the pack you pick until you run out of Tokens or click the screen" className="shop-switch"><span className="shop-switch-track"><Repeat size={13} aria-hidden="true" /></span>Auto open</button>
         <div className="shop-header-right">
-          <LuckPotionButton isGuest={isGuest} onBought={onPotionBought} />
           {!isGuest && <ReferralCodeButton />}
         </div>
       </div>

@@ -248,7 +248,7 @@ export const liveCapsules: Capsule[] = [
     name: "Retro Pack",
     price: 25,
     rarityChances: { Epic: 6, Legendary: 1.5, Mythic: 0.3, Secret: 0.01 },
-    art: "/assets/bags/retro-pack.svg",
+    art: "/assets/bags/retro-pack-rework.svg",
     pool: rewards([
       ["Game Disc", "Common"],
       ["Mini Radio", "Common"],
@@ -282,7 +282,7 @@ export const liveCapsules: Capsule[] = [
     price: 25,
     // Average resale was above the price (open-and-sell printed tokens); now ~17.
     rarityChances: { Epic: 6, Legendary: 1.5, Mythic: 0.21 },
-    art: "/assets/bags/inventions-bag.svg",
+    art: "/assets/bags/inventions-bag-rework.svg",
     pool: rewards([
       ["Wheel", "Common"],
       ["Magnifying Glass", "Common"],
@@ -302,7 +302,7 @@ export const liveCapsules: Capsule[] = [
     // Secret odds run 0.01% (smallest pack) to 0.09% (biggest pack) by pool size.
     // Epic at 11% (it was 13%) to make room for the bonus garden seed (PACK_SEED_VALUE).
     rarityChances: { Epic: 11, Mythic: 0.3, Secret: 0.04 },
-    art: "/assets/space-bag-4.svg",
+    art: "/assets/bags/space-bag-rework.svg",
     pool: rewards([
       ["Mars", "Common"],
       ["Earth", "Uncommon"],
@@ -329,7 +329,7 @@ export const liveCapsules: Capsule[] = [
     price: 25,
     // Legendary (the Tablet) at 5% (it was ~5.9%) to make room for the bonus garden seed.
     rarityChances: { Legendary: 5 },
-    art: "/assets/bags/lost-and-found-bag.svg",
+    art: "/assets/bags/lost-and-found-bag-rework.svg",
     pool: rewards([
       ["Car Keys", "Common"],
       ["Hand Mirror", "Common"],
@@ -373,7 +373,7 @@ export const liveCapsules: Capsule[] = [
     price: 25,
     // Average resale was above the price (open-and-sell printed tokens); now ~17.
     rarityChances: { Epic: 6, Legendary: 1.5, Secret: 0.01 },
-    art: "/assets/artifact-bag-4.svg",
+    art: "/assets/bags/artifact-bag-rework.svg",
     pool: rewards([
       ["Aztec Coin", "Common"],
       ["Clay Vase", "Common"],
@@ -393,7 +393,7 @@ export const liveCapsules: Capsule[] = [
     price: 25,
     // Average resale was above the price (open-and-sell printed tokens); now ~17.
     rarityChances: { Epic: 6, Legendary: 1.5, Mythic: 0.25 },
-    art: "/assets/combat-bag-3.svg",
+    art: "/assets/bags/combat-bag-rework.svg",
     pool: rewards([
       ["Olive Grenade", "Common"],
       ["The Bomb", "Uncommon"],
@@ -413,7 +413,7 @@ export const liveCapsules: Capsule[] = [
     price: 25,
     // Average resale was above the price (open-and-sell printed tokens); now ~17.
     rarityChances: { Epic: 6, Legendary: 1.5, Mythic: 0.32, Secret: 0.05 },
-    art: "/assets/youtube-bag.svg",
+    art: "/assets/bags/youtube-bag-rework.svg",
     pool: rewards([
       ["Bread Blook", "Mythic"],
       ["Camera", "Uncommon"],
@@ -442,7 +442,7 @@ export const liveCapsules: Capsule[] = [
   {
     name: "Bread Bag",
     price: 30,
-    art: "/assets/bread-bag-5.svg",
+    art: "/assets/bags/bread-bag-rework.svg",
     pool: rewards([
       ["Sour Dough", "Common"],
       ["Toaster", "Rare"],
@@ -485,7 +485,7 @@ export const liveCapsules: Capsule[] = [
     price: 25,
     // Average resale was ~27 (above the price, so open-and-sell made Tokens); now ~17 like the others.
     rarityChances: { Epic: 6, Legendary: 1.5, Mythic: 0.3, Secret: 0.09 },
-    art: "/assets/candy/candy-bag.svg",
+    art: "/assets/bags/candy-bag-rework.svg",
     pool: rewards([
       ["Lollipop", "Common"],
       ["Gumdrop", "Common"],
@@ -521,7 +521,7 @@ export const liveCapsules: Capsule[] = [
     name: "Toxic Bag",
     price: 25,
     rarityChances: { Epic: 6, Legendary: 1.5, Mythic: 0.3, Secret: 0.09 },
-    art: "/assets/toxic/toxic-bag.svg",
+    art: "/assets/bags/toxic-bag-rework.svg",
     pool: rewards([
       ["Toxic Mushroom", "Common"],
       ["Hazard Symbol", "Common"],
@@ -561,7 +561,7 @@ export const liveCapsules: Capsule[] = [
     // Same tiers as the other packs, so the average resale (~17) stays under the price.
     // Mythic fixed at 0.3%: by pool size alone this big bag would give Frozen Ted 0.7%.
     rarityChances: { Epic: 6, Legendary: 1.5, Mythic: 0.3, Secret: 0.09 },
-    art: "/assets/winter-bag-3.svg",
+    art: "/assets/bags/winter-bag-rework.svg",
     pool: dailyRotation(rewards([
       ["Snowball", "Common"],
       ["Mitten", "Common"],
@@ -595,7 +595,7 @@ export const liveCapsules: Capsule[] = [
     // Same tier odds as the Toxic Bag (no Secret). The Queen Bee is the Breadled, 0.005% like the
     // other Breadleds. Checked by npm run test:packs.
     rarityChances: { Epic: 6, Legendary: 1.5, Mythic: 0.3 },
-    art: "/assets/bags/backyard-bag.webp",
+    art: "/assets/bags/backyard-bag-rework.svg",
     pool: rewards([
       ["Chalk", "Common"],
       ["Shovel", "Common"],
