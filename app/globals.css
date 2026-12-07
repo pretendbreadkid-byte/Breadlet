@@ -4445,17 +4445,17 @@ html main.breadlet-blue-theme > aside.breadlet-sidebar nav button[aria-current="
 html .layout-bottom-bar { background: rgba(160, 70, 10, .94); }
 html .layout-more { background: #9a420a !important; }
 
-/* Red numbers: a bright round badge with a white ring, so you notice it. */
-html .nav-unread-badge { border: 2px solid #fff; background: #ff3b30; box-shadow: 0 2px 6px rgba(120, 0, 0, .35); }
+/* Red numbers: a bright square-cornered badge with a black edge, like the rest of the game. */
+html .nav-unread-badge { border: 2px solid #090908; border-radius: 6px; background: #ff3b30; box-shadow: 0 2px 0 #090908; }
 .workspace-account-button { position: relative; }
 .account-unread-badge { position: absolute; top: -8px; right: -8px; margin: 0 !important; }
 
-/* Notifications: a soft cream card with an orange icon that slides in, instead of a black box. */
-html main.breadlet-blue-theme.breadlet-blue-theme .inbox-toast { border: 0; border-radius: 20px; background: linear-gradient(135deg, #fff8ee, #ffe6c7); padding: 12px 18px 12px 12px; box-shadow: 0 12px 34px rgba(90, 40, 5, .35), inset 0 0 0 2px rgba(240, 138, 44, .35); }
-html main.breadlet-blue-theme.breadlet-blue-theme .inbox-toast:hover:not(:disabled) { background: linear-gradient(135deg, #fffaf3, #ffecd2); box-shadow: 0 14px 38px rgba(90, 40, 5, .4), inset 0 0 0 2px rgba(240, 138, 44, .5); }
-html main.breadlet-blue-theme.breadlet-blue-theme .inbox-toast * { color: #4a2508 !important; }
-html .inbox-toast-icon { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(180deg, #f6a04a, #e2701a); box-shadow: 0 3px 8px rgba(200, 90, 10, .4); }
-html .inbox-toast::after { content: ""; position: absolute; left: 18px; right: 18px; bottom: 6px; height: 3px; border-radius: 3px; background: #f08a2c; transform-origin: left; animation: beta-toast-time 6s linear forwards; opacity: .6; }
+/* Notifications: a black box with square corners like the rest of the game, and a red icon. */
+html main.breadlet-blue-theme.breadlet-blue-theme .inbox-toast { border: 3px solid #090908; border-radius: 10px; background: #1b1a17; padding: 12px 18px 12px 12px; box-shadow: 0 5px 0 #090908, 0 16px 34px rgba(0, 0, 0, .45); }
+html main.breadlet-blue-theme.breadlet-blue-theme .inbox-toast:hover:not(:disabled) { background: #27251F; box-shadow: 0 5px 0 #090908, 0 16px 34px rgba(0, 0, 0, .5); }
+html main.breadlet-blue-theme.breadlet-blue-theme .inbox-toast * { color: #ffffff !important; }
+html .inbox-toast-icon { width: 46px; height: 46px; border: 2px solid #090908; border-radius: 8px; background: #e2251b; box-shadow: 0 3px 0 #090908; }
+html .inbox-toast::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 5px; height: 3px; border-radius: 0; background: #e2251b; transform-origin: left; animation: beta-toast-time 6s linear forwards; opacity: .6; }
 @keyframes beta-toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 

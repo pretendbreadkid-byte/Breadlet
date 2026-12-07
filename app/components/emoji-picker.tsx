@@ -3,6 +3,7 @@
 import { ChangeEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Smile, Trash2, Upload } from "lucide-react";
 import { shrinkImage } from "../../lib/shrink-image";
+import { EMOJI_SHORTCODES } from "../../lib/emoji-shortcodes";
 
 export type CustomEmoji = { id: string; name: string; image: string };
 
@@ -34,18 +35,27 @@ export function useCustomEmojis(enabled: boolean) {
   return { emojis, canManage, reload };
 }
 
+// Turns :name: into a custom emoji picture, or into a normal emoji (:fire: → 🔥) when no custom
+// emoji has that name.
 export function renderEmojiText(text: string, emojis: CustomEmoji[]): ReactNode {
-  if (!emojis.length || !text.includes(":")) return text;
+  if (!text.includes(":")) return text;
   const byName = new Map(emojis.map((emoji) => [emoji.name, emoji]));
   const parts: ReactNode[] = [];
   let last = 0;
-  const pattern = /:([a-z0-9_]{2,40}):/g;
+  const pattern = /:([a-z0-9_]{1,40}):/gi;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(text))) {
-    const emoji = byName.get(match[1]);
-    if (!emoji) continue;
+    const emoji = byName.get(match[1]) || byName.get(match[1].toLowerCase());
+    const standard = emoji ? undefined : EMOJI_SHORTCODES[match[1].toLowerCase()];
+    if (!emoji && !standard) {
+      // Let the closing colon start the next :name: (so "a:b:fire:" still finds :fire:).
+      pattern.lastIndex = match.index + match[0].length - 1;
+      continue;
+    }
     if (match.index > last) parts.push(text.slice(last, match.index));
-    parts.push(<img key={`${match.index}-${emoji.id}`} src={emoji.image} alt={`:${emoji.name}:`} title={`:${emoji.name}:`} className="inline-block h-7 w-7 align-middle object-contain" />);
+    parts.push(emoji
+      ? <img key={`${match.index}-${emoji.id}`} src={emoji.image} alt={`:${emoji.name}:`} title={`:${emoji.name}:`} className="inline-block h-7 w-7 align-middle object-contain" />
+      : <span key={`${match.index}-std`} title={`:${match[1].toLowerCase()}:`}>{standard}</span>);
     last = match.index + match[0].length;
   }
   if (!parts.length) return text;
