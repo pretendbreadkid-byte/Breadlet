@@ -2640,7 +2640,7 @@ function MainPage() {
           else void openCapsule(capsule);
         }}
       />}
-      {multiReveal && <MultiOpenModal capsule={multiReveal.capsule} pulls={multiReveal.pulls} quick={quickOpen} close={() => setMultiReveal(null)} />}
+      {multiReveal && <MultiOpenModal capsule={multiReveal.capsule} pulls={multiReveal.pulls} reveal={(reward, bonus) => playReveal(multiReveal.capsule, reward, bonus)} close={() => setMultiReveal(null)} />}
       {oddsCapsule && (
         <OddsModal capsule={oddsCapsule} close={() => setOddsCapsule(null)} />
       )}
@@ -4313,84 +4313,105 @@ function ConfirmOpenModal({
   );
 }
 
-// Multi-open line-up: every bag from one go stands in a grid. Tap a bag (or press Space) to open it,
-// or Open all. The Breadlets were already given by the server; this only shows them.
-function MultiOpenModal({ capsule, pulls, quick, close }: { capsule: Capsule; pulls: { reward: Reward; seed?: string }[]; quick: boolean; close: () => void }) {
-  // 0: still a bag, 1: popping open, 2: showing the Breadlet.
+// Multi-open line-up: every bag from one go stands in rows over the darkened shop. Tap a bag, or
+// swipe across several, and each plays the normal opening animation in turn (reveal); then its
+// Breadlet stays in its place. The Breadlets were already given by the server; this only shows them.
+function MultiOpenModal({ capsule, pulls, reveal, close }: { capsule: Capsule; pulls: { reward: Reward; seed?: string }[]; reveal: (reward: Reward, bonus?: boolean) => Promise<void>; close: () => void }) {
+  // 0: still a bag, 1: waiting for its animation, 2: opened (shows the Breadlet).
   const [state, setState] = useState<number[]>(() => pulls.map(() => 0));
   const started = useRef<Set<number>>(new Set());
-  const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
-  const openOne = useCallback((index: number) => {
-    if (started.current.has(index)) return;
+  const queue = useRef<number[]>([]);
+  const playing = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
+  const mark = (index: number, value: number) => setState((current) => current.map((old, at) => (at === index ? value : old)));
+  const run = async () => {
+    if (playing.current) return;
+    playing.current = true;
+    while (queue.current.length && alive.current) {
+      const index = queue.current.shift() as number;
+      await reveal(pulls[index].reward);
+      if (pulls[index].seed && alive.current) await reveal(seedReward(pulls[index].seed as string), true);
+      if (alive.current) mark(index, 2);
+    }
+    playing.current = false;
+  };
+  const pick = (index: number) => {
+    if (index < 0 || started.current.has(index)) return;
     started.current.add(index);
-    setState((current) => current.map((value, at) => (at === index ? 1 : value)));
-    timers.current.push(window.setTimeout(() => setState((current) => current.map((value, at) => (at === index ? 2 : value))), quick ? 120 : 420));
-  }, [quick]);
-  const openAll = useCallback(() => {
-    let delay = 0;
-    pulls.forEach((_, index) => {
-      if (started.current.has(index)) return;
-      timers.current.push(window.setTimeout(() => openOne(index), delay));
-      delay += quick ? 35 : 110;
-    });
-  }, [pulls, quick, openOne]);
+    mark(index, 1);
+    queue.current.push(index);
+    void run();
+  };
+  // Opens every bag left without the animations.
+  const openAll = () => {
+    pulls.forEach((_, index) => started.current.add(index));
+    queue.current = [];
+    setState((current) => current.map((value) => (value === 1 && playing.current ? value : 2)));
+  };
+  const bagAt = (x: number, y: number) => {
+    const element = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-bag-index]");
+    return element ? Number(element.dataset.bagIndex) : -1;
+  };
   const opened = state.filter((value) => value === 2).length;
   const allOpen = opened === pulls.length;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (playing.current) return;
       if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
-        if (allOpen) close();
-        else { const next = pulls.findIndex((_, index) => !started.current.has(index)); if (next >= 0) openOne(next); }
+        if (allOpen) close(); else pick(pulls.findIndex((_, index) => !started.current.has(index)));
       } else if (event.key === "Escape") {
         event.preventDefault();
-        if (allOpen) close(); else openAll();
+        close();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [allOpen, close, openAll, openOne, pulls]);
-  const best = pulls.reduce((top, pull) => ((REVEAL_TIER[pull.reward.rarity] ?? 0) > (REVEAL_TIER[top.reward.rarity] ?? 0) ? pull : top), pulls[0]);
+  });
+  // Up to 13 bags a row, split evenly (25 bags: 13 and 12).
+  const rowCount = Math.ceil(pulls.length / 13);
+  const perRow = Math.ceil(pulls.length / rowCount);
+  const rows = Array.from({ length: rowCount }, (_, row) => pulls.map((_, index) => index).slice(row * perRow, (row + 1) * perRow));
   return (
-    <div className="modal-layer multi-open fixed inset-0 z-[9999] flex flex-col items-center overflow-y-auto px-3 py-5" role="dialog" aria-modal="true" aria-label={`Opening ${pulls.length} ${capsule.name}s`}>
-      <header className="multi-open-header">
-        <div>
-          <p>{capsule.name} × {pulls.length}</p>
-          <h2>{allOpen ? `Best pull: ${best.reward.name}` : `${opened}/${pulls.length} opened`}</h2>
-        </div>
-        {allOpen
-          ? <button type="button" className="multi-open-button is-done" onClick={close}>Done</button>
-          : <button type="button" className="multi-open-button" onClick={openAll}>Open all</button>}
-      </header>
-      {!allOpen && <p className="multi-open-tip">Tap a bag to open it</p>}
-      <div className={`multi-open-grid${pulls.length > 12 ? " is-many" : ""}`}>
-        {pulls.map((pull, index) => {
-          const { reward } = pull;
-          const tier = REVEAL_TIER[reward.rarity] ?? 0;
-          return (
-            <button
-              key={index}
-              type="button"
-              className={`multi-open-cell is-${["closed", "popping", "open"][state[index]]}${tier >= 4 ? " is-big-pull" : ""}`}
-              style={{ "--glow": REVEAL_GLOW[reward.rarity] || "#cbd5e1", animationDelay: `${index * 30}ms` } as React.CSSProperties}
-              onClick={() => openOne(index)}
-              disabled={state[index] === 2}
-              aria-label={state[index] === 2 ? `${reward.name}, ${reward.rarity}` : `Open bag ${index + 1}`}
-            >
-              {state[index] < 2
-                ? <img src={capsule.art} alt="" className="multi-open-bag" draggable={false} />
-                : <>
-                  <span className="multi-open-glow" aria-hidden="true" />
-                  <RewardArt name={reward.name} art={reward.art || artFor(reward.name)} className={`multi-open-prize ${rewardEffectClassFor(reward.name, reward.rarity)}`} />
-                  <b>{reward.name}</b>
-                  <small>{reward.rarity}</small>
-                  {pull.seed && <em>+ {pull.seed} Seed</em>}
-                </>}
-            </button>
-          );
-        })}
+    <div
+      className="modal-layer multi-open fixed inset-0 z-[9990] flex flex-col items-center justify-center px-3 py-16"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Opening ${pulls.length} ${capsule.name}s`}
+      onPointerDown={(event) => pick(bagAt(event.clientX, event.clientY))}
+      onPointerMove={(event) => { if (event.buttons) pick(bagAt(event.clientX, event.clientY)); }}
+    >
+      <button type="button" className="multi-open-back" onPointerDown={(event) => event.stopPropagation()} onClick={close}>{allOpen ? "Done" : "Back"}</button>
+      {!allOpen && <button type="button" className="multi-open-all" onPointerDown={(event) => event.stopPropagation()} onClick={openAll}>Open all</button>}
+      <div className="multi-open-rows">
+        {rows.map((row, rowIndex) => (
+          <div key={rowIndex} className="multi-open-row">
+            {row.map((index) => {
+              const { reward } = pulls[index];
+              const tier = REVEAL_TIER[reward.rarity] ?? 0;
+              return (
+                <div
+                  key={index}
+                  data-bag-index={index}
+                  className={`multi-open-cell is-${["closed", "waiting", "open"][state[index]]}${tier >= 4 ? " is-big-pull" : ""}`}
+                  style={{ "--glow": REVEAL_GLOW[reward.rarity] || "#cbd5e1", animationDelay: `${index * 25}ms` } as React.CSSProperties}
+                  title={state[index] === 2 ? `${reward.name} (${reward.rarity})` : undefined}
+                >
+                  {state[index] < 2
+                    ? <img src={capsule.art} alt="" className="multi-open-bag" draggable={false} />
+                    : <>
+                      <span className="multi-open-glow" aria-hidden="true" />
+                      <RewardArt name={reward.name} art={reward.art || artFor(reward.name)} className={`multi-open-prize ${rewardEffectClassFor(reward.name, reward.rarity)}`} />
+                      <b>{reward.name}</b>
+                    </>}
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
+      <p className="multi-open-tip">{allOpen ? `${pulls.length} opened` : "Swipe across"}</p>
     </div>
   );
 }
