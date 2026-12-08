@@ -37,6 +37,7 @@ import type { BanScreen } from "../lib/ban-screen";
 import { TERMS_VERSION } from "../lib/terms";
 import { EditModePanel, SiteVisualEdits, TOGGLE_EDIT_MODE, useSiteEdits } from "./components/edit-mode";
 import { Creator, OPEN_CREATOR } from "./components/creator";
+import { BUILD_COMMIT, BUILD_TIME, GAME_VERSION, GAME_VERSION_NOTE } from "../lib/version";
 import { artOverrides } from "../lib/site-edits";
 import { MOVED_ARTWORK_KEYS } from "../lib/asset-moves";
 import { CoinFlipPopup, GamesMenu, postGameAction } from "./components/chat-games";
@@ -3450,6 +3451,18 @@ function CapsulesTab({
   const [limitedState, setLimitedState] = useState<{ busy: boolean; error: string; bought: boolean }>({ busy: false, error: "", bought: false });
   const [tedVisible, setTedVisible] = useState(false);
   const [tedCongrats, setTedCongrats] = useState(false);
+  // Five clicks on the "More Goodybags" sign shows the game's version (lib/version.ts).
+  const [versionOpen, setVersionOpen] = useState(false);
+  const versionClicks = useRef({ count: 0, at: 0 });
+  const clickCabinetSign = (label: string) => {
+    if (label !== "More Goodybags") return;
+    const now = Date.now();
+    versionClicks.current = now - versionClicks.current.at > 2500 ? { count: 1, at: now } : { count: versionClicks.current.count + 1, at: now };
+    if (versionClicks.current.count >= 5) {
+      versionClicks.current = { count: 0, at: 0 };
+      setVersionOpen(true);
+    }
+  };
   const shopClickCount = useRef(0);
   const shopClickTimer = useRef<number | null>(null);
   const tedPopupTimer = useRef<number | null>(null);
@@ -3520,7 +3533,7 @@ function CapsulesTab({
   // limited: Ted's limited Breadlets go on the first shelf only.
   const cabinet = (label: string, bags: Capsule[], soldOut: boolean, limited = true) => (
     <section className={`shop-cabinet ${soldOut ? "is-sold-out" : ""}`} aria-label={label}>
-      <div className="shop-cabinet-sign"><span>{label}</span></div>
+      <div className="shop-cabinet-sign" onClick={() => clickCabinetSign(label)}><span>{label}</span></div>
       <div className="shop-cabinet-shelves">
         {!soldOut && limited && <LuckPotionButton isGuest={isGuest} onBought={onPotionBought} />}
         {!soldOut && limited && limitedItems.map((item) => (
@@ -3577,6 +3590,22 @@ function CapsulesTab({
                   ? <p className="flex-1 self-center text-sm font-bold">You already bought this.</p>
                   : <button type="button" disabled={limitedState.busy} onClick={async () => { setLimitedState({ busy: true, error: "", bought: false }); const error = await buyLimited(limitedItem); setLimitedState({ busy: false, error, bought: !error }); }} className="flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-[#13120F] bg-[#E77D22] px-4 py-3 font-black disabled:opacity-60">{limitedState.busy ? "Buying..." : <>Buy for <img src="/assets/token.svg" alt="" className="h-5 w-5" />{limitedItem.price.toLocaleString()}</>}</button>)}
             </div>
+          </section>
+        </div>
+      )}
+      {versionOpen && (
+        <div className="modal-layer fixed inset-0 z-[10000] flex items-center justify-center bg-black/70 px-5" onMouseDown={(event) => { if (event.target === event.currentTarget) setVersionOpen(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="game-version-title" className="version-popup">
+            <p className="version-popup-kicker">Breadlet</p>
+            <h2 id="game-version-title">v{GAME_VERSION}</h2>
+            <p className="version-popup-note">{GAME_VERSION_NOTE}</p>
+            {(BUILD_COMMIT || BUILD_TIME) && (
+              <p className="version-popup-build">
+                {BUILD_COMMIT ? `Build ${BUILD_COMMIT}` : "Local build"}
+                {BUILD_TIME ? ` · ${new Date(BUILD_TIME).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : ""}
+              </p>
+            )}
+            <button type="button" onClick={() => setVersionOpen(false)} className="version-popup-close">Close</button>
           </section>
         </div>
       )}
