@@ -18,6 +18,9 @@ export type Settings = {
   bazaarStyle: "tags" | "booths" | "notices";
   // Beta: garden crops grow with an animation (app/components/garden-art.tsx GrowingCrop).
   plantGrowthAnimations: boolean;
+  // Beta: pick how many bags to open (up to 25) and tap them open in one line-up. The owner can
+  // turn it on for everyone in the Creator (features.multiOpen in lib/site-edits.ts).
+  multiOpenBeta: boolean;
 };
 
 export const defaultSettings: Settings = {
@@ -32,6 +35,7 @@ export const defaultSettings: Settings = {
   gardenPerformance: false,
   bazaarStyle: "notices",
   plantGrowthAnimations: false,
+  multiOpenBeta: false,
 };
 
 const storageKey = "breadlet-settings";
@@ -303,7 +307,10 @@ export function SettingsTab({ username, onLogout, isGuest, onRenamed, kidMode = 
         {section === "Beta" && (
           <>
             <p className="mb-5 text-[#c9c7c0]">Try things that aren&apos;t finished yet. They only change this device.</p>
-            {renderRows([{ key: "plantGrowthAnimations", title: "Plant growth animations", description: "Crops in the Garden grow smoothly: they get bigger, sway in the breeze and pop up out of the soil at each stage." }])}
+            {renderRows([
+              { key: "plantGrowthAnimations", title: "Plant growth animations", description: "Crops in the Garden grow smoothly: they get bigger, sway in the breeze and pop up out of the soil at each stage." },
+              { key: "multiOpenBeta", title: "Open lots of bags at once", description: "Pick how many bags to open (up to 25). They line up on one screen and you tap each one to open it, or open them all at once." },
+            ])}
           </>
         )}
         {section === "Chat" && renderRows(chatRows)}

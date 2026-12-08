@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 import { hasAdminAccess } from '../../../../lib/admin-access';
-import { cleanCatalogEdits, cleanVisualEdits, emptyCatalogEdits, emptyVisualEdits, unsafeEditedPacks } from '../../../../lib/site-edits';
+import { cleanCatalogEdits, cleanFeatures, cleanVisualEdits, emptyCatalogEdits, emptyVisualEdits, unsafeEditedPacks } from '../../../../lib/site-edits';
 import type { CatalogEdits } from '../../../../lib/site-edits';
 import { forgetSiteEdits, loadSiteEdits } from '../../../../lib/site-edits-server';
 
@@ -14,11 +14,11 @@ const SETUP = 'Run migration 0076_edit_mode.sql in Supabase to use edit mode.';
 // Everyone loads the owner's edits (packs, Breadlets and how the page looks).
 export async function GET() {
   const database = createAdminClient();
-  if (!database) return NextResponse.json({ ready: false, catalog: emptyCatalogEdits(), visual: emptyVisualEdits() });
+  if (!database) return NextResponse.json({ ready: false, catalog: emptyCatalogEdits(), visual: emptyVisualEdits(), features: {} });
   const { data, error } = await database.from('site_edits').select('key, value');
   const values = Object.fromEntries((data || []).map((row: any) => [row.key, row.value]));
   return NextResponse.json(
-    { ready: !error, catalog: values.catalog || emptyCatalogEdits(), visual: values.visual || emptyVisualEdits() },
+    { ready: !error, catalog: values.catalog || emptyCatalogEdits(), visual: values.visual || emptyVisualEdits(), features: cleanFeatures(values.features) },
     { headers: { 'Cache-Control': 'public, s-maxage=10, stale-while-revalidate=30' } },
   );
 }
@@ -47,7 +47,7 @@ async function syncBlooks(database: any, catalog: CatalogEdits) {
   return null;
 }
 
-// Saves edits. Owner only. Body: { catalog } or { visual }.
+// Saves edits. Owner only. Body: { catalog }, { visual } or { features }.
 export async function POST(request: Request) {
   const supabase = await createClient();
   const database = createAdminClient();
@@ -57,9 +57,9 @@ export async function POST(request: Request) {
   if (!(await hasAdminAccess(database, user.id))) return NextResponse.json({ error: 'Only the owner can use edit mode.' }, { status: 403 });
 
   const body = await request.json().catch(() => ({}));
-  const key = body.catalog ? 'catalog' : body.visual ? 'visual' : '';
+  const key = body.catalog ? 'catalog' : body.visual ? 'visual' : body.features ? 'features' : '';
   if (!key) return NextResponse.json({ error: 'Nothing to save.' }, { status: 400 });
-  const value = key === 'catalog' ? cleanCatalogEdits(body.catalog) : cleanVisualEdits(body.visual);
+  const value = key === 'catalog' ? cleanCatalogEdits(body.catalog) : key === 'visual' ? cleanVisualEdits(body.visual) : cleanFeatures(body.features);
   if (typeof value === 'string') return NextResponse.json({ error: value }, { status: 400 });
 
   if (key === 'catalog') {

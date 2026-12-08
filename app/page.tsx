@@ -857,6 +857,10 @@ function MainPage() {
     return () => { cancelled = true; };
   }, [newsPlayerId]);
   const [capsuleToConfirm, setCapsuleToConfirm] = useState<Capsule | null>(null);
+  // Open lots of bags at once (Settings > Beta, or on for everyone from the Creator): the bags line
+  // up in MultiOpenModal and the player taps each one open.
+  const [multiReveal, setMultiReveal] = useState<{ capsule: Capsule; pulls: { reward: Reward; seed?: string }[] } | null>(null);
+  const siteFeatures = useSiteEdits().features;
   const [reveal, setReveal] = useState<{
     capsule: Capsule;
     reward: Reward;
@@ -1533,6 +1537,14 @@ function MainPage() {
       if (seed) await playReveal(capsule, seedReward(seed), true);
       return true;
     }
+    const finalReward = rollGuestReward(capsule);
+    const saved = await save({ ...current, inventory: [...current.inventory, finalReward.name] }, { inventory: true });
+    if (!saved) return false;
+    await playReveal(capsule, finalReward);
+    return true;
+  };
+  // Guests roll in the browser (their Breadlets are only kept on this device).
+  const rollGuestReward = (capsule: Capsule): Reward => {
     const total = capsule.pool.reduce((sum, reward) => sum + chanceFor(capsule, reward), 0);
     let roll = Math.random() * total;
     const reward = capsule.pool.find((item) => {
@@ -1540,10 +1552,35 @@ function MainPage() {
       roll -= chance;
       return chance > 0 && roll <= 0;
     }) || capsule.pool[0];
-    const finalReward = { ...reward, name: shinyNameFor(reward.name) };
-    const saved = await save({ ...current, inventory: [...current.inventory, finalReward.name] }, { inventory: true });
+    return { ...reward, name: shinyNameFor(reward.name) };
+  };
+  // Opens several of one bag in a single request, then lines them up to tap open (MultiOpenModal).
+  const openMany = async (capsule: Capsule, count: number): Promise<boolean> => {
+    if (count <= 1) return openCapsule(capsule);
+    const current = latestPlayerRef.current;
+    if (!current) return false;
+    if (isSeasonalPackLocked(capsule.name, new Date(), forcedStockRef.current)) {
+      setNotice(`The ${capsule.name} opens on ${opensOnLabel(capsule.name)}.`);
+      return false;
+    }
+    if (!isMarketPackInStock(capsule.name, new Date(), forcedStockRef.current)) {
+      setNotice(`${capsule.name} is out of stock. Check back after the next hourly refresh.`);
+      return false;
+    }
+    if (!isGuest) {
+      if (current.tokens < capsule.price * count) {
+        setNotice(`You need ${(capsule.price * count).toLocaleString()} Tokens to open ${count} ${capsule.name}s.`);
+        return false;
+      }
+      const result = await playAction({ action: "open", quantities: { [capsule.name]: count } });
+      if (!result?.results?.length) return false;
+      setMultiReveal({ capsule, pulls: result.results.map((entry) => ({ reward: entry.reward, seed: entry.seed })) });
+      return true;
+    }
+    const rolled = Array.from({ length: count }, () => rollGuestReward(capsule));
+    const saved = await save({ ...current, inventory: [...current.inventory, ...rolled.map((reward) => reward.name)] }, { inventory: true });
     if (!saved) return false;
-    await playReveal(capsule, finalReward);
+    setMultiReveal({ capsule, pulls: rolled.map((reward) => ({ reward })) });
     return true;
   };
   // Opens the same pack again and again until Tokens run out, it sells out, or the player clicks.
@@ -2590,15 +2627,20 @@ function MainPage() {
       {reveal && <RevealModal reveal={reveal} quick={quickOpen} autoCount={autoCount} onClick={() => (revealClickRef.current ? revealClickRef.current() : setReveal(null))} />}
       {capsuleToConfirm && <ConfirmOpenModal
         title={capsuleToConfirm.name}
-        description={`Are you sure you want to open ${capsuleToConfirm.name}?`}
-        confirmLabel={isGuest ? "Open for free" : `Open for ${capsuleToConfirm.price} Tokens`}
+        art={capsuleToConfirm.art}
+        price={capsuleToConfirm.price}
+        free={isGuest}
+        tokens={player.tokens}
+        maxCount={siteFeatures.multiOpen || uiSettings.multiOpenBeta ? MULTI_OPEN_MAX : 1}
         cancel={() => setCapsuleToConfirm(null)}
-        confirm={() => {
+        confirm={(count) => {
           const capsule = capsuleToConfirm;
           setCapsuleToConfirm(null);
-          openCapsule(capsule);
+          if (count > 1) void openMany(capsule, count);
+          else void openCapsule(capsule);
         }}
       />}
+      {multiReveal && <MultiOpenModal capsule={multiReveal.capsule} pulls={multiReveal.pulls} quick={quickOpen} close={() => setMultiReveal(null)} />}
       {oddsCapsule && (
         <OddsModal capsule={oddsCapsule} close={() => setOddsCapsule(null)} />
       )}
@@ -4201,38 +4243,154 @@ function RewardBurst({ rarity }: { rarity: string }) {
   );
 }
 
+// Most bags the multi-open line-up shows at once.
+const MULTI_OPEN_MAX = 25;
+const MULTI_OPEN_PRESETS = [1, 3, 5, 10, 25];
+
+// "Open this bag?" With multi-open on (Settings > Beta, or for everyone), it also asks how many.
 function ConfirmOpenModal({
   title,
-  description,
-  confirmLabel,
+  art,
+  price,
+  free,
+  tokens,
+  maxCount,
   confirm,
   cancel,
 }: {
   title: string;
-  description: string;
-  confirmLabel: string;
-  confirm: () => void;
+  art: string;
+  price: number;
+  free: boolean;
+  tokens: number;
+  maxCount: number;
+  confirm: (count: number) => void;
   cancel: () => void;
 }) {
+  const [count, setCount] = useState(1);
+  const affordable = free || price <= 0 ? maxCount : Math.max(1, Math.min(maxCount, Math.floor(tokens / price)));
+  const total = price * count;
+  const short = !free && total > tokens;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); confirm(); }
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!short) confirm(count); }
     };
     // Added on the next tick so the Space press that opened this doesn't also confirm it.
     const timer = window.setTimeout(() => window.addEventListener("keydown", onKey), 0);
     return () => { window.clearTimeout(timer); window.removeEventListener("keydown", onKey); };
-  }, [confirm]);
+  }, [confirm, count, short]);
+  const label = free ? (count > 1 ? `Open ${count} for free` : "Open for free") : count > 1 ? `Open ${count} for ${total.toLocaleString()} Tokens` : `Open for ${price.toLocaleString()} Tokens`;
   return (
-    <div className="modal-layer fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 px-5 backdrop-blur-sm">
-      <section role="dialog" aria-modal="true" aria-labelledby="confirm-open-title" className="w-full max-w-sm rounded-2xl border border-sky-300/35 bg-[#10182b] p-6 text-white shadow-2xl">
-        <p className="text-[10px] font-black uppercase tracking-[0.22em] text-sky-300">Confirm opening</p>
-        <h2 id="confirm-open-title" className="mt-2 text-2xl font-black">{title}</h2>
-        <p className="mt-3 text-sm leading-6 text-white/70">{description}</p>
-        <div className="mt-6 grid grid-cols-2 gap-3">
-          <button onClick={cancel} className="rounded-xl border border-white/15 px-4 py-3 font-bold text-white/75 hover:bg-white/10">Cancel</button>
-          <button onClick={confirm} className="rounded-xl bg-amber-300 px-4 py-3 font-black text-slate-950 hover:bg-amber-200">{confirmLabel}</button>
+    <div className="modal-layer fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 px-5 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) cancel(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="confirm-open-title" className="open-confirm">
+        <img src={art} alt="" className="open-confirm-art" />
+        <p className="open-confirm-kicker">{maxCount > 1 ? "How many?" : "Confirm opening"}</p>
+        <h2 id="confirm-open-title">{title}</h2>
+        {maxCount > 1 ? (
+          <>
+            <div className="open-count-presets">
+              {MULTI_OPEN_PRESETS.filter((preset) => preset <= maxCount).map((preset) => (
+                <button key={preset} type="button" aria-pressed={count === preset} disabled={preset > affordable} onClick={() => setCount(preset)}>{preset}</button>
+              ))}
+            </div>
+            <div className="open-count-slider">
+              <button type="button" onClick={() => setCount(Math.max(1, count - 1))} aria-label="One fewer">−</button>
+              <input type="range" min={1} max={maxCount} value={count} onChange={(event) => setCount(Number(event.target.value))} aria-label="How many bags to open" />
+              <button type="button" onClick={() => setCount(Math.min(maxCount, count + 1))} aria-label="One more">+</button>
+              <b>{count}</b>
+            </div>
+            {short && <p className="open-confirm-warning">You have {tokens.toLocaleString()} Tokens: enough for {Math.floor(tokens / Math.max(1, price))}.</p>}
+          </>
+        ) : (
+          <p className="open-confirm-text">Are you sure you want to open {title}?</p>
+        )}
+        <div className="open-confirm-buttons">
+          <button type="button" onClick={cancel} className="open-confirm-cancel">Cancel</button>
+          <button type="button" disabled={short} onClick={() => confirm(count)} className="open-confirm-go">{label}</button>
         </div>
       </section>
+    </div>
+  );
+}
+
+// Multi-open line-up: every bag from one go stands in a grid. Tap a bag (or press Space) to open it,
+// or Open all. The Breadlets were already given by the server; this only shows them.
+function MultiOpenModal({ capsule, pulls, quick, close }: { capsule: Capsule; pulls: { reward: Reward; seed?: string }[]; quick: boolean; close: () => void }) {
+  // 0: still a bag, 1: popping open, 2: showing the Breadlet.
+  const [state, setState] = useState<number[]>(() => pulls.map(() => 0));
+  const started = useRef<Set<number>>(new Set());
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach((timer) => window.clearTimeout(timer)), []);
+  const openOne = useCallback((index: number) => {
+    if (started.current.has(index)) return;
+    started.current.add(index);
+    setState((current) => current.map((value, at) => (at === index ? 1 : value)));
+    timers.current.push(window.setTimeout(() => setState((current) => current.map((value, at) => (at === index ? 2 : value))), quick ? 120 : 420));
+  }, [quick]);
+  const openAll = useCallback(() => {
+    let delay = 0;
+    pulls.forEach((_, index) => {
+      if (started.current.has(index)) return;
+      timers.current.push(window.setTimeout(() => openOne(index), delay));
+      delay += quick ? 35 : 110;
+    });
+  }, [pulls, quick, openOne]);
+  const opened = state.filter((value) => value === 2).length;
+  const allOpen = opened === pulls.length;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        if (allOpen) close();
+        else { const next = pulls.findIndex((_, index) => !started.current.has(index)); if (next >= 0) openOne(next); }
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        if (allOpen) close(); else openAll();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [allOpen, close, openAll, openOne, pulls]);
+  const best = pulls.reduce((top, pull) => ((REVEAL_TIER[pull.reward.rarity] ?? 0) > (REVEAL_TIER[top.reward.rarity] ?? 0) ? pull : top), pulls[0]);
+  return (
+    <div className="modal-layer multi-open fixed inset-0 z-[9999] flex flex-col items-center overflow-y-auto px-3 py-5" role="dialog" aria-modal="true" aria-label={`Opening ${pulls.length} ${capsule.name}s`}>
+      <header className="multi-open-header">
+        <div>
+          <p>{capsule.name} × {pulls.length}</p>
+          <h2>{allOpen ? `Best pull: ${best.reward.name}` : `${opened}/${pulls.length} opened`}</h2>
+        </div>
+        {allOpen
+          ? <button type="button" className="multi-open-button is-done" onClick={close}>Done</button>
+          : <button type="button" className="multi-open-button" onClick={openAll}>Open all</button>}
+      </header>
+      {!allOpen && <p className="multi-open-tip">Tap a bag to open it</p>}
+      <div className={`multi-open-grid${pulls.length > 12 ? " is-many" : ""}`}>
+        {pulls.map((pull, index) => {
+          const { reward } = pull;
+          const tier = REVEAL_TIER[reward.rarity] ?? 0;
+          return (
+            <button
+              key={index}
+              type="button"
+              className={`multi-open-cell is-${["closed", "popping", "open"][state[index]]}${tier >= 4 ? " is-big-pull" : ""}`}
+              style={{ "--glow": REVEAL_GLOW[reward.rarity] || "#cbd5e1", animationDelay: `${index * 30}ms` } as React.CSSProperties}
+              onClick={() => openOne(index)}
+              disabled={state[index] === 2}
+              aria-label={state[index] === 2 ? `${reward.name}, ${reward.rarity}` : `Open bag ${index + 1}`}
+            >
+              {state[index] < 2
+                ? <img src={capsule.art} alt="" className="multi-open-bag" draggable={false} />
+                : <>
+                  <span className="multi-open-glow" aria-hidden="true" />
+                  <RewardArt name={reward.name} art={reward.art || artFor(reward.name)} className={`multi-open-prize ${rewardEffectClassFor(reward.name, reward.rarity)}`} />
+                  <b>{reward.name}</b>
+                  <small>{reward.rarity}</small>
+                  {pull.seed && <em>+ {pull.seed} Seed</em>}
+                </>}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

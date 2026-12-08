@@ -16,6 +16,10 @@ export type CatalogEdits = { packs: Record<string, PackEdit>; blooks: Record<str
 export type VisualRule = { id: string; label: string; selector: string; style: Record<string, string>; text?: string; src?: string; href?: string };
 export type VisualEdits = { font?: string; rules: VisualRule[] };
 
+// Game features the owner switches on for everyone (Creator > Features).
+export type FeatureFlags = { multiOpen?: boolean };
+export const cleanFeatures = (input: any): FeatureFlags => ({ multiOpen: input?.multiOpen === true });
+
 export const emptyCatalogEdits = (): CatalogEdits => ({ packs: {}, blooks: {} });
 export const emptyVisualEdits = (): VisualEdits => ({ rules: [] });
 

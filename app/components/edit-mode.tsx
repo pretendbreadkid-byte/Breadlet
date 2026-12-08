@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { chanceFor, legacyCapsules, liveCapsules, rarityOrder } from "../../lib/gameplay-catalog";
 import { seasonalPackOpensAt } from "../../lib/market-stock";
 import { applyCatalogEdits, artOverrides, capsuleFromEdit, emptyCatalogEdits, emptyVisualEdits, packEditFor } from "../../lib/site-edits";
-import type { CatalogEdits, PackEdit, VisualEdits, VisualRule } from "../../lib/site-edits";
+import type { CatalogEdits, FeatureFlags, PackEdit, VisualEdits, VisualRule } from "../../lib/site-edits";
 import { shrinkImage } from "../../lib/shrink-image";
 
 // Edit mode: the owner types /edit in chat to change packs, odds, Breadlets and how the site looks.
@@ -14,8 +14,8 @@ import { shrinkImage } from "../../lib/shrink-image";
 export const TOGGLE_EDIT_MODE = "breadlet-toggle-edit-mode";
 const EDITS_CHANGED = "breadlet-site-edits-changed";
 
-export type SiteEdits = { ready: boolean; catalog: CatalogEdits; visual: VisualEdits };
-let siteEdits: SiteEdits = { ready: false, catalog: emptyCatalogEdits(), visual: emptyVisualEdits() };
+export type SiteEdits = { ready: boolean; catalog: CatalogEdits; visual: VisualEdits; features: FeatureFlags };
+let siteEdits: SiteEdits = { ready: false, catalog: emptyCatalogEdits(), visual: emptyVisualEdits(), features: {} };
 let requested = false;
 
 const publish = (next: SiteEdits) => {
@@ -34,7 +34,7 @@ export function useSiteEdits() {
       requested = true;
       fetch("/api/site/edits")
         .then((response) => (response.ok ? response.json() : null))
-        .then((data) => { if (data) publish({ ready: data.ready !== false, catalog: data.catalog || emptyCatalogEdits(), visual: data.visual || emptyVisualEdits() }); })
+        .then((data) => { if (data) publish({ ready: data.ready !== false, catalog: data.catalog || emptyCatalogEdits(), visual: data.visual || emptyVisualEdits(), features: data.features || {} }); })
         .catch(() => undefined);
     }
     return () => window.removeEventListener(EDITS_CHANGED, changed);
@@ -43,7 +43,7 @@ export function useSiteEdits() {
 }
 
 // Saves catalog or page edits. Returns an error message, or "" when it worked.
-export const saveEdits = async (body: { catalog?: CatalogEdits; visual?: VisualEdits }) => {
+export const saveEdits = async (body: { catalog?: CatalogEdits; visual?: VisualEdits; features?: FeatureFlags }) => {
   const response = await fetch("/api/site/edits", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
   const result = await response?.json().catch(() => null);
   if (!response?.ok) return result?.error || "Could not save. Try again.";

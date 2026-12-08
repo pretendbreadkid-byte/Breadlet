@@ -4,7 +4,7 @@ import { DragEvent, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { chanceFor, legacyCapsules, liveCapsules, MAX_PACK_RESALE_RATE, packPaybackFor, rarityOrder, shopLook } from "../../lib/gameplay-catalog";
 import { capsuleFromEdit, packEditFor } from "../../lib/site-edits";
-import type { CatalogEdits, PackEdit } from "../../lib/site-edits";
+import type { CatalogEdits, FeatureFlags, PackEdit } from "../../lib/site-edits";
 import { ImageField, saveEdits, useSiteEdits } from "./edit-mode";
 
 // The Creator (owner only): make and change bags and Breadlets with pictures, drag and drop and
@@ -409,9 +409,44 @@ function BreadletsTab({ edits, breadlets }: { edits: CatalogEdits; breadlets: Br
   );
 }
 
+// Beta features the owner can turn on for every player at once.
+const FEATURES: { key: keyof FeatureFlags; title: string; description: string }[] = [
+  { key: "multiOpen", title: "Open lots of bags at once", description: "Players pick how many bags to open (up to 25), the bags line up on one screen, and they tap each one to open it (or open them all). Right now only players who turn it on in Settings > Beta have it." },
+];
+
+function FeaturesTab({ features }: { features: FeatureFlags }) {
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const flip = async (key: keyof FeatureFlags) => {
+    const on = !features[key];
+    if (!window.confirm(on ? "Turn this on for every player?" : "Turn this off? Players who turned it on in Settings > Beta keep it.")) return;
+    setBusy(true);
+    const error = await saveEdits({ features: { ...features, [key]: on } });
+    setBusy(false);
+    setStatus(error || (on ? "On for everyone! Players get it when they refresh." : "Back to Beta only."));
+  };
+  return (
+    <div className="creator-features">
+      <p className="creator-help">Beta features start in Settings &gt; Beta for players who want to try them. When one is ready, turn it on for everyone here.</p>
+      {FEATURES.map((feature) => (
+        <div key={feature.key} className="creator-feature">
+          <div>
+            <h3>{feature.title}</h3>
+            <p className="creator-help">{feature.description}</p>
+          </div>
+          <button type="button" className={`creator-button${features[feature.key] ? " is-save" : ""}`} disabled={busy} onClick={() => void flip(feature.key)}>
+            {features[feature.key] ? "On for everyone ✓" : "Beta only: turn on for everyone"}
+          </button>
+        </div>
+      ))}
+      {status && <p className="creator-status">{status}</p>}
+    </div>
+  );
+}
+
 export function Creator({ close, artFor, rarityFor }: Props) {
   const siteEdits = useSiteEdits();
-  const [tab, setTab] = useState<"bags" | "breadlets">("bags");
+  const [tab, setTab] = useState<"bags" | "breadlets" | "features">("bags");
   const breadlets = useBreadlets(siteEdits.catalog, artFor, rarityFor);
   return createPortal(
     <div className="creator" role="dialog" aria-modal="true" aria-label="Creator">
@@ -420,12 +455,15 @@ export function Creator({ close, artFor, rarityFor }: Props) {
         <nav className="creator-tabs">
           <button type="button" aria-pressed={tab === "bags"} onClick={() => setTab("bags")}>Bags</button>
           <button type="button" aria-pressed={tab === "breadlets"} onClick={() => setTab("breadlets")}>Breadlets</button>
+          <button type="button" aria-pressed={tab === "features"} onClick={() => setTab("features")}>Features</button>
         </nav>
         <button type="button" className="creator-close" onClick={close} aria-label="Close the Creator">×</button>
       </header>
       {!siteEdits.ready && <p className="creator-status is-bad">Nothing can be saved until migration 0076_edit_mode.sql is run in Supabase.</p>}
       <main className="creator-body">
-        {tab === "bags" ? <ShelfTab key="bags" edits={siteEdits.catalog} breadlets={breadlets} /> : <BreadletsTab key="breadlets" edits={siteEdits.catalog} breadlets={breadlets} />}
+        {tab === "bags" && <ShelfTab key="bags" edits={siteEdits.catalog} breadlets={breadlets} />}
+        {tab === "breadlets" && <BreadletsTab key="breadlets" edits={siteEdits.catalog} breadlets={breadlets} />}
+        {tab === "features" && <FeaturesTab features={siteEdits.features} />}
       </main>
     </div>,
     document.body,
