@@ -5262,3 +5262,21 @@ main.breadlet-blue-theme.breadlet-blue-theme .shop-new-tag { position: absolute;
 .version-popup-build { margin-top: 8px; font-size: 12px; font-weight: 800; color: #a8a29e !important; font-variant-numeric: tabular-nums; }
 .version-popup-close { width: 100%; margin-top: 16px; border: 2px solid #090908; border-radius: 10px; background: #ED7117; padding: 10px; color: #fff !important; font-weight: 900; box-shadow: 0 4px 0 #090908; }
 @keyframes version-pop { from { opacity: 0; transform: scale(.85); } }
+
+/* Gardens Reborn (Roblox) pop-up: the Discord pop-up's layout in Breadlet black and orange, with
+   the three promo pictures fading into each other (app/components/roblox-promo-popup.tsx). */
+.discord-pop.roblox-pop { border: 3px solid #090908; border-radius: 14px; background: #1b1a17; box-shadow: 0 6px 0 #090908, 0 24px 70px rgba(0, 0, 0, .55); }
+.roblox-pop-banner { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 3px solid #090908; background: #3a2a14; }
+.roblox-pop-banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .7s ease; }
+.roblox-pop-banner img.is-on { opacity: 1; }
+.roblox-pop .discord-pop-close { z-index: 2; }
+.roblox-pop .discord-pop-kicker { color: #ffcb73 !important; }
+.roblox-pop .discord-pop-text { color: #e6d3bd !important; }
+.roblox-pop-reward { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 2px solid #090908; border-radius: 10px; background: #3a2a14; text-align: left; }
+.roblox-pop-reward img { width: 40px; height: 40px; flex: none; }
+.roblox-pop-reward small { display: block; font-size: 11px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #ffcb73 !important; }
+.roblox-pop-reward b { display: block; font-size: 16px; font-weight: 900; color: #fff !important; }
+.discord-pop-join.roblox-pop-join { border: 2px solid #090908; border-radius: 10px; background: #ED7117; box-shadow: 0 5px 0 #090908; color: #fff !important; }
+.discord-pop-join.roblox-pop-join:hover { background: #f58025; }
+.roblox-pop-thumbs { border: 2px solid #090908; border-radius: 10px; background: #2f8a3a; padding: 10px 12px; font-weight: 900; color: #fff !important; }
+.roblox-pop-error { font-weight: 800; color: #ffb4a8 !important; }

@@ -24,6 +24,8 @@ import { AdminAbusePanel, AdminEventsLayer } from "./components/admin-events";
 import { EventTab, FallFiestaLayer } from "./components/fall-fiesta";
 import { MiningLayer } from "./components/mining-event";
 import { DiscordPopup } from "./components/discord-popup";
+import { RobloxPromoPopup } from "./components/roblox-promo-popup";
+import { robloxPromoLive } from "../lib/roblox-promo";
 import { ReferralCodeButton } from "./components/referral-code";
 import { gifInMessage } from "../lib/chat-gifs";
 import { FIESTA_SHOP } from "../lib/fall-fiesta";
@@ -157,6 +159,8 @@ type Player = {
   exploreBeta?: boolean;
   // Saw the "Join the Discord" pop-up (it shows once).
   discordPopupSeen?: boolean;
+  // Got the Gardens Reborn reward (lib/roblox-promo.ts).
+  robloxPromoClaimed?: boolean;
   // Kid account (Settings > Kid mode): no chat, trading, Bazaar, friends, clans or outside links.
   kidMode?: boolean;
   chatMutedUntil?: string;
@@ -628,6 +632,7 @@ function playerFromServer(data: any): Player {
     trainScore: data.mine?.total_tokens_mined || 0,
     exploreBeta: Boolean(data.profile.stats?.exploreBeta),
     discordPopupSeen: data.profile.stats?.discordPopupSeen === true,
+    robloxPromoClaimed: Boolean(data.profile.stats?.robloxPromoClaimed),
     kidMode: data.profile.stats?.kidMode === true,
     chatMutedUntil: data.profile.stats?.chatMutedUntil || undefined,
     createdAt: data.profile.created_at || undefined,
@@ -701,6 +706,22 @@ function MainPage() {
   const [tourOpen, setTourOpen] = useState(false);
   // Closed the Discord pop-up this visit (it is saved as seen too, see app/components/discord-popup.tsx).
   const [discordClosed, setDiscordClosed] = useState(false);
+  // The Gardens Reborn pop-up shows once per visit (closing it hides it until the next visit).
+  const [robloxClosed, setRobloxClosed] = useState(() => {
+    try { return typeof window !== "undefined" && window.sessionStorage.getItem("breadlet-roblox-promo-closed") === "1"; } catch { return false; }
+  });
+  // Only shown once the reward can actually be given (migration 0127 applied).
+  const [robloxReady, setRobloxReady] = useState(false);
+  useEffect(() => {
+    if (robloxClosed || !robloxPromoLive()) return;
+    let alive = true;
+    void fetch("/api/roblox-promo").then((response) => response.json()).then((body) => { if (alive) setRobloxReady(body?.ready === true); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [robloxClosed]);
+  const closeRobloxPromo = () => {
+    setRobloxClosed(true);
+    try { window.sessionStorage.setItem("breadlet-roblox-promo-closed", "1"); } catch { /* storage blocked */ }
+  };
   // The arrow on the top-right box (name, Tokens, notifications) slides it out of the way.
   const [topBoxTucked, setTopBoxTucked] = useState(false);
   useEffect(() => { try { setTopBoxTucked(window.localStorage.getItem("breadlet-top-box-tucked") === "1"); } catch {} }, []);
@@ -2670,6 +2691,7 @@ function MainPage() {
       {editMode && !isGuest && player.username.toLowerCase() === ADMIN_USERNAME && <EditModePanel close={() => setEditMode(false)} />}
       {creatorOpen && !isGuest && player.username.toLowerCase() === ADMIN_USERNAME && <Creator close={() => setCreatorOpen(false)} artFor={artFor} rarityFor={rarityFor} />}
       {!isGuest && !kidMode && !discordClosed && !player.discordPopupSeen && !tourOpen && player.termsVersion === TERMS_VERSION && <DiscordPopup close={() => setDiscordClosed(true)} />}
+      {!isGuest && robloxReady && robloxPromoLive() && !player.robloxPromoClaimed && !robloxClosed && (kidMode || discordClosed || player.discordPopupSeen) && !tourOpen && player.termsVersion === TERMS_VERSION && <RobloxPromoPopup close={closeRobloxPromo} onRewarded={() => void refreshPlayerFromServer()} />}
       {player.termsVersion !== TERMS_VERSION && (isGuest || player.termsVersion !== undefined) && <TermsGate onAccept={acceptTerms} onDecline={leaveSession} />}
       {selectedListing && <ListingModal listing={selectedListing} close={() => setSelectedListing(null)} buy={buyListing} isGuest={isGuest} />}
     </main>
