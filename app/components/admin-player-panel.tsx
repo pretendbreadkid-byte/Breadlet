@@ -1,14 +1,15 @@
 "use client";
 
-// Admin tools on another player's profile: mute, ban / unban, delete, and their history
+// Admin tools on another player's profile: mute, trust level, ban / unban, delete, and their history
 // (Tokens, trades, Bazaar, bans, chat and alts). Only rendered for admins; the server checks too.
 import { useCallback, useEffect, useState } from "react";
 import { KillButton } from "./staff-player-panel";
-import { Ban, History, KeyRound, MicOff, ShieldCheck, Ticket, Trash2 } from "lucide-react";
+import { Ban, Gauge, History, KeyRound, MicOff, ShieldCheck, Ticket, Trash2 } from "lucide-react";
+import { TRUST_MAX, TRUST_MIN, trustLabel } from "../../lib/trust";
 
 type Offer = { tokens: number; blooks: { name: string; quantity: number }[] };
 type HistoryData = {
-  profile: { id: string; username: string; tokens: number; createdAt: string; isBanned: boolean; banReason: string | null; banExpiresAt: string | null; chatMutedUntil: string | null; recoveryUntil: string | null };
+  profile: { id: string; username: string; tokens: number; createdAt: string; isBanned: boolean; banReason: string | null; banExpiresAt: string | null; chatMutedUntil: string | null; trustLevel?: number; recoveryUntil: string | null };
   money: { id: string; type: string; delta: number; reason: string | null; created_at: string }[];
   trades: { id: string; status: string; at: string; with: string; gave: Offer; got: Offer }[];
   listings: { id: string; name: string; quantity: number; price: number; status: string; created_at: string; sold_at: string | null; shiny: boolean }[];
@@ -83,6 +84,12 @@ export function AdminPlayerPanel({ target, openPlayerProfile }: { target: { id: 
       void load();
     }
   };
+  const setTrust = async (level: number) => {
+    if (await act({ method: "POST", body: JSON.stringify({ action: "trust", targetId: target.id, level }) })) {
+      setNotice(`${target.username}'s trust level is now ${level > 0 ? "+" : ""}${level} (${trustLabel(level)}).`);
+      void load();
+    }
+  };
   const ban = async () => {
     if (!banReason.trim()) { setNotice("Give a reason for the ban."); return; }
     const result = await act({ method: "POST", body: JSON.stringify({ action: "ban", targetId: target.id, reason: banReason.trim(), permanent: banHours === 0, durationHours: banHours }) });
@@ -145,6 +152,7 @@ export function AdminPlayerPanel({ target, openPlayerProfile }: { target: { id: 
           <span className="admin-player-status">
             {profile.isBanned ? <b className="is-bad">Banned{profile.banExpiresAt ? ` until ${when(profile.banExpiresAt)}` : " forever"}</b> : <b className="is-good">Not banned</b>}
             {mutedUntil && <b className="is-warn">Muted until {when(mutedUntil)}</b>}
+            {(profile.trustLevel || 0) !== 0 && <b className={(profile.trustLevel || 0) < 0 ? "is-bad" : "is-good"}>Trust {(profile.trustLevel || 0) > 0 ? "+" : ""}{profile.trustLevel}</b>}
             {profile.recoveryUntil && <b className="is-warn">Recovery open until {when(profile.recoveryUntil)}</b>}
             <span>{data!.devices} device{data!.devices === 1 ? "" : "s"}</span>
           </span>
@@ -155,6 +163,14 @@ export function AdminPlayerPanel({ target, openPlayerProfile }: { target: { id: 
       {deleted ? null : (
         <div className="admin-player-actions">
           <span className="admin-player-group"><MicOff size={16} />Mute:{MUTES.map((item) => <button key={item.minutes} type="button" disabled={busy} onClick={() => void mute(item.minutes, item.label)}>{item.label}</button>)}{mutedUntil && <button type="button" disabled={busy} onClick={() => void mute(0, "")}>Unmute</button>}</span>
+          <span className="admin-player-group admin-trust" title="-1 or lower: limited chat, no trade chat, trade partners are warned. -3 or lower: no chat.">
+            <Gauge size={16} />Trust:
+            {Array.from({ length: TRUST_MAX - TRUST_MIN + 1 }, (_, index) => TRUST_MIN + index).map((level) => (
+              <button key={level} type="button" disabled={busy || !profile} aria-pressed={(profile?.trustLevel || 0) === level}
+                className={level <= -3 ? "is-danger" : undefined} onClick={() => void setTrust(level)}>{level > 0 ? `+${level}` : level}</button>
+            ))}
+            {profile && <em>{trustLabel(profile.trustLevel || 0)}</em>}
+          </span>
           <span className="admin-player-group">
             {profile?.isBanned
               ? <button type="button" disabled={busy} onClick={() => void unban()}><Ban size={15} />Unban</button>

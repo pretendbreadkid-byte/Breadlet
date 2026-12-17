@@ -32,7 +32,7 @@ const DECOR_SPOTS = [
   [0.22, 0.32], [0.7, 0.24], [0.84, 0.55], [0.3, 0.72], [0.55, 0.8], [0.14, 0.52], [0.62, 0.42], [0.42, 0.22],
 ].map(([u, v]) => ({ x: ISLAND.cx - ISLAND.rx + u * ISLAND.rx * 2, y: ISLAND.cy - ISLAND.ry + v * ISLAND.ry * 2 }));
 
-export function BreadletExplore({ player, artFor }: { player: { id: string; username: string; equipped: string; chatMutedUntil?: string }; artFor: (name: string) => string }) {
+export function BreadletExplore({ player, artFor }: { player: { id: string; username: string; equipped: string; chatMutedUntil?: string; trustLevel?: number }; artFor: (name: string) => string }) {
   const [island, setIsland] = useState<Island | null>(null);
   if (!island) return <IslandPicker pick={setIsland} />;
   return <IslandWorld key={island.id} island={island} player={player} artFor={artFor} leave={() => setIsland(null)} />;
@@ -67,7 +67,7 @@ function IslandPicker({ pick }: { pick: (island: Island) => void }) {
   );
 }
 
-function IslandWorld({ island, player, artFor, leave }: { island: Island; player: { id: string; username: string; equipped: string; chatMutedUntil?: string }; artFor: (name: string) => string; leave: () => void }) {
+function IslandWorld({ island, player, artFor, leave }: { island: Island; player: { id: string; username: string; equipped: string; chatMutedUntil?: string; trustLevel?: number }; artFor: (name: string) => string; leave: () => void }) {
   const { viewportRef, others, walkers, connected, camera, walkTo, say } = useWalkWorld({
     room: `explore-${island.id}`,
     player,

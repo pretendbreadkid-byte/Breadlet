@@ -48,7 +48,7 @@ type GardenResponse = FieldsView & { tokens?: number; message?: string; breadlet
 const cropName = (crop: Crop) => `${sizeLabel(crop.size)} ${crop.seed}`;
 
 export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onExit, artFor }: {
-  player: { id: string; username: string; equipped: string; chatMutedUntil?: string };
+  player: { id: string; username: string; equipped: string; chatMutedUntil?: string; trustLevel?: number };
   // The garden owner's id when visiting from an invite link; your own garden otherwise.
   gardenId?: string;
   tokens: number;

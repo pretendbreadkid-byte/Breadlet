@@ -4,6 +4,7 @@ import { adminRenamePlayer } from '../../../lib/admin-rename';
 import { banScreenFrom } from '../../../lib/ban-screen';
 import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
+import { TRUST_MAX, TRUST_MIN } from '../../../lib/trust';
 
 async function adminSession() {
   const sessionClient = await createClient();
@@ -101,6 +102,21 @@ export async function POST(request: Request) {
     const { error } = await session.supabase.from('profiles').update({ stats: until ? { ...stats, chatMutedUntil: until } : stats }).eq('id', targetId);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true, until });
+  }
+
+  // Trust level (lib/trust.ts): -5 to 5, 0 is normal. -1 or lower limits chat and turns off trade
+  // chat; -3 or lower turns chat off.
+  if (body.action === 'trust') {
+    const targetId = String(body.targetId || '');
+    const level = Number(body.level);
+    if (!targetId || !Number.isInteger(level) || level < TRUST_MIN || level > TRUST_MAX) return NextResponse.json({ error: `Choose a trust level from ${TRUST_MIN} to ${TRUST_MAX}.` }, { status: 400 });
+    if (targetId === session.userId) return NextResponse.json({ error: 'You cannot change your own trust level.' }, { status: 400 });
+    const { data: target } = await session.supabase.from('profiles').select('id, stats').eq('id', targetId).maybeSingle();
+    if (!target) return NextResponse.json({ error: 'Player not found.' }, { status: 404 });
+    const { trustLevel: _old, ...stats } = (target.stats || {}) as Record<string, unknown>;
+    const { error } = await session.supabase.from('profiles').update({ stats: level ? { ...stats, trustLevel: level } : stats }).eq('id', targetId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true, level });
   }
 
   // Account recovery: the device that last logged into this account gets 30 minutes to choose a

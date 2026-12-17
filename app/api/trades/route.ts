@@ -1,5 +1,6 @@
 import { BLOCKED_MESSAGE, isBlockedBetween } from '../../../lib/blocks';
 import { NextResponse } from 'next/server';
+import { isLowTrust, trustLevelOf } from '../../../lib/trust';
 import { kidModeBlock, isKidAccount, KID_TARGET_MESSAGE } from '../../../lib/kid-mode';
 import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
@@ -82,13 +83,17 @@ export async function GET(request: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   const participantIds = Array.from(new Set((trades || []).flatMap((trade) => [trade.sender_profile_id, trade.receiver_profile_id])));
   const { data: profiles } = participantIds.length
-    ? await session.admin.from('profiles').select('id, username').in('id', participantIds)
+    ? await session.admin.from('profiles').select('id, username, stats').in('id', participantIds)
     : { data: [] };
   const usernames = new Map((profiles || []).map((profile) => [profile.id, profile.username]));
+  // Only whether a player's trust is low is shared (to warn their trade partner), not the number.
+  const lowTrust = new Set((profiles || []).filter((profile) => isLowTrust(trustLevelOf(profile.stats))).map((profile) => profile.id));
   return NextResponse.json((trades || []).map((trade) => ({
     ...trade,
     sender_username: usernames.get(trade.sender_profile_id) || 'Player',
     receiver_username: usernames.get(trade.receiver_profile_id) || 'Player',
+    sender_low_trust: lowTrust.has(trade.sender_profile_id),
+    receiver_low_trust: lowTrust.has(trade.receiver_profile_id),
   })));
 }
 

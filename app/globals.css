@@ -4070,6 +4070,15 @@ main.breadlet-blue-theme.breadlet-blue-theme .bazaar-scene h1.bazaar-shop-title 
 .admin-player-form input { padding: 8px 12px; border: 2px solid #4a4337; border-radius: 12px; background: #27251F; color: #fff; }
 .admin-player-form > button { justify-self: start; }
 .admin-player-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.admin-trust { width: 100%; }
+.admin-player-panel .admin-trust button { min-width: 34px; justify-content: center; padding: 4px 8px; }
+.admin-trust em { font-style: normal; font-size: .8rem; color: #d8c3a8; }
+.trade-trust-warning { background: #7a2e0e; color: #ffe2c4; }
+.trade-trust-confirm { position: fixed; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .6); }
+.trade-trust-confirm > div { width: min(420px, 100%); border-radius: 8px; border: 3px solid #13120F; background: #1b1a17; padding: 18px; text-align: center; }
+.trade-trust-confirm h3 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 900; color: #ffb066; }
+.trade-trust-confirm p { margin: 0 0 14px; font-size: .92rem; color: #e8dccb; }
+.trade-trust-confirm button { width: 100%; margin-top: 8px; border-radius: 8px; padding: 10px; font-weight: 900; }
 .admin-player-notice { margin: 10px 0 0; font-size: .88rem; font-weight: 800; color: #ffd23f; }
 .admin-player-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 14px; color: #ffb066; }
 .admin-player-log { max-height: 360px; margin-top: 10px; overflow-y: auto; border-radius: 14px; background: #13120F; padding: 6px 10px; font-size: .84rem; }

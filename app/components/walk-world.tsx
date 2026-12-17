@@ -2,6 +2,7 @@
 
 // Shared by Breadlet Explore and the Casino: walk around a world as your equipped Breadlet and chat
 // in speech bubbles. Positions and bubbles are shared live through a Supabase Realtime channel.
+import { NO_CHAT_MESSAGE, canChat } from "../../lib/trust";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Send } from "lucide-react";
 import { createClient as createSupabaseClient } from "../../lib/supabase/client";
@@ -9,7 +10,7 @@ import { filterProfanity, hasSevereSlur } from "../../lib/chat-filter";
 import { isStaffLookalike } from "../../lib/admin-access";
 
 export type Walker = { id: string; username: string; blook: string; x: number; y: number; facing: 1 | -1; bubble?: { text: string; at: number } };
-export type WalkPlayer = { id: string; username: string; equipped: string; chatMutedUntil?: string };
+export type WalkPlayer = { id: string; username: string; equipped: string; chatMutedUntil?: string; trustLevel?: number };
 type Point = { x: number; y: number };
 
 const SPEED = 240; // world pixels per second
@@ -300,6 +301,7 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide }: { r
   // Shows a speech bubble over your Breadlet. Returns an error message, or "" when it worked.
   const say = (text: string) => {
     if (player.chatMutedUntil && Date.parse(player.chatMutedUntil) > Date.now()) return "You are timed out from chat right now.";
+    if (!canChat(player.trustLevel || 0)) return NO_CHAT_MESSAGE;
     if (isStaffLookalike(player.username)) return "Your username looks like a staff account, so you cannot chat.";
     const clean = cleanBubble(text);
     if (!clean) return "That message isn't allowed.";

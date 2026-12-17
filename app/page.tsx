@@ -1,5 +1,6 @@
 "use client";
 
+import { trustLevelOf } from "../lib/trust";
 import { createPortal } from "react-dom";
 import { luckyChanceFor, shopLook, LUCK_POTION_HOURS, LUCK_POTION_LUCK, LUCK_POTION_PRICE, luckPotionLive, isRewardActive, isUntradableBreadlet, isUnsellableBreadlet, isInventorySellable, PACK_SEEDS, rotationSlotFor, craftRecipeFor, craftRecipes, craftedRarityFor, dismantleBundleFor, legacyCapsules, liveCapsules, materialNames, rarityOrder, sellValueForBlook, sortByRarity, untradableReason, wheelRewards } from "../lib/gameplay-catalog";
 import type { Capsule, MaterialBundle, Reward } from "../lib/gameplay-catalog";
@@ -164,6 +165,8 @@ type Player = {
   // Kid account (Settings > Kid mode): no chat, trading, Bazaar, friends, clans or outside links.
   kidMode?: boolean;
   chatMutedUntil?: string;
+  // Trust level set by admins (lib/trust.ts); 0 when never set.
+  trustLevel?: number;
   createdAt?: string;
   // Locked Breadlets can't be sold, recycled or traded by mistake. Wishlist: Bazaar alerts.
   lockedBlooks?: string[];
@@ -635,6 +638,7 @@ function playerFromServer(data: any): Player {
     robloxPromoClaimed: Boolean(data.profile.stats?.robloxPromoClaimed),
     kidMode: data.profile.stats?.kidMode === true,
     chatMutedUntil: data.profile.stats?.chatMutedUntil || undefined,
+    trustLevel: trustLevelOf(data.profile.stats),
     createdAt: data.profile.created_at || undefined,
     lockedBlooks: Array.isArray(data.profile.stats?.lockedBlooks) ? data.profile.stats.lockedBlooks : [],
     wishlist: Array.isArray(data.profile.stats?.wishlist) ? data.profile.stats.wishlist : [],

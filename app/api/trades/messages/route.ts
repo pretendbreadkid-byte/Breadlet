@@ -4,6 +4,8 @@ import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 import { blockedContentError, filterProfanity } from '../../../../lib/chat-filter';
 import { moderateChat } from '../../../../lib/chat-moderation';
+import { NO_TRADE_CHAT_MESSAGE, isLowTrust, trustLevelOf } from '../../../../lib/trust';
+import { isProtectedFromMute } from '../../../../lib/admin-access';
 
 async function getSession() {
   const client = await createClient();
@@ -48,6 +50,9 @@ export async function POST(request: Request) {
   if (!tradeId || !message) return NextResponse.json({ error: 'Trade and message are required.' }, { status: 400 });
   const access = await verifyCompletedTrade(session.admin, tradeId, session.userId);
   if ('error' in access) return NextResponse.json({ error: access.error }, { status: 403 });
+  // Trust -1 or lower (lib/trust.ts): no trade chat.
+  const { data: sender } = await session.admin.from('profiles').select('username, stats').eq('id', session.userId).maybeSingle();
+  if (!isProtectedFromMute(sender?.username || '') && isLowTrust(trustLevelOf(sender?.stats))) return NextResponse.json({ error: NO_TRADE_CHAT_MESSAGE }, { status: 403 });
   const blocked = blockedContentError(message);
   if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
   const moderationResponse = await moderateChat(session.admin, session.userId, message);

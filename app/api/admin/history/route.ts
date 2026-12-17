@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { hasAdminAccess } from '../../../../lib/admin-access';
 import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
+import { trustLevelOf } from '../../../../lib/trust';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,6 +57,7 @@ export async function GET(request: Request) {
       id: profile.data.id, username: profile.data.username, tokens: profile.data.tokens, createdAt: profile.data.created_at,
       isBanned: profile.data.is_banned, banReason: profile.data.ban_reason, banExpiresAt: profile.data.ban_expires_at,
       chatMutedUntil: typeof stats.chatMutedUntil === 'string' ? stats.chatMutedUntil : null,
+      trustLevel: trustLevelOf(stats),
       recoveryUntil: typeof stats.recovery?.expiresAt === 'string' && Date.parse(stats.recovery.expiresAt) > Date.now() ? stats.recovery.expiresAt : null,
     },
     money: money.data || [],

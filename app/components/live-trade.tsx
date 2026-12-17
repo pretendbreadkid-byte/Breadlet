@@ -1,5 +1,6 @@
 "use client";
 
+import { isLowTrust } from "../../lib/trust";
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CircleUserRound } from "lucide-react";
 import { createClient as createSupabaseClient, fetchTradeApi } from "../../lib/supabase/client";
@@ -11,7 +12,7 @@ type Offer = { tokens: number; blooks: { name: string; quantity: number }[] };
 type LocalOffer = { tokens: number; blooks: Record<string, number> };
 
 type LiveTradeProps = {
-  player: { id?: string; username: string; equipped: string; tokens: number; inventory: string[]; lockedBlooks?: string[] };
+  player: { id?: string; username: string; equipped: string; tokens: number; inventory: string[]; lockedBlooks?: string[]; trustLevel?: number };
   isGuest: boolean;
   onlineProfileIds: string[];
   presenceReady: boolean;
@@ -136,6 +137,7 @@ export function LiveTrade(props: LiveTradeProps) {
       <div className="fixed bottom-5 right-5 z-[9998] w-[min(22rem,calc(100vw-2rem))]">
         <section role="alert" className="rounded-2xl border border-white/15 bg-black p-4 text-white shadow-2xl">
           <p className="text-sm text-white/90"><b>{incoming.sender_username || "A player"}</b> has sent you a trade request.</p>
+          {incoming.sender_low_trust && <p className="mt-2 text-xs font-bold text-[#ffb066]">⚠ An admin gave this player a low trust level. Trade carefully.</p>}
           <div className="mt-3 grid grid-cols-2 gap-3">
             <button disabled={busy} onClick={() => void act(incoming.id, "decline")} className="rounded-xl bg-red-600 px-4 py-3 font-black text-white disabled:opacity-50">Decline</button>
             <button disabled={busy} onClick={() => void act(incoming.id, "accept")} className="rounded-xl bg-green-600 px-4 py-3 font-black text-white disabled:opacity-50">Accept</button>
@@ -168,6 +170,9 @@ function TradeRoom({ trade, playerId, player, onlineProfileIds, presenceReady, o
   const serverTheirs: Offer = isSender ? trade.receiver_offer_json : trade.sender_offer_json;
   const myConfirmed = Boolean(isSender ? trade.sender_confirmed : trade.receiver_confirmed);
   const theirConfirmed = Boolean(isSender ? trade.receiver_confirmed : trade.sender_confirmed);
+  // Trust -1 or lower (lib/trust.ts): you're warned before accepting a trade with them.
+  const otherLowTrust = Boolean(isSender ? trade.receiver_low_trust : trade.sender_low_trust);
+  const [trustWarning, setTrustWarning] = useState(false);
   const otherOffline = presenceReady && !onlineProfileIds.includes(otherId);
   const otherEquipped = onlinePlayers.find((entry) => entry.id === otherId)?.equippedBlook || "";
 
@@ -299,7 +304,9 @@ function TradeRoom({ trade, playerId, player, onlineProfileIds, presenceReady, o
     setMessages((current) => (current.some((item) => item.id === body.id) ? current : [...current, body]));
   };
 
-  const accept = async () => {
+  const accept = async (warned = false) => {
+    if (otherLowTrust && !warned) { setTrustWarning(true); return; }
+    setTrustWarning(false);
     window.clearTimeout(saveTimer.current);
     await act(trade.id, "confirm", { seen: { sender: trade.sender_offer_json, receiver: trade.receiver_offer_json } });
   };
@@ -339,6 +346,7 @@ function TradeRoom({ trade, playerId, player, onlineProfileIds, presenceReady, o
         <span className={`rounded-full px-3 py-1 text-xs font-black ${otherOffline ? "bg-red-600" : "bg-green-600"}`}>{otherOffline ? "Offline" : "Online"}</span>
       </header>
       <p role="note" className="bg-[#27251F] px-4 py-2 text-center text-sm font-bold text-[#e9bd67]">A 20% fee is taken from all Tokens traded. To sell items for Tokens, use the Bazaar instead.</p>
+      {otherLowTrust && <p role="alert" className="trade-trust-warning px-4 py-2 text-center text-sm font-bold">⚠ An admin gave {otherName} a low trust level. Check their offer carefully before you accept.</p>}
       {otherOffline && <p role="alert" className="bg-red-700 px-4 py-2 text-center text-sm font-bold">{otherName} left. Both players must be online to trade, so you can only decline for now.</p>}
       <div className="grid flex-1 gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
         <section className="space-y-3">
@@ -378,7 +386,7 @@ function TradeRoom({ trade, playerId, player, onlineProfileIds, presenceReady, o
           <div ref={chatEndRef} />
         </div>
         <form onSubmit={sendMessage} className="flex items-center gap-2 rounded-b-xl bg-[#27251F] p-2">
-          <input value={draft} maxLength={1000} onChange={(event) => setDraft(event.target.value)} placeholder="Message" className="min-w-0 flex-1 rounded-lg bg-[#13120F] px-3 py-3 text-white outline-none placeholder:text-[#c9c7c0]" />
+          <input value={draft} maxLength={1000} disabled={isLowTrust(player.trustLevel || 0)} onChange={(event) => setDraft(event.target.value)} placeholder={isLowTrust(player.trustLevel || 0) ? "Trade chat is off: your trust level is low" : "Message"} className="min-w-0 flex-1 rounded-lg bg-[#13120F] px-3 py-3 text-white outline-none placeholder:text-[#c9c7c0]" />
           <EmojiPicker emojis={emojis} canManage={canManageEmojis} onPick={(text) => setDraft((current) => `${current}${text}`.slice(0, 1000))} onChanged={reloadEmojis} align="right" />
         </form>
         {chatError && <p role="alert" className="mt-2 text-sm font-bold text-orange-200">{chatError}</p>}
@@ -387,6 +395,16 @@ function TradeRoom({ trade, playerId, player, onlineProfileIds, presenceReady, o
         <button type="button" disabled={busy || dirty || myConfirmed || otherOffline || emptyTrade} onClick={() => void accept()} className="w-full rounded-lg bg-green-600 px-4 py-3 text-lg font-black text-white shadow disabled:opacity-50">{myConfirmed ? `Waiting for ${otherName}...` : dirty ? "Saving offer..." : emptyTrade ? "Add something to trade" : "Accept"}</button>
         <button type="button" disabled={busy} onClick={decline} className="w-full rounded-lg bg-red-600 px-4 py-3 text-lg font-black text-white shadow disabled:opacity-50">Decline</button>
       </div>
+      {trustWarning && (
+        <div className="trade-trust-confirm" role="dialog" aria-modal="true" aria-label="Low trust warning">
+          <div>
+            <h3>⚠ Careful with this trade</h3>
+            <p>An admin gave <b>{otherName}</b> a low trust level. Make sure you are getting exactly what you agreed on. Trades can&apos;t be undone.</p>
+            <button type="button" disabled={busy} className="bg-green-600 text-white disabled:opacity-50" onClick={() => void accept(true)}>Accept anyway</button>
+            <button type="button" className="bg-[#3a352c] text-white" onClick={() => setTrustWarning(false)}>Go back</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

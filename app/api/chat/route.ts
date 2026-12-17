@@ -15,6 +15,7 @@ import { blockedContentError, filterProfanity, hasSevereSlur, hasSexualContent, 
 import { moderateChat } from '../../../lib/chat-moderation';
 import { NETWORK_BANNED_MESSAGE, isNetworkBanned } from '../../../lib/network-identity';
 
+import { NO_CHAT_MESSAGE, canChat, isLowTrust, lowTrustChatError, trustLevelOf } from '../../../lib/trust';
 import { KLIPY_PAGE_HELP, gifMessage, isKlipyPageLink, klipyGifUrl } from '../../../lib/chat-gifs';
 
 export const dynamic = 'force-dynamic';
@@ -276,6 +277,9 @@ export async function POST(request: Request) {
   if (sender?.username && !isNameAllowed(sender.username)) {
     return NextResponse.json({ error: 'Your username is not allowed, so you cannot chat. Ask a moderator for help.' }, { status: 403 });
   }
+  // Trust levels (lib/trust.ts): -3 or lower can't chat; -1 or lower get tighter rules below.
+  const trust = isProtectedFromMute(sender.username || '') ? 0 : trustLevelOf(sender.stats);
+  if (!canChat(trust)) return NextResponse.json({ error: NO_CHAT_MESSAGE }, { status: 403 });
 
   const typed = String(body.message || '').trim();
   // Garden invite links become a "Name's Garden" button (and so don't count as links).
@@ -295,6 +299,13 @@ export async function POST(request: Request) {
   const text = notText ? rawMessage : rawMessage.slice(0, 500);
   if (!notText && isPastedChatLog(text)) return NextResponse.json({ error: PASTED_CHAT_ERROR }, { status: 400 });
   const message = notText ? text : filterProfanity(text);
+  if (isLowTrust(trust)) {
+    const { data: last } = await database.from('global_chat_messages').select('created_at').eq('profile_id', user.id).eq('is_breadlet_bot', false)
+      .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    const since = last?.created_at ? (Date.now() - Date.parse(last.created_at)) / 1000 : Infinity;
+    const limited = lowTrustChatError(typed, notText, since);
+    if (limited) return NextResponse.json({ error: limited }, { status: 403 });
+  }
 
   if (!message) {
     return NextResponse.json(
@@ -522,7 +533,13 @@ export async function PATCH(request: Request) {
     .select('id').eq('id', id).eq('profile_id', user.id).eq('is_breadlet_bot', false).is('deleted_at', null).maybeSingle();
   if (existingError) return NextResponse.json({ error: 'Could not verify the message.' }, { status: 500 });
   if (!existing) return NextResponse.json({ error: 'Message not found or you do not have permission to edit it.' }, { status: 404 });
-  const { data: editor } = await database.from('profiles').select('username').eq('id', user.id).maybeSingle();
+  const { data: editor } = await database.from('profiles').select('username, stats').eq('id', user.id).maybeSingle();
+  const editorTrust = isProtectedFromMute(editor?.username || '') ? 0 : trustLevelOf(editor?.stats);
+  if (!canChat(editorTrust)) return NextResponse.json({ error: NO_CHAT_MESSAGE }, { status: 403 });
+  if (isLowTrust(editorTrust)) {
+    const limited = lowTrustChatError(typeof body.message === 'string' ? body.message.trim() : '', false, Infinity);
+    if (limited) return NextResponse.json({ error: limited }, { status: 403 });
+  }
   const blocked = blockedContentError(rawMessage, isProtectedFromMute(editor?.username || ''));
   if (blocked) return NextResponse.json({ error: blocked }, { status: 400 });
   const moderationResponse = await moderateChat(database, user.id, rawMessage);
