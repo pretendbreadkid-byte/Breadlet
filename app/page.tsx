@@ -521,7 +521,7 @@ const artForBlook = (name: string, artworkKey?: string) => {
 function AnimatedArtFrame({ src, name, className }: { src: string; name: string; className: string }) {
   return (
     <span className={`relative inline-flex h-full w-full shrink-0 items-center justify-center ${className}`}>
-      <img src={src} alt={name} decoding="async" className="reward-art-frame absolute inset-0 h-full w-full object-contain" />
+      <img src={src} alt={name} loading="lazy" decoding="async" className="reward-art-frame absolute inset-0 h-full w-full object-contain" />
     </span>
   );
 }
@@ -3850,7 +3850,7 @@ function TrimmedArt({ src, alt }: { src: string; alt: string }) {
     void measureTrim(image).then((result) => { trimCache.set(src, result); setTrim(result); });
   };
   const style = trim ? ({ "--trim-scale": trim.scale, "--trim-x": `${trim.x}%`, "--trim-y": `${trim.y}%` } as React.CSSProperties) : undefined;
-  return <img src={src} alt={alt} decoding="async" onLoad={onLoad} style={style} className="reward-art-img h-full w-full max-h-full max-w-full object-contain" />;
+  return <img src={src} alt={alt} loading="lazy" decoding="async" onLoad={onLoad} style={style} className="reward-art-img h-full w-full max-h-full max-w-full object-contain" />;
 }
 
 let blookEmojiCache: CustomEmoji[] | null = null;
@@ -3993,7 +3993,7 @@ function InventoryTab({
           {quantity ? (
             <RewardArt name={reward.name} art={artFor(reward.name)} className={`h-full w-full ${rewardEffectClassFor(reward.name, reward.rarity)}`} />
           ) : (
-            <img src={artFor(reward.name)} alt="" className="inv-tile-shadow" />
+            <img src={artFor(reward.name)} alt="" loading="lazy" decoding="async" className="inv-tile-shadow" />
           )}
         </span>
         {!quantity && <Lock size={18} className="inv-tile-lock" aria-hidden="true" />}
@@ -4374,7 +4374,10 @@ function MultiOpenModal({ capsule, pulls, reveal, close }: { capsule: Capsule; p
   const queue = useRef<number[]>([]);
   const playing = useRef(false);
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
   const mark = (index: number, value: number) => setState((current) => current.map((old, at) => (at === index ? value : old)));
   const run = async () => {
     if (playing.current) return;

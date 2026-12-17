@@ -5226,6 +5226,9 @@ main.breadlet-blue-theme.breadlet-blue-theme .shop-new-tag { position: absolute;
 .open-confirm-go:disabled { opacity: .45; }
 
 /* Multi-open line-up: the bags stand in rows over the darkened shop. Tap or swipe across to open. */
+/* Under the opening animation (every .modal-layer is forced to 9999), or the animation plays hidden
+   behind the bags and taps can never reach it, which locks the screen. */
+.modal-layer.multi-open { z-index: 9990 !important; }
 .modal-layer.multi-open { background: rgba(0, 0, 0, .8); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); touch-action: none; user-select: none; }
 .multi-open-back, .multi-open-all { position: absolute; top: 14px; border: 2px solid #090908; border-radius: 8px; padding: 8px 16px; color: #fff !important; font-size: 15px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; box-shadow: 0 3px 0 #090908; }
 .multi-open-back { left: 14px; background: #3a3730; }
@@ -5246,8 +5249,9 @@ main.breadlet-blue-theme.breadlet-blue-theme .shop-new-tag { position: absolute;
 @keyframes multi-open-wiggle { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg) scale(1.05); } }
 @keyframes multi-open-reveal { from { transform: scale(.6); } }
 @media (max-width: 640px) {
-  .multi-open-row { gap: 6px; }
-  .multi-open-rows { gap: 10px; }
+  /* Phones: one even grid instead of rows of 13 that wrap into 6 / 6 / 1. */
+  .multi-open-rows { display: grid; grid-template-columns: repeat(5, 54px); justify-content: center; gap: 10px 8px; }
+  .multi-open-row { display: contents; }
   .multi-open-cell { width: 54px; }
   .multi-open-cell b { font-size: 9px; }
 }
