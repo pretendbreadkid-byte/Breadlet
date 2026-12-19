@@ -18,7 +18,7 @@ export async function GET() {
   return NextResponse.json({ endsAt: live ? data?.ends_at : null, live, boughtBy: live ? data?.bought_by_name || null : null }, { headers: { 'Cache-Control': 'no-store' } });
 }
 
-// POST: buy a Luck Potion for everyone (15,000 Tokens, 3 hours; more time if one is going).
+// POST: buy a Luck Potion for everyone (10,000 Tokens, 3 hours; more time if one is going).
 export async function POST(request: Request) {
   const client = await createClient();
   if (!client) return NextResponse.json({ error: 'Supabase is not configured.' }, { status: 503 });

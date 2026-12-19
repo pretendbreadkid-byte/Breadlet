@@ -5349,3 +5349,23 @@ main.breadlet-blue-theme.breadlet-blue-theme .shop-new-tag { position: absolute;
 .garden-viewport.is-lite .crop-anim *, .garden-viewport.is-lite .crop-anim *::before { animation: none !important; }
 .garden-viewport.is-lite .crop-wisps { display: none; }
 @media (prefers-reduced-motion: reduce) { .crop-anim *, .crop-anim *::before { animation: none !important; } }
+
+/* No boxes around garden plants: the timer and "Friend's" labels are plain outlined text instead of
+   dark pills, tapping a plant on a phone doesn't flash a grey box, there's no focus outline, and the
+   "near you" glow hugs the plant itself instead of the whole button. */
+.garden-plant { -webkit-tap-highlight-color: transparent; outline: none; }
+.garden-plant:focus, .garden-plant:focus-visible { outline: none; box-shadow: none; }
+.garden-plant .garden-timer, .garden-plant .garden-ready { border: 0; background: none; padding: 0; color: #fff; font-size: .74rem;
+  text-shadow: 0 0 3px #13120F, 0 0 3px #13120F, 0 2px 0 #13120F; }
+.garden-plant .garden-ready { color: #c9f7a8; }
+.garden-plant.is-near { filter: none; }
+.garden-plant.is-near .garden-growth { filter: drop-shadow(0 0 0 #ffd36b) drop-shadow(0 0 7px rgba(255, 211, 107, .95)); }
+
+/* Plant growth animations, more polish: the seed, the shadow and the "it's ready" ring. */
+.crop-shadow { position: absolute; left: 50%; bottom: -2px; height: 10px; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 20, 6, .38), rgba(40, 20, 6, 0)); transform: translateX(-50%); transition: width 1s linear; pointer-events: none; }
+.crop-seed { animation: crop-seed-wiggle 1.2s ease-in-out infinite; }
+.crop-ready-ring { position: absolute; left: 50%; bottom: 20%; width: 70%; aspect-ratio: 1; border: 4px solid rgba(255, 236, 150, .95); border-radius: 50%; transform: translate(-50%, 50%) scale(.2); opacity: 0; pointer-events: none; animation: crop-ready-ring .9s ease-out .15s both; }
+@keyframes crop-seed-wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -4deg; } 75% { rotate: 4deg; } }
+@keyframes crop-ready-ring { 0% { opacity: 1; transform: translate(-50%, 50%) scale(.2); } 100% { opacity: 0; transform: translate(-50%, 50%) scale(1.6); } }
+.crop-seed { transform-origin: 50% 96%; }
+.garden-viewport.is-lite .crop-ready-ring { display: none; }

@@ -5,6 +5,7 @@
 // them anywhere on the two dirt rows, come back and pick them into your basket. Owners invite players
 // with a link and choose who may plant and who may build (place props from the Props shop).
 // Everything that costs or pays is decided by /api/fields.
+import { RIPE_ART } from "./crop-growth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Boxes, Gauge, FlipHorizontal, Minus, Move, Plus, ChevronDown, ChevronUp, Gift, Hammer, Hand, Link2, ShoppingBasket, Sprout, Trash2, UserPlus } from "lucide-react";
@@ -12,7 +13,7 @@ import { useSettings } from "./settings-tab";
 import { WalkChat, WalkerSprite, useWalkWorld } from "./walk-world";
 import {
   DAILY_EARN_LIMIT, GARDEN_TOKEN_ART, MAX_BASKET, PLANT_GAP, PROPS, SEEDS,
-  MAX_PROP_SCALE, MIN_PROP_SCALE, canPlaceProp, cropValue, readyAt, gardenInviteLink, inRow, propNamed, seedNamed, sizeLabel,
+  MAX_PROP_SCALE, MIN_PROP_SCALE, canPlaceProp, cropValue, readyAt, gardenInviteLink, inRow, propNamed, seedNamed, sizeLabel, cropTitle,
   type Crop, type FieldsView, type PlacedProp, type PropKind, type SeedName,
 } from "../../lib/fields";
 import { GardenBook, gardenBookSeen } from "./garden-book";
@@ -45,7 +46,7 @@ const SEED_ART: Record<SeedName, string> = {
 };
 
 type GardenResponse = FieldsView & { tokens?: number; message?: string; breadlet?: string; payout?: number; crop?: Crop; gardenTokensEarned?: number };
-const cropName = (crop: Crop) => `${sizeLabel(crop.size)} ${crop.seed}`;
+const cropName = (crop: Crop) => cropTitle(crop);
 
 export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onExit, artFor }: {
   player: { id: string; username: string; equipped: string; chatMutedUntil?: string; trustLevel?: number };
@@ -324,7 +325,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
   });
 
   const hint = placing ? `Click the grass to place your ${placing} · Esc to stop`
-    : nearestPlant && nearestSeed && nearestMine && nearestReady ? `Press E to pick your ${nearestPlant.size ? `${sizeLabel(nearestPlant.size)} ` : ""}${nearestSeed.name}`
+    : nearestPlant && nearestSeed && nearestMine && nearestReady ? `Press E to pick your ${nearestPlant.size ? cropTitle({ seed: nearestSeed.name, size: nearestPlant.size }) : nearestSeed.name}`
     : canPlantHere ? `Press E or click a row to plant a ${selected} seed`
     : nearestPlant && nearestSeed ? (nearestMine ? `${nearestSeed.name} ready in ${clock(readyAt(nearestPlant, nearestSeed) - now)}` : `${nearestPlant.plantedByName || fields?.owner.username}'s ${nearestSeed.name}`)
     : selected && fields && !fields.canPlant ? `Only players ${fields.owner.username} allows can plant here`
@@ -460,7 +461,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
 
           {!lite && <Ambient />}
           {walkers.map((walker) => <WalkerSprite key={walker.id} walker={walker} isMe={walker.id === player.id} artFor={artFor} />)}
-          {held && !digging && <img data-follow-me data-follow-dx="30" data-follow-dy="-34" src={artFor(held.seed)} alt="" className="garden-held" style={{ left: 0, top: 0 }} draggable={false} />}
+          {held && !digging && <img data-follow-me data-follow-dx="30" data-follow-dy="-34" src={RIPE_ART[held.seed]} alt="" className="garden-held" style={{ left: 0, top: 0 }} draggable={false} />}
           {digging > 0 && <span key={digging} data-follow-me data-follow-dx="34" data-follow-dy="-30" className="garden-trowel" style={{ left: 0, top: 0 }} aria-hidden="true"><img src="/assets/garden/trowel.webp" alt="" draggable={false} /></span>}
           {held && Object.values(others).map((walker) => (
             <div key={walker.id} className="garden-give" style={{ left: walker.x, top: walker.y, zIndex: 3000 + Math.round(walker.y) }}
@@ -468,7 +469,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
               <span className="garden-give-hit" aria-hidden="true" />
               {giveTo === walker.id && (
                 <div className="garden-give-pop" role="dialog" aria-label={`Give to ${walker.username}`}>
-                  <img src={artFor(held.seed)} alt="" />
+                  <img src={RIPE_ART[held.seed]} alt="" />
                   <span>Give your <b>{cropName(held)}</b> to <b>{walker.username}</b>?</span>
                   <button type="button" disabled={busy} onClick={() => give(walker.id)}><Gift size={16} />Give</button>
                 </div>
@@ -478,7 +479,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
           {floaters.map((item) => item.kind === "puff"
             ? <span key={item.id} className="garden-puff" style={{ left: item.x, top: item.y }} aria-hidden="true"><i /><i /><i /><i /><i /></span>
             : item.kind === "crop" && item.seed
-            ? <span key={item.id} className="garden-floater" style={{ left: item.x, top: item.y }}><img src={artFor(item.seed)} alt="" className="garden-floater-crop" />{item.text}</span>
+            ? <span key={item.id} className="garden-floater" style={{ left: item.x, top: item.y }}><img src={RIPE_ART[item.seed as SeedName]} alt="" className="garden-floater-crop" />{item.text}</span>
             : <span key={item.id} className="garden-floater" style={{ left: item.x, top: item.y }}><span className="garden-burst" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span><img src="/assets/token.svg" alt="" />{item.text}</span>)}
         </div>
       </div>
@@ -556,7 +557,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
               ))}
               <span className="garden-pouch-divider" aria-hidden="true" />
               <button type="button" onClick={handSlot} className={`garden-pouch-slot garden-hand-slot${held ? " is-holding is-selected" : ""}${panel === "basket" ? " is-open" : ""}`} title={held ? `Holding a ${cropName(held)}. Hover a player to give it · click to put away (${SEEDS.length + 1})` : `Basket: pick a crop to hold (${SEEDS.length + 1})`}>
-                {held ? <img src={artFor(held.seed)} alt="" /> : <ShoppingBasket size={30} />}
+                {held ? <img src={RIPE_ART[held.seed]} alt="" /> : <ShoppingBasket size={30} />}
                 <b>{crops.length}</b>
                 <small>{SEEDS.length + 1}</small>
               </button>
@@ -577,7 +578,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
           <div className="garden-pick-stage">
             <span className="garden-pick-rays" aria-hidden="true" />
             <span className="garden-pick-burst" aria-hidden="true">{Array.from({ length: 10 }, (_, index) => <i key={index} style={{ "--a": `${index * 36}deg` } as React.CSSProperties} />)}</span>
-            <img src={artFor(picked.breadlet || picked.crop.seed)} alt="" className="garden-pick-art" draggable={false} />
+            <img src={picked.breadlet ? artFor(picked.breadlet) : RIPE_ART[picked.crop.seed]} alt="" className="garden-pick-art" draggable={false} />
           </div>
           <div className="garden-pick-text">
             <small>{picked.breadlet ? "WOW! A Breadlet grew!" : "You picked"}</small>
@@ -614,10 +615,10 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
                   <div className="garden-shop-list">
                     {crops.map((crop) => (
                       <div key={crop.id} className={`garden-shop-row${crop.id === heldId ? " is-held" : ""}`}>
-                        <span className="garden-shop-art"><img src={artFor(crop.seed)} alt="" style={{ scale: String(0.7 + crop.size * 0.25) }} /></span>
+                        <span className="garden-shop-art"><img src={RIPE_ART[crop.seed]} alt="" style={{ scale: String(0.7 + crop.size * 0.25) }} /></span>
                         <span className="garden-shop-info">
                           <b>{cropName(crop)}</b>
-                          <small>Size {crop.size}x · sells for <em>{cropValue(crop.seed, crop.size)}</em></small>
+                          <small>Weighs {sizeLabel(crop.size)} · sells for <em>{cropValue(crop.seed, crop.size)}</em></small>
                           {crop.from && <small>A gift from {crop.from}</small>}
                         </span>
                         <span className="garden-shop-buy">

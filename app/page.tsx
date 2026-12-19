@@ -54,7 +54,6 @@ import { NetworkBansPanel } from "./components/network-bans";
 import { SERVER_COMMANDS, commandsFor, type ChatCommand } from "../lib/chat-commands";
 import { calmText } from "../lib/chat-filter";
 import { BreadletsPictureIcon, ChatIcon, GavelIcon, GoodybagsPictureIcon, RoundStarIcon, SwordsIcon, TrophyIcon } from "./components/nav-icons";
-import { ButterflyCatch, GardenChooser } from "./components/butterfly-catch";
 import { ADMIN_USERNAME, BAN_MODERATOR_USERNAMES, LIMITED_MODERATOR_USERNAMES, MODERATOR_USERNAMES } from "../lib/admin-access";
 import { onlyTopTokenBadge } from "../lib/badges";
 import type { BlockedPlayer } from "../lib/blocks";
@@ -848,12 +847,6 @@ function MainPage() {
   useEffect(() => {
     if (gardenVisit && gardenPlayerId) setTab("games");
   }, [gardenVisit, gardenPlayerId]);
-  // The Garden button opens a chooser: the Breadlet Garden or Butterfly Catching (both on this tab).
-  const [gardenChooser, setGardenChooser] = useState(false);
-  const [gamesMode, setGamesMode] = useState<"garden" | "butterflies">("garden");
-  useEffect(() => {
-    if (gardenVisit) setGamesMode("garden");
-  }, [gardenVisit]);
   const leaveGarden = () => {
     if (gardenVisit) {
       const url = new URL(window.location.href);
@@ -2225,7 +2218,8 @@ function MainPage() {
   const goTab = (id: Tab) => {
     setHomeOpen(false);
     setMoreOpen(false);
-    if (id === "games") setGardenChooser(true);
+    // The Garden button goes straight to your garden (Butterfly Catching was removed).
+    if (id === "games") setTab("games");
     else if (id === "inbox") setInboxOpen(true);
     else if (id === "news") setNewsOpen(true);
     else if (id === "other") setOtherOpen((open) => !open);
@@ -2604,9 +2598,7 @@ function MainPage() {
           {tab === "resources" && <ResourcesTab open={(resource) => setTab(resource)} />}
           {tab === "bank" && <TokenBankTab isGuest={isGuest} />}
           {tab === "event" && <EventTab isGuest={isGuest} onBought={() => void refreshPlayerFromServer({ full: true })} />}
-          {gardenChooser && <GardenChooser onClose={() => setGardenChooser(false)} onPick={(mode) => { setGardenChooser(false); setGamesMode(mode); setTab("games"); }} />}
-          {tab === "games" && gamesMode === "butterflies" && !gardenVisit && !kidMode && !isGuest && player.id && <ButterflyCatch player={{ id: player.id, username: player.username, equipped: player.equipped, chatMutedUntil: player.chatMutedUntil }} artFor={artFor} onBalance={(tokens) => setPlayer((current) => current ? { ...current, tokens } : current)} onExit={leaveGarden} onGarden={() => setGamesMode("garden")} />}
-          {tab === "games" && (gamesMode === "garden" || gardenVisit) && !kidMode && !isGuest && player.id && <FieldsTab player={{ id: player.id, username: player.username, equipped: player.equipped, chatMutedUntil: player.chatMutedUntil }} gardenId={gardenVisit && gardenVisit !== player.id ? gardenVisit : undefined} tokens={player.tokens} onBalance={(tokens) => setPlayer((current) => current ? { ...current, tokens } : current)} onBreadlet={() => void refreshPlayerFromServer()} onExit={leaveGarden} artFor={artFor} />}
+          {tab === "games" && !kidMode && !isGuest && player.id && <FieldsTab player={{ id: player.id, username: player.username, equipped: player.equipped, chatMutedUntil: player.chatMutedUntil }} gardenId={gardenVisit && gardenVisit !== player.id ? gardenVisit : undefined} tokens={player.tokens} onBalance={(tokens) => setPlayer((current) => current ? { ...current, tokens } : current)} onBreadlet={() => void refreshPlayerFromServer()} onExit={leaveGarden} artFor={artFor} />}
           {tab === "admin" && adminUnlocked && (
             <AdminTab
               player={player}
@@ -3396,7 +3388,7 @@ function rarityFor(name: string) {
   );
 }
 
-// Luck Potion (replaces Power Hour), first thing on the top shelf of the shop, like the limited flag. Any player can buy one for 15,000 Tokens:
+// Luck Potion (replaces Power Hour), the last thing on the bottom shelf of the shop. Any player can buy one for 10,000 Tokens:
 // everyone gets up to 3x luck on Legendary and rarer pulls for 3 hours (buying more adds time).
 function LuckPotionButton({ isGuest, onBought }: { isGuest: boolean; onBought: () => void }) {
   const [now, setNow] = useState(() => Date.now());
@@ -3556,12 +3548,12 @@ function CapsulesTab({
   const ownedNames = new Set(inventory);
   const progressFor = (capsule: Capsule) => ({ owned: capsule.pool.filter((reward) => ownedNames.has(reward.name)).length, total: capsule.pool.length });
   const limitedItems = limitedItemsOnSale(now.getTime());
-  // limited: Ted's limited Breadlets go on the first shelf only.
-  const cabinet = (label: string, bags: Capsule[], soldOut: boolean, limited = true) => (
+  // limited: Ted's limited Breadlets go on the first shelf only. potion: the Luck Potion sits at the
+  // very end of the last shelf.
+  const cabinet = (label: string, bags: Capsule[], soldOut: boolean, limited = true, potion = false) => (
     <section className={`shop-cabinet ${soldOut ? "is-sold-out" : ""}`} aria-label={label}>
       <div className="shop-cabinet-sign" onClick={() => clickCabinetSign(label)}><span>{label}</span></div>
       <div className="shop-cabinet-shelves">
-        {!soldOut && limited && <LuckPotionButton isGuest={isGuest} onBought={onPotionBought} />}
         {!soldOut && limited && limitedItems.map((item) => (
           <button key={item.name} type="button" onClick={() => { setLimitedItem(item); setLimitedState({ busy: false, error: "", bought: false }); }} className="shop-shelf-bag shop-shelf-limited" data-name={item.name} aria-label={`Buy ${item.name}`}>
             <img src={item.art} alt="" className="shop-shelf-art" />
@@ -3579,6 +3571,7 @@ function CapsulesTab({
             {(() => { const progress = progressFor(capsule); return <span className={`shop-collect-tag${progress.owned === progress.total ? " is-complete" : ""}`} title="Breadlets you've collected from this bag">{progress.owned}/{progress.total}</span>; })()}
           </button>
         ))}
+        {!soldOut && potion && <LuckPotionButton isGuest={isGuest} onBought={onPotionBought} />}
       </div>
     </section>
   );
@@ -3597,8 +3590,8 @@ function CapsulesTab({
         </div>
       </div>
       <div className="shop-cabinets">
-        {cabinet("Goodybags", firstShelf, false)}
-        {secondShelf.length > 0 && cabinet("More Goodybags", secondShelf, false, false)}
+        {cabinet("Goodybags", firstShelf, false, true, secondShelf.length === 0)}
+        {secondShelf.length > 0 && cabinet("More Goodybags", secondShelf, false, false, true)}
       </div>
       <div className="shop-floor" aria-hidden="true" />
       {limitedItem && (

@@ -749,11 +749,11 @@ export const legacyCapsules: Capsule[] = [
   },
 ];
 
-// Luck Potion (replaces Power Hour): any player can buy one for 15,000 Tokens and it gives everyone
+// Luck Potion (replaces Power Hour): any player can buy one for 10,000 Tokens and it gives everyone
 // up to 3x luck on Goodybags for 3 hours (buying more adds time). When it ends is kept on the server
 // (migration 0125, app/api/luck-potion); the server passes `boosted` when it rolls, so it can't be faked.
 export const LUCK_POTION_LUCK = 3;
-export const LUCK_POTION_PRICE = 15000;
+export const LUCK_POTION_PRICE = 10000;
 export const LUCK_POTION_HOURS = 3;
 export const luckPotionLive = (endsAt: string | number | null | undefined, now = Date.now()) => Boolean(endsAt) && new Date(endsAt as string | number).getTime() > now;
 // Opening a bag and selling what's inside must always lose Tokens on average, or players farm

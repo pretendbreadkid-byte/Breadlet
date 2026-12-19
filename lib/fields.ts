@@ -81,9 +81,15 @@ export const MAX_BASKET = 60;
 // Sizes run 0.6x to 2x, mostly near the small end, so a giant one is a nice surprise.
 export const MIN_SIZE = 0.6;
 export const MAX_SIZE = 2;
-export const rollSize = (random: number) => Math.round((MIN_SIZE + (MAX_SIZE - MIN_SIZE) * random ** 2) * 100) / 100;
+export const rollSize = (random: number) => Math.round((MIN_SIZE + (MAX_SIZE - MIN_SIZE) * random ** 2) * 1000) / 1000;
 export const cropValue = (seed: SeedName, size: number) => Math.max(1, Math.round((seedNamed(seed)?.payout || 0) * size));
-export const sizeLabel = (size: number) => size >= 1.8 ? "Giant" : size >= 1.45 ? "Huge" : size >= 1.15 ? "Big" : size >= 0.85 ? "Normal" : size >= 0.7 ? "Small" : "Tiny";
+// Every crop has a weight from 1 to 1000 lb, worked out from its size (so heavier crops sell for more,
+// and most are on the light side, like sizes).
+export const cropWeight = (size: number) => Math.max(1, Math.min(1000, Math.round(1 + 999 * (size - MIN_SIZE) / (MAX_SIZE - MIN_SIZE))));
+export const sizeLabel = (size: number) => `${cropWeight(size).toLocaleString()} lb`;
+// What a picked crop is called: the Pumpkin Dragon seed grows a Jack o' Lantern.
+export const cropLabel = (seed: SeedName) => (seed === "Pumpkin Dragon" ? "Jack o' Lantern" : seed);
+export const cropTitle = (crop: { seed: SeedName; size: number }) => `${cropLabel(crop.seed)} (${sizeLabel(crop.size)})`;
 
 // The garden's own money: you get Garden Tokens for every crop you pick, and spend them on props.
 export const GARDEN_TOKEN_ART = "/assets/garden/garden-token.svg";
