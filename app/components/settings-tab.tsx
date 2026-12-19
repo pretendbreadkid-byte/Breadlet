@@ -308,7 +308,7 @@ export function SettingsTab({ username, onLogout, isGuest, onRenamed, kidMode = 
           <>
             <p className="mb-5 text-[#c9c7c0]">Try things that aren&apos;t finished yet. They only change this device.</p>
             {renderRows([
-              { key: "plantGrowthAnimations", title: "Plant growth animations", description: "Crops in the Garden grow smoothly: they get bigger, sway in the breeze and pop up out of the soil at each stage." },
+              { key: "plantGrowthAnimations", title: "Plant growth animations", description: "Every crop in the Garden grows its own way: carrots push up out of the soil, pumpkins swell on a vine, avocados swing from a little tree, ghost peppers fade in and float." },
               { key: "multiOpenBeta", title: "Open lots of bags at once", description: "Pick how many bags to open (up to 25). They line up on one screen and you tap each one to open it, or open them all at once." },
             ])}
           </>

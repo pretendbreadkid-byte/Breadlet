@@ -3,7 +3,8 @@
 // Everything you see in the Breadlet Garden that isn't game logic: the meadow, the fence,
 // butterflies and every crop's growth stages. Outside the fence it's just grass.
 // fields-world.tsx places these and handles walking, planting and harvesting.
-import { memo, useRef, type CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
+import { AnimatedCrop, RIPE_ART } from "./crop-growth";
 import { GARDEN, GATE, ROWS, propNamed, type PlacedProp, type SeedName } from "../../lib/fields";
 export { GARDEN, GATE, ROWS };
 
@@ -244,17 +245,20 @@ export function BedArt() {
   return <img src="/assets/garden/plot.svg" alt="" className="garden-bed-art" draggable={false} />;
 }
 
-// Each crop's growth frames: the last one is the ready crop, the others play out while it grows.
-const frames = (name: string, count: number) => Array.from({ length: count }, (_, index) => `/assets/garden/${name}-${index + 1}.svg?v=2`);
+// Each crop's growth frames: the last one is the ready crop (the new pictures in /assets/garden/ripe),
+// the others play out while it grows. With Plant growth animations on (Beta) crops grow with
+// AnimatedCrop instead (crop-growth.tsx).
+const frames = (name: string, count: number, seed: SeedName) => [...Array.from({ length: count - 1 }, (_, index) => `/assets/garden/${name}-${index + 1}.svg?v=2`), RIPE_ART[seed]];
 const CROP_FRAMES: Record<SeedName, string[]> = {
-  Carrot: frames("carrot", 5),
-  Potato: frames("potato", 3),
-  Pumpkin: frames("pumpkin", 4),
-  Avocado: frames("avocado", 4),
-  "Pumpkin Dragon": frames("pumpkin-dragon", 4),
+  Carrot: frames("carrot", 5, "Carrot"),
+  Potato: frames("potato", 3, "Potato"),
+  Pumpkin: frames("pumpkin", 4, "Pumpkin"),
+  Avocado: frames("avocado", 4, "Avocado"),
+  // The Pumpkin Dragon seed grows a Jack o' Lantern: a pumpkin growing, then the carved one.
+  "Pumpkin Dragon": frames("pumpkin", 4, "Pumpkin Dragon"),
   // Peppers: sprout, young plant, grown plant (shown again while the next peppers grow), with peppers.
-  Pepper: ["/assets/garden/pepper-1.webp?v=2", "/assets/garden/pepper-2.svg?v=2", "/assets/garden/pepper-3.svg?v=2", "/assets/garden/pepper-4.svg?v=2"],
-  "Ghost Pepper": frames("ghost-pepper", 4),
+  Pepper: ["/assets/garden/pepper-1.webp?v=2", "/assets/garden/pepper-2.svg?v=2", "/assets/garden/pepper-3.svg?v=2", RIPE_ART.Pepper],
+  "Ghost Pepper": frames("ghost-pepper", 4, "Ghost Pepper"),
 };
 
 // The fully grown picture of a crop (for the basket and your hand).
@@ -270,35 +274,13 @@ const growthStage = (count: number, progress: number) => {
 };
 
 // size: once it's grown the crop shows at its size (a bit toned down so giants still fit the bed).
-// animated (Settings > Beta > Plant growth animations): the crop grows smoothly instead of
-// jumping from picture to picture (see GrowingCrop).
-export function CropArt({ seed, progress, size = 1, animated = false }: { seed: SeedName; progress: number; size?: number; animated?: boolean }) {
+// animated (Settings > Beta > Plant growth animations): each crop grows with its own animation
+// instead of jumping from picture to picture (see crop-growth.tsx).
+// regrow: for plants that keep fruiting, how far their next crop is (0 to 1).
+export function CropArt({ seed, progress, size = 1, animated = false, regrow }: { seed: SeedName; progress: number; size?: number; animated?: boolean; regrow?: number }) {
   const list = CROP_FRAMES[seed];
   const ready = progress >= 1;
-  if (animated) return <GrowingCrop frames={list} progress={progress} size={size} />;
+  if (animated) return <AnimatedCrop seed={seed} progress={progress} size={size} regrow={regrow} />;
   const { frame } = growthStage(list.length, progress);
   return <img src={list[frame]} alt="" className={`garden-growth${ready ? " is-ready" : ""}`} style={ready ? { scale: String(0.75 + size * 0.3) } : undefined} draggable={false} />;
 }
-
-// The animated growth. Every frame of the crop is stacked up (so they're loaded before they're
-// needed) and only the current one shows:
-//  - within a frame the plant slowly gets bigger (72% to 100%) and sways in the breeze;
-//  - each new frame pops up out of the soil with a little puff of dirt while the old one fades;
-//  - when it's ready it does a happy squash-and-stretch and then sits still with the sparkles.
-function GrowingCrop({ frames: list, progress, size }: { frames: string[]; progress: number; size: number }) {
-  const ready = progress >= 1;
-  const { frame, through } = growthStage(list.length, progress);
-  const grow = ready ? 0.75 + size * 0.3 : 0.72 + 0.28 * through;
-  // Dirt only puffs when the crop moves to a new frame, not when the garden first loads.
-  const firstFrame = useRef(frame);
-  const changed = frame !== firstFrame.current;
-  return (
-    <span className={`garden-growth garden-grow${ready ? " is-ready" : ""}`} style={{ "--grow": grow } as CSSProperties} aria-hidden="true">
-      <span className="garden-grow-sway">
-        {list.map((src, index) => <img key={src} src={src} alt="" draggable={false} className={`garden-grow-frame${index === frame ? " is-on" : ""}${index === list.length - 1 ? " is-last" : ""}`} />)}
-      </span>
-      {changed && <span key={frame} className="garden-grow-dirt"><i /><i /><i /><i /><i /></span>}
-    </span>
-  );
-}
-

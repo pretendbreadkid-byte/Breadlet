@@ -383,6 +383,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
             if (!seed) return null;
             // Pepper plants waiting for their next peppers show the grown plant without fruit.
             const progress = plant.regrowAt ? (now >= plant.regrowAt ? 1 : 0.999) : Math.min(1, (now - plant.plantedAt) / seed.growMs);
+            const regrow = plant.regrowAt && seed.regrowMs && now < plant.regrowAt ? 1 - (plant.regrowAt - now) / seed.regrowMs : undefined;
             const ready = progress >= 1;
             const theirs = (plant.plantedBy || ownerKey) !== player.id;
             const isNearest = nearestPlantId === plant.id;
@@ -391,7 +392,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
                 aria-label={ready ? `Pick ${plant.seed}` : `${plant.seed} growing`}
                 className={`garden-plant${ready ? " is-ready" : ""}${isNearest ? " is-near" : ""}${theirs ? " is-theirs" : ""}`} style={{ left: plant.x, top: plant.y, zIndex: Math.round(plant.y) }}>
                 <span className="garden-mound" aria-hidden="true" />
-                <CropArt seed={seed.name} progress={progress} size={plant.size} animated={smoothGrowth} />
+                <CropArt seed={seed.name} progress={progress} size={plant.size} animated={smoothGrowth} regrow={regrow} />
                 {ready && <span className="garden-sparkles" aria-hidden="true"><i /><i /><i /><i /></span>}
                 {!ready && <span className="garden-timer">{theirs ? `${plant.plantedByName || "Friend"} · ` : ""}{clock(readyAt(plant, seed) - now)}</span>}
                 {ready && theirs && <span className="garden-ready">{plant.plantedByName || "Friend"}&apos;s</span>}
