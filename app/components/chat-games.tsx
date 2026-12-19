@@ -31,7 +31,6 @@ export async function postGameAction(body: Record<string, unknown>): Promise<{ o
 
 export function GamesMenu({ onError, onAsk }: { onError: (message: string) => void; onAsk: (question: string) => void | Promise<void> }) {
   const [open, setOpen] = useState(false);
-  const [bet, setBet] = useState("100");
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -73,14 +72,6 @@ export function GamesMenu({ onError, onAsk }: { onError: (message: string) => vo
           </form>
           <button disabled={busy} className={option} onClick={() => void run({ action: "wordrace_start" })}>Word Race<span className="block text-xs font-bold text-white/60">First to type the word wins 5 Tokens</span></button>
           <button disabled={busy} className={option} onClick={() => void run({ action: "unscramble_start" })}>Unscramble<span className="block text-xs font-bold text-white/60">Unscramble the word for 5 Tokens</span></button>
-          <div className="rounded-xl bg-[#27251F] p-2">
-            <p className="px-1 text-sm font-black">Coin Flip</p>
-            <p className="px-1 pb-2 text-xs font-bold text-white/60">Both players put in the bet. Winner takes the pot.</p>
-            <div className="flex gap-2">
-              <input value={bet} onChange={(event) => setBet(event.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" aria-label="Bet in Tokens" className="min-w-0 flex-1 rounded-lg bg-[#13120F] px-3 py-2 text-sm font-bold text-white outline-none" />
-              <button disabled={busy} onClick={() => void run({ action: "coinflip_start", bet: Number(bet) })} className="rounded-lg bg-[#e9bd67] px-3 py-2 text-sm font-black text-[#13120F] disabled:opacity-50">Start</button>
-            </div>
-          </div>
         </div>
       )}
       <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="rounded-xl border border-[#3c3a34] bg-[#13120F] px-4 py-3 font-black text-[#e9bd67] hover:bg-[#27251F]">Games</button>

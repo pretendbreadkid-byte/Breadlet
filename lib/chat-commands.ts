@@ -1,5 +1,5 @@
 // Slash commands for chat. The chat box shows the ones a player can use when they type "/".
-// "everyone" commands run in the chat box itself (/ai goes to chat, /accept and /cancel to the
+// "everyone" commands run in the chat box itself (/ai goes to chat, /cancel to the
 // games API); mod and admin commands run on the server at /api/chat/command.
 // 'mod' = admins, full moderators and ban moderators; 'ban' = admins and ban moderators.
 export type ChatCommandRole = 'everyone' | 'mod' | 'ban' | 'admin';
@@ -7,10 +7,9 @@ export type ChatCommand = { name: string; usage: string; description: string; ro
 
 export const CHAT_COMMANDS: ChatCommand[] = [
   { name: 'ai', usage: '/ai <question>', description: 'Ask Breadlet a question', role: 'everyone' },
-  { name: 'accept', usage: '/accept', description: 'Join the open coin flip', role: 'everyone' },
   { name: 'cancel', usage: '/cancel', description: 'Cancel your game', role: 'everyone' },
   // Stats (app/api/chat/stats): also !me, !<player>, !mycoinflips and !coinflips <player>.
-  { name: 'leaderboard', usage: '/leaderboard', description: 'Players with the most coin flips and their win ratio (only you see it). Also try !me, !<player>, !mycoinflips, !coinflips <player>', role: 'everyone' },
+  { name: 'leaderboard', usage: '/leaderboard', description: 'Coin Flip hall of fame: who flipped the most before it was retired, and their win ratio (only you see it). Also try !me, !<player>, !mycoinflips, !coinflips <player>', role: 'everyone' },
   { name: 'mute', usage: '/mute <player> [minutes]', description: 'Time a player out of chat (30 minutes if no time given)', role: 'mod' },
   { name: 'unmute', usage: '/unmute <player>', description: 'End a player\'s chat timeout', role: 'mod' },
   { name: 'ban', usage: '/ban <player> [hours] [reason]', description: 'Ban a player (permanent if no hours given)', role: 'ban' },

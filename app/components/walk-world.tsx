@@ -80,12 +80,16 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide }: { r
       // Tell newcomers where we are right now.
       .on("presence", { event: "join" }, () => broadcastPosition(true))
       .on("broadcast", { event: "move" }, ({ payload }) => {
+        // Your own account open somewhere else (another tab or device) sends moves with your id.
+        // Drawing those would pull your Breadlet away from where you walk (and the camera follows).
+        if (!payload?.id || payload.id === player.id) return;
         const spot = clampRef.current(Number(payload.x) || 0, Number(payload.y) || 0);
         const facing: 1 | -1 = payload.facing === -1 ? -1 : 1;
         targetsRef.current[payload.id] = { ...spot, facing };
         setOthers((current) => current[payload.id] ? { ...current, [payload.id]: { ...current[payload.id], ...spot, facing } } : current);
       })
       .on("broadcast", { event: "chat" }, ({ payload }) => {
+        if (!payload?.id || payload.id === player.id) return;
         const text = cleanBubble(String(payload.text || ""));
         if (!text) return;
         setOthers((current) => current[payload.id] ? { ...current, [payload.id]: { ...current[payload.id], bubble: { text, at: Date.now() } } } : current);
@@ -167,6 +171,7 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide }: { r
     // Other players glide toward where they last said they were.
     const blend = 1 - Math.exp(-seconds * 12);
     for (const [id, target] of Object.entries(targetsRef.current)) {
+      if (id === mine.id) continue;
       const shown = shownRef.current[id] || (shownRef.current[id] = { x: target.x, y: target.y });
       const gap = Math.hypot(target.x - shown.x, target.y - shown.y);
       if (gap > 400) { shown.x = target.x; shown.y = target.y; } // a big jump (teleport): don't slide across the map

@@ -91,8 +91,8 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
   const [now, setNow] = useState(Date.now());
   // Performance mode (saved in settings): a plainer map with no butterflies or sparkles.
   const { settings: gardenSettings, update: updateSettings } = useSettings();
-  // Settings > Beta: crops grow with an animation instead of jumping between pictures.
-  const smoothGrowth = gardenSettings.plantGrowthAnimations;
+  // Crops always grow with their animation (it was a Beta setting until v1.7).
+  const smoothGrowth = true;
   const lite = gardenSettings.gardenPerformance;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const act = useRef<{ choose: (target: any) => void; viewportPoint: (x: number, y: number) => { x: number; y: number }; post: (body: Record<string, unknown>) => Promise<unknown> }>(null!);

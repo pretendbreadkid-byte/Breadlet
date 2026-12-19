@@ -16,7 +16,7 @@ const faq: { match: RegExp; answer: string }[] = [
   { match: /\b(craft|crafting|material|recycle)\b/i, answer: '🔨 Recycle extra Breadlets into materials, then use the Crafting tab to make new ones.' },
   { match: /\bclans?\b/i, answer: '🛡️ Clans let you team up, donate to a treasury, upgrade your banner and climb the clan leaderboard.' },
   { match: /(refer|referral|invite)/i, answer: '🎟️ Got a referral code from a player? Enter it with the Referral code button in the Market: they get 3 Tokens for every 25 you spend on bags.' },
-  { match: /\b(coin ?flip|word ?race|unscramble|games?)\b/i, answer: '🎮 Tap the Games button for Coin Flip, Word Race and Unscramble. Use /accept to join a flip and /cancel to cancel yours.' },
+  { match: /\b(coin ?flip|word ?race|unscramble|games?)\b/i, answer: '🎮 Tap the Games button for Word Race and Unscramble, and use /cancel to cancel yours. Coin Flip was retired: roll the dice in Breadlet Casino on the Event tab instead.' },
 ];
 
 export function instantAnswer(question: string): string | null {

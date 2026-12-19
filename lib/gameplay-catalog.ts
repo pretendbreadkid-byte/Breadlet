@@ -630,6 +630,25 @@ export const liveCapsules: Capsule[] = [
 ];
 
 export const legacyCapsules: Capsule[] = [
+  // Not a real bag: the Breadlet Casino prizes (lib/casino-event.ts), won on the leaderboard.
+  {
+    name: "Breadlet Casino",
+    price: 0,
+    art: "/assets/breadlets/casino/dice.svg",
+    retired: true,
+    seasonal: true,
+    pool: rewards([
+      ["Slot Machine", "Unique"],
+      ["Dice", "Unique"],
+      ["Red Chip", "Unique"],
+      ["Black Chip", "Unique"],
+    ], {
+      "Slot Machine": "/assets/breadlets/casino/slot-machine.svg",
+      Dice: "/assets/breadlets/casino/dice.svg",
+      "Red Chip": "/assets/breadlets/casino/red-chip.svg",
+      "Black Chip": "/assets/breadlets/casino/black-chip.svg",
+    }),
+  },
   // Not a real bag: the Breadlet Goes Mining prizes (lib/mining-event.ts), won on the leaderboard.
   {
     name: "Breadlet Goes Mining",

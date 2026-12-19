@@ -271,8 +271,9 @@ const badgeDescriptions: Record<string, string> = {
   Birthday: "Happy birthday! Given by an admin on your birthday.",
   "Fall Fiesta": "Earned in the Breadlet Fall Fiesta.",
   Miner: "Finished in the top 500 of Breadlet Goes Mining.",
+  Casino: "Finished in the top 100 of Breadlet Casino, the Coin Flip memorial event.",
   "Breadlet Breaks Bad": "From the Breadlet Breaks Bad event.",
-  "High Roller": "Given to players who do a coin flip over 100K Tokens.",
+  "High Roller": "Given to players who did a coin flip over 100K Tokens, back when Coin Flip was in the game.",
 };
 // Badges an admin can hand out. Token milestones are automatic and kept once earned, OG from the
 // account age, and Owner / Moderator / Admin are tied to the staff usernames, so granting those by hand
@@ -302,6 +303,7 @@ const badgeIconFor = (badge: string) => ({
   Birthday: "/assets/badges/birthday.svg",
   "Fall Fiesta": "/assets/badges/fall-fiesta.svg",
   Miner: "/assets/badges/miner.svg",
+  Casino: "/assets/badges/casino.svg",
   "Breadlet Breaks Bad": "/assets/badges/breadlet-breaks-bad.svg",
   "High Roller": "/assets/badges/high-roller.svg",
 })[badge] || "/assets/badges/verified.svg";
@@ -493,6 +495,11 @@ const artFor = (name: string) =>
     "Gold Coin": "/assets/breadlets/mining/gold-coin.svg",
     "Silver Coin": "/assets/breadlets/mining/silver-coin.svg",
     Pickaxe: "/assets/breadlets/mining/pickaxe.svg",
+    // Breadlet Casino prizes
+    "Slot Machine": "/assets/breadlets/casino/slot-machine.svg",
+    Dice: "/assets/breadlets/casino/dice.svg",
+    "Red Chip": "/assets/breadlets/casino/red-chip.svg",
+    "Black Chip": "/assets/breadlets/casino/black-chip.svg",
     "Autumn Kitsune": "/assets/breadlets/fall-bag/autumn-kitsune.webp",
     // Backyard Bag
     Chalk: "/assets/breadlets/backyard-bag/chalk.webp",
@@ -5618,9 +5625,8 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
     if (!text) return;
     setMessage("");
     announceTyping(true);
-    if (text.toLowerCase() === "/accept" && supabase) {
-      const result = await postGameAction({ action: "coinflip_accept" });
-      setChatError(result.ok ? "" : result.error || "Could not join the coin flip.");
+    if (text.toLowerCase() === "/accept") {
+      setChatError("Coin Flip has been retired. Roll the dice in Breadlet Casino on the Event tab instead!");
       return;
     }
     if (text.toLowerCase() === "/cancel" && supabase) {
@@ -6009,7 +6015,7 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
 /// Breadlets that belong with a bag in the collection and the Bazaar's bag filter, though the bag doesn't
 // give them: the Fall Fiesta leaf shop prizes go with the Fall Bag, the Gnome with the Winter Bag.
 // Retired bags shown in My Breadlets (tagged Retired), so their Breadlets aren't lumped into Misc.
-const RETIRED_IN_COLLECTION = ["Fall Bag", "Breadlet Goes Mining"];
+const RETIRED_IN_COLLECTION = ["Fall Bag", "Breadlet Goes Mining", "Breadlet Casino"];
 // The Breadlet whose outline repeats faintly behind each bag's heading in My Breadlets (one with an
 // easy-to-spot shape, not one drawn on a full square). Bags not listed use their first Breadlet.
 // When each bag came out (first added to the game), for My Breadlets' "Newest bags first" sort.
@@ -6017,13 +6023,13 @@ const BAG_ADDED: Record<string, string> = {
   "Bread Bag": "2026-09-30", "Space Bag": "2026-09-30", "Lost and Found Bag": "2026-09-30", "Food Bag": "2026-09-30",
   "Artifact Bag": "2026-09-30", "Combat Bag": "2026-09-30", "Inventions Bag": "2026-10-05", "Winter Bag": "2026-10-24",
   "Fall Bag": "2026-10-25", "YouTube Bag": "2026-11-05", "Candy Bag": "2026-11-14", "Toxic Bag": "2026-11-22",
-  "Backyard Bag": "2026-11-25", "Breadlet Goes Mining": "2026-11-30", "Retro Pack": "2026-12-06",
+  "Backyard Bag": "2026-11-25", "Breadlet Goes Mining": "2026-11-30", "Retro Pack": "2026-12-06", "Breadlet Casino": "2026-12-18",
 };
 const PACK_SYMBOL: Record<string, string> = {
   "Inventions Bag": "Gears", "Space Bag": "Sun", "Lost and Found Bag": "Car Keys", "Food Bag": "Carrot",
   "Artifact Bag": "Timeglass", "Combat Bag": "Sword", "YouTube Bag": "Microphone", "Bread Bag": "Sour Dough",
   "Candy Bag": "Lollipop", "Toxic Bag": "Toxic Mushroom", "Winter Bag": "Snowman", "Backyard Bag": "Shovel",
-  "Breadlet Goes Mining": "Pickaxe", "Fall Bag": "Fall Leaf", "Retro Pack": "Joystick",
+  "Breadlet Goes Mining": "Pickaxe", "Fall Bag": "Fall Leaf", "Retro Pack": "Joystick", "Breadlet Casino": "Dice",
 };
 const PACK_EXTRAS: Record<string, string[]> = {
   "Fall Bag": FIESTA_SHOP.filter((item) => !item.badge).map((item) => item.name),

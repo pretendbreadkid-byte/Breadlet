@@ -53,8 +53,10 @@ export async function POST(request: Request) {
   const args: Record<string, unknown> = { p_profile_id: user.id, p_action: action };
   await expireUnpickedFlips(admin);
 
-  if (action === 'coinflip_start') {
-    args.p_bet = Math.floor(Number(body.bet) || 0);
+  // Coin Flip was retired in v1.7 (Breadlet Casino is its memorial event). Flips that were
+  // already going can still be picked or cancelled so nobody's bet gets stuck.
+  if (action === 'coinflip_start' || action === 'coinflip_accept') {
+    return NextResponse.json({ error: 'Coin Flip has been retired. Roll the dice in Breadlet Casino on the Event tab instead!' }, { status: 410 });
   } else if (action === 'coinflip_pick') {
     args.p_choice = String(body.choice || '');
   } else if (action === 'wordrace_start' || action === 'unscramble_start') {
@@ -62,7 +64,7 @@ export async function POST(request: Request) {
     args.p_answer = game.answer;
     args.p_display = game.display;
     args.p_hint = game.hint;
-  } else if (action !== 'coinflip_accept' && action !== 'cancel') {
+  } else if (action !== 'cancel') {
     return NextResponse.json({ error: 'Unknown game action.' }, { status: 400 });
   }
 
