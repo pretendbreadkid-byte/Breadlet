@@ -6,12 +6,14 @@ import { SHOWER_MINUTES } from "../../lib/fall-fiesta";
 import { refreshFiesta } from "./fall-fiesta";
 import { refreshMining } from "./mining-event";
 import { GOLD_RUSH_SECONDS, RUSH_MINUTES } from "../../lib/mining-event";
+import { CHIP_RAIN_MAX, CHIP_RAIN_SECONDS, CHIP_RAIN_VALUE } from "../../lib/casino-event";
+import { GAMES_CHANGED_EVENT } from "./chat-games";
 
 // "Admin abuse": live events the owner starts for everyone online (see migration 0058).
 
 type EventKind = "disco" | "barrel_roll" | "announcement" | "bread_rain" | "leaf_shower"
   | "upside_down" | "earthquake" | "snowstorm" | "confetti" | "lights_out" | "ted_jumpscare" | "parade"
-  | "mining_rush" | "gold_rush";
+  | "mining_rush" | "gold_rush" | "chip_rain";
 type AdminEvent = { id: string; kind: EventKind; message: string; created_at: string; ends_at: string };
 
 const MAX_CATCHES = 5;
@@ -72,6 +74,7 @@ export function AdminEventsLayer({ onReward }: { onReward: () => void }) {
   const parade = events.find((event) => event.kind === "parade");
   const announcement = [...events].reverse().find((event) => event.kind === "announcement");
   const rain = events.find((event) => event.kind === "bread_rain");
+  const chipRain = events.find((event) => event.kind === "chip_rain");
 
   return (
     <>
@@ -83,6 +86,7 @@ export function AdminEventsLayer({ onReward }: { onReward: () => void }) {
         </div>
       )}
       {rain && <BreadRain key={rain.id} event={rain} onReward={onReward} />}
+      {chipRain && <ChipRain key={chipRain.id} event={chipRain} />}
       {live("snowstorm") && <Snowstorm />}
       {confetti && <Confetti key={confetti.id} />}
       {live("lights_out") && <LightsOut />}
@@ -150,6 +154,71 @@ function BreadRain({ event, onReward }: { event: AdminEvent; onReward: () => voi
   );
 }
 
+// Chip Rain (migration 0130): poker chips fall; each one caught is Lucky Chips for Breadlet Casino.
+const RAIN_CHIPS = ["/assets/breadlets/casino/red-chip.svg", "/assets/breadlets/casino/black-chip.svg"];
+function ChipRain({ event }: { event: AdminEvent }) {
+  const chips = useMemo(() => Array.from({ length: 22 }, (_, index) => ({
+    id: index,
+    art: RAIN_CHIPS[index % RAIN_CHIPS.length],
+    left: 3 + Math.random() * 90,
+    delay: Math.random() * 6,
+    duration: 3.5 + Math.random() * 3,
+    size: 48 + Math.random() * 26,
+    spin: Math.random() < 0.5 ? -1 : 1,
+  })), []);
+  const [caught, setCaught] = useState<number[]>([]);
+  const [count, setCount] = useState(0);
+  const [pops, setPops] = useState<{ id: number; x: number; y: number; text: string }[]>([]);
+  const busy = useRef(false);
+
+  const pop = (x: number, y: number, text: string) => {
+    const id = Date.now() + Math.random();
+    setPops((current) => [...current, { id, x, y, text }]);
+    window.setTimeout(() => setPops((current) => current.filter((item) => item.id !== id)), 1100);
+  };
+
+  const catchChip = async (chipId: number, x: number, y: number) => {
+    if (busy.current || count >= CHIP_RAIN_MAX) return;
+    busy.current = true;
+    setCaught((current) => [...current, chipId]);
+    const response = await fetch("/api/events/catch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId: event.id, kind: "chip" }) }).catch(() => null);
+    const result = await response?.json().catch(() => null);
+    busy.current = false;
+    if (response?.ok) {
+      setCount(Number(result?.catches) || count + 1);
+      pop(x, y, `+${CHIP_RAIN_VALUE} Lucky Chips`);
+      // The Event tab reloads your Lucky Chips.
+      window.dispatchEvent(new Event(GAMES_CHANGED_EVENT));
+    } else {
+      pop(x, y, result?.error?.includes("over") ? "Too slow!" : "Missed!");
+      if (result?.error?.includes("most chips")) setCount(CHIP_RAIN_MAX);
+    }
+  };
+
+  const done = count >= CHIP_RAIN_MAX;
+  return (
+    <div className="admin-bread-rain admin-chip-rain" aria-label="Chip rain">
+      {!done && chips.filter((chip) => !caught.includes(chip.id)).map((chip) => (
+        <button
+          key={chip.id}
+          type="button"
+          aria-label="Catch chip"
+          className="admin-bread admin-chip"
+          onClick={(click) => void catchChip(chip.id, click.clientX, click.clientY)}
+          style={{ left: `${chip.left}%`, width: chip.size, height: chip.size, animationDelay: `${chip.delay}s`, animationDuration: `${chip.duration}s`, "--bread-spin": chip.spin } as React.CSSProperties}
+        >
+          <img src={chip.art} alt="" draggable={false} />
+        </button>
+      ))}
+      {pops.map((item) => <span key={item.id} className="admin-bread-pop admin-chip-pop" style={{ left: item.x, top: item.y }}>{item.text}</span>)}
+      <p className="admin-rain-counter admin-chip-counter">
+        <img src="/assets/events/casino/chips.svg" alt="" />
+        Chip Rain! {done ? `Max caught: +${CHIP_RAIN_MAX * CHIP_RAIN_VALUE}!` : `${count}/${CHIP_RAIN_MAX} caught`}
+      </p>
+    </div>
+  );
+}
+
 function Snowstorm() {
   const flakes = useMemo(() => Array.from({ length: 70 }, (_, index) => ({ id: index, left: Math.random() * 100, size: 4 + Math.random() * 9, delay: -Math.random() * 10, duration: 6 + Math.random() * 7, drift: (Math.random() - 0.5) * 120 })), []);
   return (
@@ -202,6 +271,7 @@ const EVENT_GROUPS: { title: string; buttons: EventButton[] }[] = [
     { kind: "leaf_shower", emoji: "🍂", label: "Leaf Shower", detail: `${SHOWER_MINUTES} min of leaves for the Fall Fiesta`, tone: "orange" },
     { kind: "mining_rush", emoji: "⛏️", label: "Mining Rush", detail: `An extra ${RUSH_MINUTES}-min rush for Breadlet Goes Mining`, tone: "orange" },
     { kind: "gold_rush", emoji: "🪙", label: "Gold Rush", detail: `${GOLD_RUSH_SECONDS}s where every chunk is gold (5 points)`, tone: "gold" },
+    { kind: "chip_rain", emoji: "🎰", label: "Chip Rain", detail: `${CHIP_RAIN_SECONDS}s of falling chips · +${CHIP_RAIN_VALUE} Lucky Chips each, max ${CHIP_RAIN_MAX * CHIP_RAIN_VALUE}`, tone: "red" },
   ] },
   { title: "Screen chaos", buttons: [
     { kind: "disco", emoji: "🪩", label: "Disco Mode", detail: "Rainbow colors for 60s", tone: "pink" },

@@ -75,10 +75,10 @@ export async function postGameAction(body: Record<string, unknown>): Promise<{ o
 // ---------- The coin (used in the warning, the flip pop-up and the starter) ----------
 function Coin({ size = 96, state = "idle", side = "heads" }: { size?: number; state?: "idle" | "spinning" | "landed"; side?: "heads" | "tails" }) {
   return (
-    <div className={`flip-coin is-${state} lands-${side}`} style={{ width: size, height: size }} aria-hidden="true">
+    <div className={`flip-coin is-${state} lands-${side}`} style={{ width: size, height: size, fontSize: Math.round(size * 0.5) }} aria-hidden="true">
       <div className="flip-coin-inner">
-        <span className="flip-coin-face flip-coin-heads"><img src="/assets/breadlet-icon.svg" alt="" /></span>
-        <span className="flip-coin-face flip-coin-tails"><img src="/assets/token.svg" alt="" /></span>
+        <span className="flip-coin-face flip-coin-heads"><i>♛</i></span>
+        <span className="flip-coin-face flip-coin-tails"><i>★</i></span>
       </div>
     </div>
   );

@@ -3,13 +3,14 @@ import { hasAdminAccess } from '../../../../lib/admin-access';
 import { filterProfanity } from '../../../../lib/chat-filter';
 import { SHOWER_MINUTES } from '../../../../lib/fall-fiesta';
 import { GOLD_RUSH_SECONDS, RUSH_MINUTES } from '../../../../lib/mining-event';
+import { CHIP_RAIN_SECONDS, casinoRunning } from '../../../../lib/casino-event';
 import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 
 // How long each "admin abuse" event lasts, in seconds.
 const DURATIONS: Record<string, number> = {
   disco: 60, barrel_roll: 3, announcement: 10, bread_rain: 45, leaf_shower: SHOWER_MINUTES * 60,
-  mining_rush: RUSH_MINUTES * 60, gold_rush: GOLD_RUSH_SECONDS,
+  mining_rush: RUSH_MINUTES * 60, gold_rush: GOLD_RUSH_SECONDS, chip_rain: CHIP_RAIN_SECONDS,
   upside_down: 15, earthquake: 8, snowstorm: 60, confetti: 6, lights_out: 30, ted_jumpscare: 4, parade: 14,
 };
 
@@ -26,12 +27,13 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}));
   const kind = String(body.kind || '');
   if (!DURATIONS[kind]) return NextResponse.json({ error: 'Unknown event.' }, { status: 400 });
+  if (kind === 'chip_rain' && !casinoRunning()) return NextResponse.json({ error: 'Chip Rain only works while Breadlet Casino is running.' }, { status: 400 });
   const message = filterProfanity(String(body.message || '').trim().slice(0, 120));
   if (kind === 'announcement' && !message) return NextResponse.json({ error: 'Type a message to announce.' }, { status: 400 });
 
   const endsAt = new Date(Date.now() + DURATIONS[kind] * 1000).toISOString();
   const { data, error } = await database.from('admin_events').insert({ kind, message, created_by: user.id, ends_at: endsAt }).select('id, kind, message, created_at, ends_at').single();
-  if (error?.code === '23514') return NextResponse.json({ error: kind.endsWith('_rush') ? 'Run migration 0120 in Supabase to enable mining rushes.' : 'Run migration 0085 in Supabase to enable the new admin abuses.' }, { status: 503 });
+  if (error?.code === '23514') return NextResponse.json({ error: kind === 'chip_rain' ? 'Run migration 0130 in Supabase to enable Chip Rain.' : kind.endsWith('_rush') ? 'Run migration 0120 in Supabase to enable mining rushes.' : 'Run migration 0085 in Supabase to enable the new admin abuses.' }, { status: 503 });
   if (error) return NextResponse.json({ error: error.code === '42P01' ? 'Run migration 0058 in Supabase to enable admin events.' : error.message }, { status: 500 });
   return NextResponse.json(data);
 }

@@ -12,6 +12,11 @@ export const CASINO_ENDS_AT = Date.parse("2027-01-01T06:00:00Z");
 export const CASINO_SHOWN_UNTIL = CASINO_ENDS_AT + 7 * 24 * 3600000;
 
 export const HOURLY_CHIPS = 50;
+// Chip Rain: an admin abuse (app/components/admin-events.tsx, migration 0130). Chips fall for
+// CHIP_RAIN_SECONDS; each catch is worth CHIP_RAIN_VALUE Lucky Chips, up to CHIP_RAIN_MAX catches.
+export const CHIP_RAIN_SECONDS = 45;
+export const CHIP_RAIN_VALUE = 10;
+export const CHIP_RAIN_MAX = 10;
 export const CHIP_NAME = "Lucky Chips";
 
 export const CASINO_ART = {
