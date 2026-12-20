@@ -7,6 +7,8 @@ import { NETWORK_BANNED_MESSAGE, deviceHasAccount, isFingerprintBanned, isNetwor
 import { deviceBanScreen } from '../../../../lib/ban-screen';
 import { isPin, turnOnKidMode } from '../../../../lib/kid-mode';
 import { cleanBirthday } from '../../../../lib/og-badge';
+import { notify } from '../../../../lib/inbox';
+import { REFERRAL_GOAL, cleanSignupCode } from '../../../../lib/referral-signup';
 
 export async function POST(request: Request) {
   const body = await request.json();
@@ -39,6 +41,18 @@ export async function POST(request: Request) {
   if (body.birthday && !birthday) return NextResponse.json({ error: 'Pick a real birthday (month and day).' }, { status: 400 });
   if (suppliedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(suppliedEmail)) {
     return NextResponse.json({ error: 'Enter a valid email address or leave it blank.' }, { status: 400 });
+  }
+
+  // Optional friend's code (lib/referral-signup.ts). A wrong code stops the sign-up so typos get fixed.
+  const referralInput = String(body.referralCode || '').trim();
+  const referralCode = kidAccount ? null : cleanSignupCode(referralInput);
+  let referrer: { id: string } | null = null;
+  if (referralInput && !kidAccount) {
+    if (referralCode) {
+      const { data } = await admin.from('profiles').select('id').eq('stats->>referralCode', referralCode).eq('is_banned', false).maybeSingle();
+      referrer = data || null;
+    }
+    if (!referrer) return NextResponse.json({ error: "That referral code doesn't exist. Check it, or leave it blank." }, { status: 400 });
   }
 
   if (['admin', 'adminxd2', 'breadblook'].includes(username.toLowerCase())) return NextResponse.json({ error: 'That username is already taken.' }, { status: 409 });
@@ -90,5 +104,31 @@ export async function POST(request: Request) {
     if (problem) console.error('[KID_MODE] signup failed:', problem);
   }
 
+  if (created?.user && referrer && referralCode) await creditReferral(admin, request, referrer.id, referralCode, created.user.id, username);
+
   return NextResponse.json({ ok: true });
+}
+
+// Counts a sign-up for the code's owner. Not counted when the new account is on a network the
+// owner has played from (making your own extra accounts at home doesn't count).
+async function creditReferral(admin: any, request: Request, ownerId: string, code: string, newId: string, username: string) {
+  try {
+    const { ipHash, fingerprintHash } = networkIdentity(request);
+    const { data: shared } = await admin.from('account_devices').select('profile_id').eq('profile_id', ownerId).eq('ip_hash', ipHash).limit(1);
+    let sameDevice = Boolean(shared?.length);
+    if (!sameDevice && fingerprintHash) {
+      const { data: print } = await admin.from('account_devices').select('profile_id').eq('profile_id', ownerId).eq('fingerprint_hash', fingerprintHash).limit(1);
+      sameDevice = Boolean(print?.length);
+    }
+    if (sameDevice) return;
+    const { data, error } = await admin.rpc('referral_signup', { p_code: code, p_new_profile_id: newId });
+    if (error) { console.error('[REFERRAL] signup credit failed:', error.message); return; }
+    if (!data?.rewarded) return;
+    const count = Number(data.count) || 0;
+    await notify(admin, ownerId, 'referral', data.recruiter
+      ? { title: 'You got the Recruiter Breadlet!', message: `${username} signed up with your code. That's ${count} players. The Recruiter Breadlet is yours!`, from: username }
+      : { title: `${username} used your referral code`, message: `${Math.min(count, REFERRAL_GOAL)}/${REFERRAL_GOAL} players toward the Recruiter Breadlet.`, from: username });
+  } catch (reason) {
+    console.error('[REFERRAL] signup credit failed:', reason);
+  }
 }

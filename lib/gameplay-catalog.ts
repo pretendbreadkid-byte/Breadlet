@@ -630,6 +630,15 @@ export const liveCapsules: Capsule[] = [
 ];
 
 export const legacyCapsules: Capsule[] = [
+  // Not a real bag: the Refer a Friend reward (lib/referral-signup.ts), for 25 sign-ups with your code.
+  {
+    name: "Refer a Friend",
+    price: 0,
+    art: "/assets/breadlets/referral/recruiter.svg",
+    retired: true,
+    seasonal: true,
+    pool: rewards([["Recruiter", "Unique"]], { Recruiter: "/assets/breadlets/referral/recruiter.svg" }),
+  },
   // Not a real bag: the Breadlet Casino prizes (lib/casino-event.ts), won on the leaderboard.
   {
     name: "Breadlet Casino",

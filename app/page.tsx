@@ -28,6 +28,7 @@ import { DiscordPopup } from "./components/discord-popup";
 import { RobloxPromoPopup } from "./components/roblox-promo-popup";
 import { robloxPromoLive } from "../lib/roblox-promo";
 import { ReferralCodeButton } from "./components/referral-code";
+import { ReferAFriendTab } from "./components/refer-a-friend";
 import { gifInMessage } from "../lib/chat-gifs";
 import { FIESTA_SHOP } from "../lib/fall-fiesta";
 import { TermsGate, TermsModal } from "./components/terms";
@@ -43,7 +44,7 @@ import { Creator, OPEN_CREATOR } from "./components/creator";
 import { BUILD_COMMIT, BUILD_TIME, GAME_VERSION, GAME_VERSION_NOTE } from "../lib/version";
 import { artOverrides } from "../lib/site-edits";
 import { MOVED_ARTWORK_KEYS } from "../lib/asset-moves";
-import { CoinFlipPopup, GamesMenu, postGameAction } from "./components/chat-games";
+import { CoinFlipChatAccept, CoinFlipPopup, GamesMenu, isCoinFlipAnnouncement, postGameAction } from "./components/chat-games";
 import { FieldsTab } from "./components/fields-world";
 import { NewsPanel } from "./components/news-panel";
 import { ReactionButton, ReactionChips, useReactions } from "./components/reactions";
@@ -120,6 +121,7 @@ type Tab =
   | "promo"
   | "resources"
   | "bank"
+  | "referrals"
   | "clan"
   | "crafting"
   | "settings"
@@ -271,9 +273,9 @@ const badgeDescriptions: Record<string, string> = {
   Birthday: "Happy birthday! Given by an admin on your birthday.",
   "Fall Fiesta": "Earned in the Breadlet Fall Fiesta.",
   Miner: "Finished in the top 500 of Breadlet Goes Mining.",
-  Casino: "Finished in the top 100 of Breadlet Casino, the Coin Flip memorial event.",
+  Casino: "Finished in the top 100 of Breadlet Casino, the Lucky Chips coin flip event.",
   "Breadlet Breaks Bad": "From the Breadlet Breaks Bad event.",
-  "High Roller": "Given to players who did a coin flip over 100K Tokens, back when Coin Flip was in the game.",
+  "High Roller": "Given to players who do a coin flip over 100K Tokens.",
 };
 // Badges an admin can hand out. Token milestones are automatic and kept once earned, OG from the
 // account age, and Owner / Moderator / Admin are tied to the staff usernames, so granting those by hand
@@ -500,6 +502,8 @@ const artFor = (name: string) =>
     Dice: "/assets/breadlets/casino/dice.svg",
     "Red Chip": "/assets/breadlets/casino/red-chip.svg",
     "Black Chip": "/assets/breadlets/casino/black-chip.svg",
+    // Refer a Friend reward
+    Recruiter: "/assets/breadlets/referral/recruiter.svg",
     "Autumn Kitsune": "/assets/breadlets/fall-bag/autumn-kitsune.webp",
     // Backyard Bag
     Chalk: "/assets/breadlets/backyard-bag/chalk.webp",
@@ -759,6 +763,12 @@ function MainPage() {
   const [email, setEmail] = useState("");
   // Birthday on sign-up, "MM-DD" (no year), for the Birthday badge.
   const [birthday, setBirthday] = useState("");
+  // A friend's sign-up code (lib/referral-signup.ts). A ?ref=CODE link fills it in.
+  const [referralCode, setReferralCode] = useState("");
+  useEffect(() => {
+    const fromLink = new URLSearchParams(window.location.search).get("ref");
+    if (fromLink) { setReferralCode(fromLink.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16)); setAuthMode("signup"); }
+  }, []);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [kidAccount, setKidAccount] = useState(false);
   const [parentPin, setParentPin] = useState("");
@@ -1313,7 +1323,7 @@ function MainPage() {
           method: "POST",
           signal: AbortSignal.timeout(AUTH_TIMEOUT_MS),
           headers: { "Content-Type": "application/json", "x-breadlet-fp": await deviceFingerprint() },
-          body: JSON.stringify(kidAccount ? { username: username.trim(), password, acceptedTerms, kidAccount: true, parentPin, birthday: /^\d{2}-\d{2}$/.test(birthday) ? birthday : undefined } : { email: email.trim(), username: username.trim(), password, acceptedTerms, birthday: /^\d{2}-\d{2}$/.test(birthday) ? birthday : undefined }),
+          body: JSON.stringify(kidAccount ? { username: username.trim(), password, acceptedTerms, kidAccount: true, parentPin, birthday: /^\d{2}-\d{2}$/.test(birthday) ? birthday : undefined } : { email: email.trim(), username: username.trim(), password, acceptedTerms, referralCode: referralCode.trim() || undefined, birthday: /^\d{2}-\d{2}$/.test(birthday) ? birthday : undefined }),
         });
         const signupBody = await signupResponse.json().catch(() => null);
         if (signupBody?.banScreen) return setBanScreen(signupBody.banScreen);
@@ -2165,6 +2175,8 @@ function MainPage() {
         setEmail={setEmail}
         birthday={birthday}
         setBirthday={setBirthday}
+        referralCode={referralCode}
+        setReferralCode={setReferralCode}
         acceptedTerms={acceptedTerms}
         setAcceptedTerms={setAcceptedTerms}
         kidAccount={kidAccount}
@@ -2602,7 +2614,8 @@ function MainPage() {
               </div>
             </div>
           )}
-          {tab === "resources" && <ResourcesTab open={(resource) => setTab(resource)} />}
+          {tab === "resources" && <ResourcesTab open={(resource) => setTab(resource)} kidMode={kidMode} />}
+          {tab === "referrals" && !kidMode && <ReferAFriendTab isGuest={isGuest} />}
           {tab === "bank" && <TokenBankTab isGuest={isGuest} />}
           {tab === "event" && <EventTab isGuest={isGuest} onBought={() => void refreshPlayerFromServer({ full: true })} />}
           {tab === "games" && !kidMode && !isGuest && player.id && <FieldsTab player={{ id: player.id, username: player.username, equipped: player.equipped, chatMutedUntil: player.chatMutedUntil }} gardenId={gardenVisit && gardenVisit !== player.id ? gardenVisit : undefined} tokens={player.tokens} onBalance={(tokens) => setPlayer((current) => current ? { ...current, tokens } : current)} onBreadlet={() => void refreshPlayerFromServer()} onExit={leaveGarden} artFor={artFor} />}
@@ -2819,6 +2832,8 @@ function LoginScreen({
   setEmail,
   birthday,
   setBirthday,
+  referralCode,
+  setReferralCode,
   acceptedTerms,
   setAcceptedTerms,
   kidAccount,
@@ -2845,6 +2860,8 @@ function LoginScreen({
   setEmail: (value: string) => void;
   birthday: string;
   setBirthday: (value: string) => void;
+  referralCode: string;
+  setReferralCode: (value: string) => void;
   acceptedTerms: boolean;
   setAcceptedTerms: (value: boolean) => void;
   kidAccount: boolean;
@@ -2934,6 +2951,16 @@ function LoginScreen({
           className="mt-2 w-full rounded-xl bg-[#0c3b70] px-4 py-3 text-white outline-none focus:border-[#73c8ff]"
         />}
         {!forgotPassword && authMode === "signup" && <BirthdayPicker value={birthday} onChange={setBirthday} />}
+        {!forgotPassword && authMode === "signup" && !kidAccount && <label className="mt-5 block text-xs font-bold uppercase tracking-widest text-[#eac477]" htmlFor="referral">Friend&apos;s referral code <span className="normal-case tracking-normal text-white/50">(optional)</span></label>}
+        {!forgotPassword && authMode === "signup" && !kidAccount && <input
+          id="referral"
+          value={referralCode}
+          maxLength={16}
+          autoComplete="off"
+          onChange={(event) => setReferralCode(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+          placeholder="Got a friend's code?"
+          className="mt-2 w-full rounded-xl bg-[#0c3b70] px-4 py-3 text-white outline-none focus:border-[#73c8ff]"
+        />}
         {!forgotPassword && authMode === "signup" && !kidAccount && <p className="mt-1 text-xs text-white/55">Without email, you can’t receive password reset links.</p>}
         {!forgotPassword && <label
           className="mt-5 block text-xs font-bold uppercase tracking-widest text-[#eac477]"
@@ -5014,7 +5041,7 @@ function BlookListingsModal({
 }
 
 // Tabs a kid account never sees (Settings > Kid mode).
-const KID_HIDDEN_TABS: Tab[] = ["chat", "market", "clan", "explore", "games"];
+const KID_HIDDEN_TABS: Tab[] = ["chat", "market", "clan", "explore", "games", "referrals"];
 const REVEAL_TIER: Record<string, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4, Mythic: 5, Secret: 6, Unique: 6, Breadled: 6, Chroma: 6 };
 const REVEAL_GLOW: Record<string, string> = { Common: "#cbd5e1", Uncommon: "#4ade80", Rare: "#38bdf8", Epic: "#c084fc", Legendary: "#fbbf24", Mythic: "#f472b6", Secret: "#818cf8", Unique: "#fb923c", Breadled: "#f43f5e", Chroma: "#22d3ee" };
 
@@ -5626,7 +5653,7 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
     setMessage("");
     announceTyping(true);
     if (text.toLowerCase() === "/accept") {
-      setChatError("Coin Flip has been retired. Roll the dice in Breadlet Casino on the Event tab instead!");
+      setChatError("To join a coin flip, press the Accept button under it in chat.");
       return;
     }
     if (text.toLowerCase() === "/cancel" && supabase) {
@@ -5925,6 +5952,7 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
                           <>
                           <div className="chat-message-content-row">
                             {renderMessageContent(item.text, item.isBreadletBot)}
+                            {item.isBreadletBot && !isGuest && isCoinFlipAnnouncement(item.text) && <CoinFlipChatAccept hostId={item.profileId} />}
                             {!isGuest && isReactionTarget(messageId) && <ReactionButton className="chat-message-icon-button" onPick={(emoji) => void react(messageId, emoji)} />}
                             {(item.id != null || isGuest) && (
                               <button type="button" onClick={() => setReplyTarget({ id: item.id ?? `local-${item.user}-${index}`, user: item.user, message: item.text })} aria-label="Reply" title="Reply" className="chat-message-icon-button">
@@ -6015,7 +6043,7 @@ function ChatTab({ openGarden, player, showBadge, giftNotice, clearGiftNotice, i
 /// Breadlets that belong with a bag in the collection and the Bazaar's bag filter, though the bag doesn't
 // give them: the Fall Fiesta leaf shop prizes go with the Fall Bag, the Gnome with the Winter Bag.
 // Retired bags shown in My Breadlets (tagged Retired), so their Breadlets aren't lumped into Misc.
-const RETIRED_IN_COLLECTION = ["Fall Bag", "Breadlet Goes Mining", "Breadlet Casino"];
+const RETIRED_IN_COLLECTION = ["Fall Bag", "Breadlet Goes Mining", "Breadlet Casino", "Refer a Friend"];
 // The Breadlet whose outline repeats faintly behind each bag's heading in My Breadlets (one with an
 // easy-to-spot shape, not one drawn on a full square). Bags not listed use their first Breadlet.
 // When each bag came out (first added to the game), for My Breadlets' "Newest bags first" sort.
@@ -6023,13 +6051,13 @@ const BAG_ADDED: Record<string, string> = {
   "Bread Bag": "2026-09-30", "Space Bag": "2026-09-30", "Lost and Found Bag": "2026-09-30", "Food Bag": "2026-09-30",
   "Artifact Bag": "2026-09-30", "Combat Bag": "2026-09-30", "Inventions Bag": "2026-10-05", "Winter Bag": "2026-10-24",
   "Fall Bag": "2026-10-25", "YouTube Bag": "2026-11-05", "Candy Bag": "2026-11-14", "Toxic Bag": "2026-11-22",
-  "Backyard Bag": "2026-11-25", "Breadlet Goes Mining": "2026-11-30", "Retro Pack": "2026-12-06", "Breadlet Casino": "2026-12-18",
+  "Backyard Bag": "2026-11-25", "Breadlet Goes Mining": "2026-11-30", "Retro Pack": "2026-12-06", "Breadlet Casino": "2026-12-18", "Refer a Friend": "2026-12-19",
 };
 const PACK_SYMBOL: Record<string, string> = {
   "Inventions Bag": "Gears", "Space Bag": "Sun", "Lost and Found Bag": "Car Keys", "Food Bag": "Carrot",
   "Artifact Bag": "Timeglass", "Combat Bag": "Sword", "YouTube Bag": "Microphone", "Bread Bag": "Sour Dough",
   "Candy Bag": "Lollipop", "Toxic Bag": "Toxic Mushroom", "Winter Bag": "Snowman", "Backyard Bag": "Shovel",
-  "Breadlet Goes Mining": "Pickaxe", "Fall Bag": "Fall Leaf", "Retro Pack": "Joystick", "Breadlet Casino": "Dice",
+  "Breadlet Goes Mining": "Pickaxe", "Fall Bag": "Fall Leaf", "Retro Pack": "Joystick", "Breadlet Casino": "Dice", "Refer a Friend": "Recruiter",
 };
 const PACK_EXTRAS: Record<string, string[]> = {
   "Fall Bag": FIESTA_SHOP.filter((item) => !item.badge).map((item) => item.name),
@@ -6249,10 +6277,11 @@ function PromoTab({
     </div>
   );
 }
-function ResourcesTab({ open }: { open: (tab: "promo" | "bank") => void }) {
+function ResourcesTab({ open, kidMode = false }: { open: (tab: "promo" | "bank" | "referrals") => void; kidMode?: boolean }) {
   const resources = [
     { title: "Promo Codes", description: "Redeem a Breadlet code for its reward.", icon: <Percent size={22} />, tab: "promo" as const },
-  { title: "Tokens Bank", description: "See a running total of your Tokens spending.", icon: <img src="/assets/piggy bank.svg" alt="" className="h-7 w-7 object-contain" />, tab: "bank" as const },
+    { title: "Tokens Bank", description: "See a running total of your Tokens spending.", icon: <img src="/assets/piggy bank.svg" alt="" className="h-7 w-7 object-contain" />, tab: "bank" as const },
+    ...(kidMode ? [] : [{ title: "Refer a Friend", description: "Share your sign-up code. Bring 25 players and get the Recruiter Breadlet.", icon: <Gift size={22} />, tab: "referrals" as const }]),
   ];
   return (
     <div className="resources-workspace mx-auto w-full max-w-5xl">

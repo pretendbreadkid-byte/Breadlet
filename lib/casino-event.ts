@@ -1,8 +1,9 @@
-// Breadlet Casino: an event in memory of Coin Flip (retired when this event started). Once every
-// hour (on the hour, UTC) each player can roll the dice; the server rolls it (migration 0128,
-// app/api/events/casino) and you win the face times CHIPS_PER_DOT Lucky Chips. The most Lucky Chips
-// when the event ends wins: top 10 the Slot Machine, top 25 the Dice, top 50 the Red Chip and Black
-// Chip, top 100 the Casino badge (a higher place gets every prize below it too).
+// Breadlet Casino: a Coin Flip event. Once every hour (on the hour, UTC) each player claims
+// HOURLY_CHIPS Lucky Chips (migration 0129, app/api/events/casino), and until the event ends every
+// coin flip (app/api/games) is played with Lucky Chips instead of Tokens. The most Lucky Chips when
+// the event ends wins: top 10 the Slot Machine, top 25 the Dice, top 50 the Red Chip and Black Chip,
+// top 100 the Casino badge (a higher place gets every prize below it too).
+// (It started on Dec 18 with an hourly dice roll; that was swapped for the claim in v1.8.)
 
 export const CASINO_STARTS_AT = Date.parse("2026-12-18T00:00:00Z");
 // Ends at midnight Central on New Year's Eve (the start of January 1, 2027).
@@ -10,7 +11,7 @@ export const CASINO_ENDS_AT = Date.parse("2027-01-01T06:00:00Z");
 // The Event tab keeps showing the final leaderboard for a week after it ends.
 export const CASINO_SHOWN_UNTIL = CASINO_ENDS_AT + 7 * 24 * 3600000;
 
-export const CHIPS_PER_DOT = 10;
+export const HOURLY_CHIPS = 50;
 export const CHIP_NAME = "Lucky Chips";
 
 export const CASINO_ART = {
@@ -31,7 +32,7 @@ export const CASINO_PRIZES = [
 export const CASINO_BADGE_TOP = 100;
 
 const HOUR = 3600000;
-// The hour a roll counts for, and when the next roll unlocks.
+// The hour a claim counts for, and when the next claim unlocks.
 export const rollHourOf = (now: number) => Math.floor(now / HOUR) * HOUR;
 export const nextRollAt = (now: number) => rollHourOf(now) + HOUR;
 

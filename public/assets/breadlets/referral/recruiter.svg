@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="0 0 420 420">
+  <defs>
+    <linearGradient id="crust" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d98a3a"/><stop offset="1" stop-color="#a85a1c"/></linearGradient>
+    <linearGradient id="crumb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7b8"/><stop offset="1" stop-color="#f6cf86"/></linearGradient>
+    <linearGradient id="horn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2432f"/><stop offset="1" stop-color="#b5281b"/></linearGradient>
+    <linearGradient id="sash" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd25a"/><stop offset="1" stop-color="#e8a524"/></linearGradient>
+  </defs>
+  <ellipse cx="200" cy="392" rx="130" ry="16" fill="#000" opacity=".18"/>
+  <!-- bread slice body -->
+  <path d="M86 200 C40 186 40 92 120 78 C150 40 250 40 280 78 C360 92 360 186 314 200 L314 352 Q314 378 288 378 L112 378 Q86 378 86 352 Z" fill="url(#crust)" stroke="#6b3416" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M108 208 C72 196 74 112 134 102 C160 70 240 70 266 102 C326 112 328 196 292 208 L292 342 Q292 358 276 358 L124 358 Q108 358 108 342 Z" fill="url(#crumb)"/>
+  <!-- sash -->
+  <path d="M112 236 L292 318 L292 350 L112 268 Z" fill="url(#sash)" stroke="#9b5a10" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="210" cy="290" r="20" fill="#fff4c4" stroke="#9b5a10" stroke-width="5"/>
+  <path d="M210 278 l4 8 9 1 -7 6 2 9 -8 -5 -8 5 2 -9 -7 -6 9 -1 z" fill="#e8a524"/>
+  <!-- face -->
+  <ellipse cx="160" cy="170" rx="15" ry="19" fill="#3a1d0c"/>
+  <ellipse cx="240" cy="170" rx="15" ry="19" fill="#3a1d0c"/>
+  <circle cx="165" cy="163" r="5" fill="#fff"/>
+  <circle cx="245" cy="163" r="5" fill="#fff"/>
+  <ellipse cx="135" cy="204" rx="16" ry="9" fill="#f29a7a" opacity=".7"/>
+  <ellipse cx="265" cy="204" rx="16" ry="9" fill="#f29a7a" opacity=".7"/>
+  <path d="M178 206 Q200 236 222 206 Z" fill="#7a2a14" stroke="#3a1d0c" stroke-width="6" stroke-linejoin="round"/>
+  <!-- megaphone arm -->
+  <path d="M300 236 Q330 220 338 196" fill="none" stroke="#6b3416" stroke-width="14" stroke-linecap="round"/>
+  <g transform="rotate(-28 340 170)">
+    <path d="M318 154 L392 120 L392 220 L318 186 Z" fill="url(#horn)" stroke="#6b3416" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="300" y="152" width="24" height="36" rx="6" fill="#ffd25a" stroke="#6b3416" stroke-width="8"/>
+    <ellipse cx="392" cy="170" rx="10" ry="50" fill="#ff7a5c" stroke="#6b3416" stroke-width="8"/>
+  </g>
+  <!-- sound lines -->
+  <g stroke="#e8a524" stroke-width="9" stroke-linecap="round" fill="none">
+    <path d="M378 58 Q396 46 402 28"/>
+    <path d="M398 92 Q412 88 416 76"/>
+  </g>
+  <!-- other arm waving -->
+  <path d="M100 236 Q66 226 56 192" fill="none" stroke="#6b3416" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="54" cy="184" r="13" fill="#d98a3a" stroke="#6b3416" stroke-width="7"/>
+</svg>

@@ -2,12 +2,12 @@ import { NextResponse } from 'next/server';
 import { createClient } from '../../../../lib/supabase/server';
 import { createAdminClient } from '../../../../lib/supabase/admin';
 import { notify } from '../../../../lib/inbox';
-import { CASINO_ENDS_AT, CASINO_STARTS_AT, CHIPS_PER_DOT, casinoOver, casinoPrizesFor, rollHourOf } from '../../../../lib/casino-event';
+import { CASINO_ENDS_AT, CASINO_STARTS_AT, HOURLY_CHIPS, casinoOver, casinoPrizesFor, rollHourOf } from '../../../../lib/casino-event';
 
 export const dynamic = 'force-dynamic';
 
 // Breadlet Casino (lib/casino-event.ts, migration 0128).
-// GET: your Lucky Chips, place and this hour's roll, plus the top 100. POST { action: 'roll' }.
+// GET: your Lucky Chips, place and whether you claimed this hour, plus the top 100. POST { action: 'claim' }.
 const NOT_INSTALLED = new Set(['PGRST202', 'PGRST205', '42883', '42P01']);
 const STARTS = new Date(CASINO_STARTS_AT).toISOString();
 const ENDS = new Date(CASINO_ENDS_AT).toISOString();
@@ -67,16 +67,16 @@ export async function GET() {
   const leaderboard = (top.data || []).filter((row: any) => names.has(row.profile_id)).map((row: any, index: number) => ({
     place: index + 1, username: names.get(row.profile_id), chips: row.chips, you: row.profile_id === user.id,
   }));
-  return NextResponse.json({ ready: true, chips, rolls: mine.data?.rolls || 0, rank, rolledThisHour: thisHour.data ? { face: thisHour.data.face, won: thisHour.data.chips } : null, leaderboard });
+  return NextResponse.json({ ready: true, chips, rolls: mine.data?.rolls || 0, rank, claimedThisHour: Boolean(thisHour.data), leaderboard });
 }
 
 export async function POST(request: Request) {
   const session = await signedIn();
-  if (!session) return NextResponse.json({ error: 'Log in to roll.' }, { status: 401 });
+  if (!session) return NextResponse.json({ error: 'Log in to claim.' }, { status: 401 });
   const body = await request.json().catch(() => ({}));
-  if (body.action !== 'roll') return NextResponse.json({ error: 'Unknown action.' }, { status: 400 });
-  const { data, error } = await session.database.rpc('roll_casino_dice', {
-    p_profile_id: session.user.id, p_starts_at: STARTS, p_ends_at: ENDS, p_chips_per_dot: CHIPS_PER_DOT,
+  if (body.action !== 'claim') return NextResponse.json({ error: 'Unknown action.' }, { status: 400 });
+  const { data, error } = await session.database.rpc('claim_casino_chips', {
+    p_profile_id: session.user.id, p_starts_at: STARTS, p_ends_at: ENDS, p_amount: HOURLY_CHIPS,
   });
   if (error) {
     if (NOT_INSTALLED.has(error.code || '')) return NextResponse.json({ error: 'The casino is still being set up. Check back soon!' }, { status: 503 });

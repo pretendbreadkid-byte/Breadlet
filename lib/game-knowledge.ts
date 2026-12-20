@@ -1,7 +1,7 @@
 import { ADMIN_USERNAME, MODERATOR_USERNAMES } from './admin-access';
 import { CHAT_COMMANDS } from './chat-commands';
 import { FIESTA_SHOP, LEAVES_PER_SHOWER, SHOWER_MINUTES, showerAt } from './fall-fiesta';
-import { CASINO_ENDS_AT, CASINO_PRIZES, CHIP_NAME, CHIPS_PER_DOT, casinoRunning } from './casino-event';
+import { CASINO_ENDS_AT, CASINO_PRIZES, CHIP_NAME, HOURLY_CHIPS, casinoRunning } from './casino-event';
 import { DAILY_EARN_LIMIT, PROPS, SEEDS } from './fields';
 import { CRAFTED_SELL_RATE, LUCK_POTION_HOURS, LUCK_POTION_LUCK, LUCK_POTION_PRICE, chanceFor, craftRecipes, liveCapsules, sellValueFor, wheelRewards } from './gameplay-catalog';
 import { limitedItemsOnSale } from './limited-shop';
@@ -44,7 +44,8 @@ export async function gameKnowledge(database: any): Promise<string> {
     `Limited shop (buy the Breadlet itself, no roll): ${limited || 'nothing on sale right now'}.`,
     `Luck Potion (Power Hour was removed): any player can buy one in Ted's Shop for ${LUCK_POTION_PRICE.toLocaleString()} Tokens. It gives EVERYONE up to ${LUCK_POTION_LUCK}x luck on Legendary and rarer pulls (less on bags where that would make opening and selling profitable) for ${LUCK_POTION_HOURS} hours; buying another adds ${LUCK_POTION_HOURS} more hours. The timer shows in Ted's Shop.`,
     `Fall Fiesta event: a leaf shower falls for ${SHOWER_MINUTES} minutes at the top of every hour (catch up to ${LEAVES_PER_SHOWER} leaves). ${shower.live ? 'A shower is falling right now!' : `Next shower in ${minutesUntil(shower.nextAt, nowMs)} min.`} Leaf shop: ${FIESTA_SHOP.map((item) => `${item.name}${item.badge ? ' badge' : ''} ${item.price} leaves`).join(', ')}.`,
-    `Breadlet Casino event (Event tab, a memorial for the retired Coin Flip feature): ${casinoRunning(nowMs) ? 'running now' : 'not running right now'}, ends ${new Date(CASINO_ENDS_AT).toISOString().slice(0, 10)} (midnight Central, New Year's Eve). Once every hour (UTC) each signed-in player rolls a die and gets ${CHIPS_PER_DOT} ${CHIP_NAME} per dot (1-6). Leaderboard by ${CHIP_NAME}; prizes: ${CASINO_PRIZES.map((prize) => `${prize.name} for top ${prize.top}`).join(', ')}, Casino badge for top 100. Coin Flip and /accept were removed.`,
+    `Breadlet Casino event (Event tab, a Coin Flip event): ${casinoRunning(nowMs) ? 'running now' : 'not running right now'}, ends ${new Date(CASINO_ENDS_AT).toISOString().slice(0, 10)} (midnight Central, New Year's Eve). Once every hour (UTC) each signed-in player claims ${HOURLY_CHIPS} ${CHIP_NAME} on the Event tab. Until the event ends every coin flip is played with ${CHIP_NAME} instead of Tokens. Leaderboard by ${CHIP_NAME}; prizes: ${CASINO_PRIZES.map((prize) => `${prize.name} for top ${prize.top}`).join(', ')}, Casino badge for top 100. Coin flips: start one from the Games button by the chat box (a warning shows first), others join by pressing Accept under it in chat; the starter picks heads or tails and the winner takes both bets. /cancel cancels yours.`,
+    `Referral codes: every player has a sign-up code in Refer a Friend (Resources). New players type it when they sign up; when 25 players have signed up with your code you get the Recruiter Breadlet.`,
     `Hourly claim: spin the wheel once an hour for ${wheelRewards.map((reward) => `${reward.label} (${reward.chance}%)`).join(', ')}.`,
     'Bazaar sales have a 10% fee that is destroyed (seller gets 90%). Ted and Walter White can never be sold or traded.',
     'Crafting has been removed. Crafted Breadlets people already made (like the recipe ones) stay in their inventory and can still be traded or sold.',

@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { CASINO_ART, CASINO_BADGE, CASINO_BADGE_TOP, CASINO_ENDS_AT, CASINO_PRIZES, CHIPS_PER_DOT, CHIP_NAME, casinoOver, casinoRunning, nextRollAt } from "../../lib/casino-event";
+import { useCallback, useEffect, useState } from "react";
+import { CASINO_ART, CASINO_BADGE, CASINO_BADGE_TOP, CASINO_ENDS_AT, CASINO_PRIZES, CHIP_NAME, HOURLY_CHIPS, casinoOver, casinoRunning, nextRollAt } from "../../lib/casino-event";
+import { CoinFlipStarter, GAMES_CHANGED_EVENT, OpenCoinFlips } from "./chat-games";
 
-// Breadlet Casino (lib/casino-event.ts): the Event tab page. Roll the dice once an hour for Lucky
-// Chips, the leaderboard, the prizes and the Coin Flip memorial.
+// Breadlet Casino (lib/casino-event.ts): the Event tab page. Claim Lucky Chips once an hour, flip
+// them against other players, the leaderboard and the prizes.
 
 type Entry = { place: number; username: string; chips: number; you: boolean };
-type CasinoState = { ready: boolean; chips: number; rolls: number; rank: number | null; rolledThisHour: { face: number; won: number } | null; leaderboard: Entry[] };
-const EMPTY: CasinoState = { ready: false, chips: 0, rolls: 0, rank: null, rolledThisHour: null, leaderboard: [] };
+type CasinoState = { ready: boolean; chips: number; rolls: number; rank: number | null; claimedThisHour: boolean; leaderboard: Entry[] };
+const EMPTY: CasinoState = { ready: false, chips: 0, rolls: 0, rank: null, claimedThisHour: false, leaderboard: [] };
 
 const useNow = (every = 1000) => {
   const [now, setNow] = useState(() => Date.now());
@@ -23,28 +24,16 @@ const clock = (ms: number) => {
   return hours ? `${hours}h ${minutes}m` : `${minutes}:${String(seconds).padStart(2, "0")}`;
 };
 
-// Which pips show for each face, on a 3x3 grid (0 = top left, 8 = bottom right).
-const PIPS: Record<number, number[]> = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-
-function Die({ face, rolling }: { face: number; rolling: boolean }) {
-  return (
-    <div className={`casino-die${rolling ? " is-rolling" : " is-landed"}`} aria-label={rolling ? "Rolling" : `You rolled a ${face}`}>
-      {Array.from({ length: 9 }, (_, cell) => <i key={cell} className={PIPS[face]?.includes(cell) ? "on" : ""} />)}
-    </div>
-  );
-}
-
 // The best prize a place wins, for the little icon on the leaderboard.
 const prizeArtFor = (place: number) => CASINO_PRIZES.find((prize) => place <= prize.top)?.art || (place <= CASINO_BADGE_TOP ? CASINO_ART.badge : null);
 
 export function CasinoEventTab({ isGuest }: { isGuest: boolean }) {
   const now = useNow();
   const [state, setState] = useState<CasinoState | null>(null);
-  const [face, setFace] = useState(6);
-  const [rolling, setRolling] = useState(false);
+  const [claiming, setClaiming] = useState(false);
   const [won, setWon] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const shuffle = useRef<number | null>(null);
+  const [flipError, setFlipError] = useState("");
 
   const load = useCallback(async () => {
     const response = await fetch("/api/events/casino").catch(() => null);
@@ -52,77 +41,83 @@ export function CasinoEventTab({ isGuest }: { isGuest: boolean }) {
     if (response?.ok && data) setState(data.ready === false ? EMPTY : data);
   }, []);
   useEffect(() => { void load(); const timer = window.setInterval(() => void load(), 30000); return () => window.clearInterval(timer); }, [load]);
-  // A new hour: the roll unlocks again.
+  // Coin flips change your Lucky Chips: reload after any flip action.
+  useEffect(() => {
+    const reload = () => { window.setTimeout(() => void load(), 800); window.setTimeout(() => void load(), 6000); };
+    window.addEventListener(GAMES_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(GAMES_CHANGED_EVENT, reload);
+  }, [load]);
+  // A new hour: the claim unlocks again.
   const hourKey = Math.floor(now / 3600000);
   useEffect(() => { setWon(null); void load(); }, [hourKey, load]);
-  useEffect(() => { if (state?.rolledThisHour && !rolling) setFace(state.rolledThisHour.face); }, [state?.rolledThisHour, rolling]);
-  useEffect(() => () => { if (shuffle.current) window.clearInterval(shuffle.current); }, []);
 
-  const roll = async () => {
-    if (rolling) return;
+  const claim = async () => {
+    if (claiming) return;
     setError("");
-    setWon(null);
-    setRolling(true);
-    shuffle.current = window.setInterval(() => setFace(1 + Math.floor(Math.random() * 6)), 90);
-    const started = Date.now();
-    const response = await fetch("/api/events/casino", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "roll" }) }).catch(() => null);
+    setClaiming(true);
+    const response = await fetch("/api/events/casino", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "claim" }) }).catch(() => null);
     const result = await response?.json().catch(() => null);
-    // Let the die tumble for at least a second, whatever the network does.
-    await new Promise((done) => window.setTimeout(done, Math.max(0, 1200 - (Date.now() - started))));
-    if (shuffle.current) window.clearInterval(shuffle.current);
-    shuffle.current = null;
-    setRolling(false);
-    if (response?.ok && result) {
-      setFace(Number(result.face) || 1);
-      setWon(Number(result.won) || 0);
-    } else setError(result?.error || "The dice slipped off the table. Try again.");
+    setClaiming(false);
+    if (response?.ok && result) setWon(Number(result.won) || HOURLY_CHIPS);
+    else setError(result?.error || "The chips slipped off the table. Try again.");
     void load();
   };
 
   const over = casinoOver(now);
   const running = casinoRunning(now);
-  const rolled = Boolean(state?.rolledThisHour);
-  const canRoll = !isGuest && running && state?.ready && !rolled;
+  const claimed = Boolean(state?.claimedThisHour);
+  const canClaim = !isGuest && running && state?.ready && !claimed;
   return (
     <div className="casino-page mx-auto w-full max-w-5xl">
       <header className="casino-hero">
         <span className="casino-bulbs" aria-hidden="true" />
         <img src={CASINO_ART.logo} alt="Breadlet Casino" className="casino-logo" />
-        <p className="casino-tagline">Roll the dice every hour. Stack up {CHIP_NAME}. Top the table.</p>
+        <p className="casino-tagline">Claim {CHIP_NAME} every hour. Flip them. Top the table.</p>
         <div className="casino-timer">
           {over ? <b>The casino has closed!</b> : <><small>Event ends in</small><b>{clock(CASINO_ENDS_AT - now)}</b></>}
         </div>
       </header>
 
-      <section className="casino-felt casino-roll" aria-labelledby="casino-roll-title">
-        <img src={CASINO_ART.chips} alt="" className="casino-roll-chips" aria-hidden="true" />
-        <h2 id="casino-roll-title">Hourly dice roll</h2>
-        <div className="casino-die-stage">
-          <Die face={face} rolling={rolling} />
-          <span className="casino-die-shadow" aria-hidden="true" />
-        </div>
-        {won !== null && <span key={`${face}-${won}`} className="casino-won">+{won} {CHIP_NAME}</span>}
-        {isGuest ? <p className="casino-roll-note">Log in to roll the dice.</p>
-          : over ? <p className="casino-roll-note">The tables are closed. Thanks for playing!</p>
-          : !state ? <p className="casino-roll-note">Shuffling the deck…</p>
-          : !state.ready ? <p className="casino-roll-note">The casino is still being set up. Check back soon!</p>
-          : (
-            <>
-              <button type="button" className="casino-roll-button" disabled={!canRoll || rolling} onClick={() => void roll()}>
-                {rolling ? "Rolling…" : rolled ? "Rolled!" : "Roll the dice"}
-              </button>
-              <p className="casino-roll-note">
-                {rolled ? <>Next roll in <b>{clock(nextRollAt(now) - now)}</b></> : <>Every dot is worth <b>{CHIPS_PER_DOT}</b> {CHIP_NAME}, so a 6 wins {6 * CHIPS_PER_DOT}.</>}
-              </p>
-            </>
-          )}
-        {error && <p className="casino-error" role="alert">{error}</p>}
-      </section>
+      <div className="casino-top">
+        <section className="casino-felt casino-roll" aria-labelledby="casino-claim-title">
+          <img src={CASINO_ART.chips} alt="" className="casino-roll-chips" aria-hidden="true" />
+          <h2 id="casino-claim-title">Hourly chips</h2>
+          <div className={`casino-claim-stack${claimed ? " is-claimed" : ""}${won !== null ? " is-pop" : ""}`} aria-hidden="true">
+            <img src={CASINO_ART.chips} alt="" />
+            <b>+{HOURLY_CHIPS}</b>
+          </div>
+          {won !== null && <span key={won} className="casino-won">+{won} {CHIP_NAME}</span>}
+          {isGuest ? <p className="casino-roll-note">Log in to claim {CHIP_NAME}.</p>
+            : over ? <p className="casino-roll-note">The tables are closed. Thanks for playing!</p>
+            : !state ? <p className="casino-roll-note">Counting the chips…</p>
+            : !state.ready ? <p className="casino-roll-note">The casino is still being set up. Check back soon!</p>
+            : (
+              <>
+                <button type="button" className="casino-roll-button" disabled={!canClaim || claiming} onClick={() => void claim()}>
+                  {claiming ? "Claiming…" : claimed ? "Claimed!" : `Claim ${HOURLY_CHIPS} ${CHIP_NAME}`}
+                </button>
+                <p className="casino-roll-note">
+                  {claimed ? <>Next claim in <b>{clock(nextRollAt(now) - now)}</b></> : <>Free every hour, on the hour.</>}
+                </p>
+              </>
+            )}
+          {error && <p className="casino-error" role="alert">{error}</p>}
+        </section>
+
+        <section className="casino-felt casino-flips" aria-labelledby="casino-flips-title">
+          <h2 id="casino-flips-title">Coin Flip table</h2>
+          <p className="casino-note">Until the event ends, every coin flip is played with <b>{CHIP_NAME}</b> instead of Tokens. Win the flip, take both bets.</p>
+          {running && !isGuest && <CoinFlipStarter onError={setFlipError} />}
+          {flipError && <p className="casino-error" role="alert">{flipError}</p>}
+          <h3>Open flips</h3>
+          <OpenCoinFlips isGuest={isGuest} />
+        </section>
+      </div>
 
       <div className="casino-grid">
         <section className="casino-felt casino-board" aria-labelledby="casino-board-title">
           <h2 id="casino-board-title">Leaderboard</h2>
-          {!state?.leaderboard.length ? <p className="casino-empty">Nobody has rolled yet. Be the first at the table!</p> : (
+          {!state?.leaderboard.length ? <p className="casino-empty">Nobody has claimed yet. Be the first at the table!</p> : (
             <ol>
               {state.leaderboard.map((row) => {
                 const prize = prizeArtFor(row.place);
@@ -144,8 +139,8 @@ export function CasinoEventTab({ isGuest }: { isGuest: boolean }) {
             <section className="casino-felt casino-you">
               <h2>Your {CHIP_NAME}</h2>
               <p className="casino-chip-count"><img src={CASINO_ART.chips} alt="" />{(state?.chips || 0).toLocaleString()}</p>
-              <p className="casino-rank">{state?.rank ? `#${state.rank.toLocaleString()} on the leaderboard` : "Roll the dice to get on the leaderboard"}</p>
-              {Boolean(state?.rolls) && <p className="casino-rolls">{state!.rolls} roll{state!.rolls === 1 ? "" : "s"} so far</p>}
+              <p className="casino-rank">{state?.rank ? `#${state.rank.toLocaleString()} on the leaderboard` : "Claim chips to get on the leaderboard"}</p>
+              
             </section>
           )}
           <section className="casino-felt casino-prizes">
@@ -157,19 +152,12 @@ export function CasinoEventTab({ isGuest }: { isGuest: boolean }) {
         </div>
       </div>
 
-      <section className="casino-felt casino-memorial">
-        <span className="casino-coin" aria-hidden="true"><i>B</i></span>
-        <div>
-          <h2>In memory of Coin Flip</h2>
-          <p>Breadlet Casino is a memorial to Coin Flip, which has been retired. For months it was the fastest way to win (and lose) Tokens in chat: pick heads or tails, double or nothing. This event keeps the spirit alive with a roll of the dice, minus the risk: you can only win Lucky Chips, never lose them. Thanks to everyone who ever typed <b>/accept</b>.</p>
-        </div>
-      </section>
-
       <section className="casino-felt casino-how">
         <h2>How to play</h2>
         <ol>
-          <li>Once every hour (it resets on the hour), come here and roll the dice.</li>
-          <li>You win {CHIPS_PER_DOT} {CHIP_NAME} for every dot you roll. The roll is made on the server, so it&apos;s fair for everyone.</li>
+          <li>Once every hour (it resets on the hour), come here and claim {HOURLY_CHIPS} {CHIP_NAME}.</li>
+          <li>Start a coin flip here or from the Games button by the chat box, or press Accept on someone else&apos;s. You&apos;ll always see a warning first: you can lose your whole bet.</li>
+          <li>The player who started the flip picks heads or tails. The winner takes both bets.</li>
           <li>Whoever has the most {CHIP_NAME} when the event ends wins. Ties go to whoever got there first.</li>
         </ol>
       </section>
