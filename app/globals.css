@@ -5623,3 +5623,5 @@ main.breadlet-blue-theme.breadlet-blue-theme .shop-new-tag { position: absolute;
 .admin-chip-pop { color: #ffe066; font-size: 22px; }
 .admin-chip-counter { display: inline-flex; align-items: center; gap: 8px; color: #ffe9a8; background: linear-gradient(180deg, #6b1a12, #3d0a0d); border-color: #e9bd67; box-shadow: 0 4px 0 #1f0505, 0 0 18px rgba(226, 67, 47, .45); }
 .admin-chip-counter img { width: 26px; height: 26px; }
+.refer-unique { margin-left: 6px; padding: 2px 9px; border-radius: 999px; vertical-align: middle; font-size: .7rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #3d1a06; background: linear-gradient(180deg, #ffe9a8, #e9bd67); }
+.refer-note b { color: #ffd25a; }

@@ -634,10 +634,10 @@ export const legacyCapsules: Capsule[] = [
   {
     name: "Refer a Friend",
     price: 0,
-    art: "/assets/breadlets/referral/recruiter.svg",
+    art: "/assets/breadlets/referral/breadlet-logo.svg",
     retired: true,
     seasonal: true,
-    pool: rewards([["Recruiter", "Unique"]], { Recruiter: "/assets/breadlets/referral/recruiter.svg" }),
+    pool: rewards([["Breadlet Logo", "Unique"]], { "Breadlet Logo": "/assets/breadlets/referral/breadlet-logo.svg" }),
   },
   // Not a real bag: the Breadlet Casino prizes (lib/casino-event.ts), won on the leaderboard.
   {

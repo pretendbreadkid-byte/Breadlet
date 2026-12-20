@@ -8,7 +8,7 @@ import { deviceBanScreen } from '../../../../lib/ban-screen';
 import { isPin, turnOnKidMode } from '../../../../lib/kid-mode';
 import { cleanBirthday } from '../../../../lib/og-badge';
 import { notify } from '../../../../lib/inbox';
-import { REFERRAL_GOAL, cleanSignupCode } from '../../../../lib/referral-signup';
+import { REFERRAL_BREADLET, REFERRAL_GOAL, cleanSignupCode } from '../../../../lib/referral-signup';
 
 export async function POST(request: Request) {
   const body = await request.json();
@@ -125,9 +125,11 @@ async function creditReferral(admin: any, request: Request, ownerId: string, cod
     if (error) { console.error('[REFERRAL] signup credit failed:', error.message); return; }
     if (!data?.rewarded) return;
     const count = Number(data.count) || 0;
+    const paid = Number(data.tokens) || 0;
+    const tokens = paid ? `+${paid} Tokens. ` : '';
     await notify(admin, ownerId, 'referral', data.recruiter
-      ? { title: 'You got the Recruiter Breadlet!', message: `${username} signed up with your code. That's ${count} players. The Recruiter Breadlet is yours!`, from: username }
-      : { title: `${username} used your referral code`, message: `${Math.min(count, REFERRAL_GOAL)}/${REFERRAL_GOAL} players toward the Recruiter Breadlet.`, from: username });
+      ? { title: `You got the ${REFERRAL_BREADLET}!`, message: `${tokens}${username} signed up with your code. That's ${count} players: the ${REFERRAL_BREADLET} Breadlet is yours!`, from: username }
+      : { title: `${username} used your referral code`, message: `${tokens}${Math.min(count, REFERRAL_GOAL)}/${REFERRAL_GOAL} players toward the ${REFERRAL_BREADLET}.`, from: username });
   } catch (reason) {
     console.error('[REFERRAL] signup credit failed:', reason);
   }

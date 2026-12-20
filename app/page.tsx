@@ -503,7 +503,8 @@ const artFor = (name: string) =>
     "Red Chip": "/assets/breadlets/casino/red-chip.svg",
     "Black Chip": "/assets/breadlets/casino/black-chip.svg",
     // Refer a Friend reward
-    Recruiter: "/assets/breadlets/referral/recruiter.svg",
+    "Breadlet Logo": "/assets/breadlets/referral/breadlet-logo.svg",
+    Recruiter: "/assets/breadlets/referral/breadlet-logo.svg",
     "Autumn Kitsune": "/assets/breadlets/fall-bag/autumn-kitsune.webp",
     // Backyard Bag
     Chalk: "/assets/breadlets/backyard-bag/chalk.webp",
@@ -2441,6 +2442,18 @@ function MainPage() {
                     <SettingsIcon size={18} />
                     Settings
                   </button>
+                  {!isGuest && !kidMode && (
+                    <button
+                      onClick={() => {
+                        setTab("referrals");
+                        setUserMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#bde8ff] hover:bg-[#18558f]"
+                    >
+                      <Gift size={18} />
+                      Refer a Friend
+                    </button>
+                  )}
                   {adminUnlocked && (
                     <button
                       onClick={() => {
@@ -2614,7 +2627,7 @@ function MainPage() {
               </div>
             </div>
           )}
-          {tab === "resources" && <ResourcesTab open={(resource) => setTab(resource)} kidMode={kidMode} />}
+          {tab === "resources" && <ResourcesTab open={(resource) => setTab(resource)} />}
           {tab === "referrals" && !kidMode && <ReferAFriendTab isGuest={isGuest} />}
           {tab === "bank" && <TokenBankTab isGuest={isGuest} />}
           {tab === "event" && <EventTab isGuest={isGuest} onBought={() => void refreshPlayerFromServer({ full: true })} />}
@@ -6057,7 +6070,7 @@ const PACK_SYMBOL: Record<string, string> = {
   "Inventions Bag": "Gears", "Space Bag": "Sun", "Lost and Found Bag": "Car Keys", "Food Bag": "Carrot",
   "Artifact Bag": "Timeglass", "Combat Bag": "Sword", "YouTube Bag": "Microphone", "Bread Bag": "Sour Dough",
   "Candy Bag": "Lollipop", "Toxic Bag": "Toxic Mushroom", "Winter Bag": "Snowman", "Backyard Bag": "Shovel",
-  "Breadlet Goes Mining": "Pickaxe", "Fall Bag": "Fall Leaf", "Retro Pack": "Joystick", "Breadlet Casino": "Dice", "Refer a Friend": "Recruiter",
+  "Breadlet Goes Mining": "Pickaxe", "Fall Bag": "Fall Leaf", "Retro Pack": "Joystick", "Breadlet Casino": "Dice", "Refer a Friend": "Breadlet Logo",
 };
 const PACK_EXTRAS: Record<string, string[]> = {
   "Fall Bag": FIESTA_SHOP.filter((item) => !item.badge).map((item) => item.name),
@@ -6277,11 +6290,10 @@ function PromoTab({
     </div>
   );
 }
-function ResourcesTab({ open, kidMode = false }: { open: (tab: "promo" | "bank" | "referrals") => void; kidMode?: boolean }) {
+function ResourcesTab({ open }: { open: (tab: "promo" | "bank") => void }) {
   const resources = [
     { title: "Promo Codes", description: "Redeem a Breadlet code for its reward.", icon: <Percent size={22} />, tab: "promo" as const },
     { title: "Tokens Bank", description: "See a running total of your Tokens spending.", icon: <img src="/assets/piggy bank.svg" alt="" className="h-7 w-7 object-contain" />, tab: "bank" as const },
-    ...(kidMode ? [] : [{ title: "Refer a Friend", description: "Share your sign-up code. Bring 25 players and get the Recruiter Breadlet.", icon: <Gift size={22} />, tab: "referrals" as const }]),
   ];
   return (
     <div className="resources-workspace mx-auto w-full max-w-5xl">

@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RECRUITER_ART, RECRUITER_BREADLET, REFERRAL_GOAL } from "../../lib/referral-signup";
+import { REFERRAL_ART, REFERRAL_BREADLET, REFERRAL_GOAL, REFERRAL_PAID_MAX, REFERRAL_TOKENS } from "../../lib/referral-signup";
 
 // Resources > Refer a Friend (lib/referral-signup.ts): your sign-up code, a link that fills it in,
-// and progress toward the Recruiter Breadlet.
+// and progress toward the Breadlet Logo. Opened from the account menu (under Settings).
 type Info = { code: string; count: number; goal: number; recruiter: boolean };
 
 export function ReferAFriendTab({ isGuest }: { isGuest: boolean }) {
@@ -35,7 +35,7 @@ export function ReferAFriendTab({ isGuest }: { isGuest: boolean }) {
 
   return (
     <div className="resources-workspace refer-page mx-auto w-full max-w-3xl">
-      <p className="resources-eyebrow text-xs font-black uppercase tracking-[0.25em]">Resources / Refer a Friend</p>
+      <p className="resources-eyebrow text-xs font-black uppercase tracking-[0.25em]">Account / Refer a Friend</p>
       <h1 className="page-sign mt-2 text-4xl font-black">Refer a Friend</h1>
 
       <section className="refer-card refer-code-card">
@@ -52,11 +52,11 @@ export function ReferAFriendTab({ isGuest }: { isGuest: boolean }) {
       </section>
 
       <section className="refer-card refer-reward">
-        <img src={RECRUITER_ART} alt={RECRUITER_BREADLET} className={info?.recruiter ? "is-earned" : ""} />
+        <img src={REFERRAL_ART} alt={REFERRAL_BREADLET} className={info?.recruiter ? "is-earned" : ""} />
         <div>
           <p className="refer-label">Reward</p>
-          <h2>{RECRUITER_BREADLET} Breadlet</h2>
-          <p className="refer-note">Bring {goal} players to Breadlet with your code and the {RECRUITER_BREADLET} is yours.</p>
+          <h2>{REFERRAL_BREADLET} <small className="refer-unique">Unique</small></h2>
+          <p className="refer-note">Bring {goal} players to Breadlet with your code and the {REFERRAL_BREADLET} is yours. You also get <b>{REFERRAL_TOKENS} Tokens</b> for every player who signs up with it (up to {REFERRAL_PAID_MAX}).</p>
           <div className="refer-progress" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(count, goal)}>
             <span style={{ width: `${Math.min(100, (count / goal) * 100)}%` }} />
           </div>
