@@ -61,6 +61,7 @@ import type { BlockedPlayer } from "../lib/blocks";
 import { CustomEmoji, EmojiPicker, renderEmojiText, useCustomEmojis } from "./components/emoji-picker";
 import { FormEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createClient as createSupabaseClient, fetchGameplayApi, fetchSecretApi, fetchTradeApi } from "../lib/supabase/client";
+import { installClickSfx, playSfx } from "../lib/sfx";
 import {
   Backpack,
   Bell,
@@ -739,6 +740,8 @@ function MainPage() {
   };
   // The arrow on the top-right box (name, Tokens, notifications) slides it out of the way.
   const [topBoxTucked, setTopBoxTucked] = useState(false);
+  // A click sound on every button (Settings > Sounds turns it off).
+  useEffect(() => installClickSfx(), []);
   useEffect(() => { try { setTopBoxTucked(window.localStorage.getItem("breadlet-top-box-tucked") === "1"); } catch {} }, []);
   const toggleTopBox = () => setTopBoxTucked((tucked) => {
     try { window.localStorage.setItem("breadlet-top-box-tucked", tucked ? "0" : "1"); } catch {}
@@ -956,7 +959,10 @@ function MainPage() {
           if (settings.popups) setInboxToast(firstLoad && freshInbox.length > 1
             ? { type: "summary", title: `You have ${freshInbox.length} new notifications`, message: "Click here to open your Inbox." }
             : { type: latest.type, title: latest.payload.title || "New notification", message: latest.payload.message || "" });
-          if (settings.sounds) playChime();
+          if (settings.sounds) {
+            if (freshInbox.some((row) => row.type === "trade_completed" || row.type === "bazaar_sale") && !firstLoad) playSfx("success");
+            else playChime();
+          }
         }
         firstLoad = false;
         setPlayerNotifications(rows);
@@ -1536,6 +1542,7 @@ function MainPage() {
       if (phase !== "result") {
         timers.forEach((timer) => window.clearTimeout(timer));
         setPhase("result");
+        playSfx("reveal");
         return;
       }
       finish();
@@ -1543,6 +1550,7 @@ function MainPage() {
     if (bonus) {
       phase = "result";
       setReveal({ capsule, reward, track: [], winnerIndex: 0, phase: "result", bonus: true });
+      playSfx("reveal");
       if (autoRef.current) timers.push(window.setTimeout(finish, times.dwell + 400));
       return;
     }
@@ -1550,6 +1558,7 @@ function MainPage() {
     timers.push(window.setTimeout(() => setPhase("spinning"), times.drop));
     timers.push(window.setTimeout(() => {
       setPhase("result");
+      playSfx("reveal");
       if (autoRef.current) timers.push(window.setTimeout(finish, times.dwell));
     }, times.done));
   });
@@ -1757,6 +1766,7 @@ function MainPage() {
       inventory,
       equipped: inventory.includes(player.equipped) ? player.equipped : inventory[0],
     }, { inventory: true });
+    playSfx("coin");
     setNotice(`${amount > 1 ? `${amount}x ` : ""}${name} sold for ${value.toLocaleString()} Tokens.`);
   };
   const massSell = async (quantities: Record<string, number>) => {
@@ -1771,6 +1781,7 @@ function MainPage() {
     if (!isGuest) {
       const result = await playAction({ action: "sell", quantities: requested });
       if (!result) return false;
+      playSfx("coin");
       setNotice(`Breadlets sold for ${result.tokensEarned.toLocaleString()} Tokens.`);
       return true;
     }
@@ -1904,6 +1915,7 @@ function MainPage() {
         body: JSON.stringify({ action: "buy", listingId: listing.id }),
       });
       if (res.ok) {
+        playSfx("coin");
         const nextPlayer = {
           ...player,
           tokens: player.tokens - listing.price,
@@ -2519,7 +2531,7 @@ function MainPage() {
           {player && !isGuest && <AdminEventsLayer onReward={refreshPlayerFromServer} />}
           {player && !isGuest && <MiningLayer isGuest={isGuest} />}
           {player && !isGuest && <FallFiestaLayer onlineIds={onlineProfileIds} onTanuki={() => { void refreshPlayerFromServer({ full: true }); setNotice("You caught the Tanuki! 🦝 It's in your Breadlets now."); }} />}
-          {player && !kidMode && <LiveTrade player={player} isGuest={isGuest} onlineProfileIds={onlineProfileIds} presenceReady={presenceReady} onlinePlayers={onlinePlayers} artFor={artFor} BlookArt={BlookImg} emojis={customEmojis} canManageEmojis={canManageEmojis} reloadEmojis={reloadEmojis} onPlayerRefresh={refreshPlayerFromServer} notify={setNotice} onTradeComplete={setTradeDoneNotice} />}
+          {player && !kidMode && <LiveTrade player={player} isGuest={isGuest} onlineProfileIds={onlineProfileIds} presenceReady={presenceReady} onlinePlayers={onlinePlayers} artFor={artFor} BlookArt={BlookImg} emojis={customEmojis} canManageEmojis={canManageEmojis} reloadEmojis={reloadEmojis} onPlayerRefresh={refreshPlayerFromServer} notify={setNotice} onTradeComplete={(name) => { playSfx("success"); setTradeDoneNotice(name); }} />}
           {isGuest && <div className="guest-mode-banner mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"><span>Guest mode · all game actions are free · {guestProgressUnlocked ? "progress saves in this browser" : "progress lasts until you end this session"}</span><button onClick={leaveSession} className="font-black underline underline-offset-4">{guestProgressUnlocked ? "Exit guest" : "End session"}</button></div>}
           {notice && (
             <div className="modal-layer fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 px-5 backdrop-blur-sm">

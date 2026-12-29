@@ -196,6 +196,68 @@ function Fence({ isOwner }: { isOwner: boolean }) {
   );
 }
 
+// A low fence around each dirt plot, with a gap in the front to walk in. It's only for looks (you
+// can still step over it). ROW_FENCE: how far out from the dirt it stands; ROW_GAP: the gap's width.
+export const ROW_FENCE = 10;
+export const ROW_GAP = 60;
+function LowRun({ width, gap = 0 }: { width: number; gap?: number }) {
+  const count = Math.max(1, Math.round(width / 60));
+  const posts = Array.from({ length: count + 1 }, (_, index) => (index * width) / count).filter((x) => !gap || Math.abs(x - width / 2) > gap / 2);
+  const rail = (from: number, to: number, y: number) => <rect key={`${from}-${y}`} x={from} y={y} width={Math.max(0, to - from)} height="6" rx="3" fill={FENCE_WOOD} stroke={FENCE_LINE} strokeWidth="2" />;
+  const spans = gap ? [[-2, width / 2 - gap / 2], [width / 2 + gap / 2, width + 2]] : [[-2, width + 2]];
+  return (
+    <svg width={width + 16} height="32" viewBox={`-8 0 ${width + 16} 32`} aria-hidden="true">
+      {spans.map(([from, to]) => [rail(from, to, 8), rail(from, to, 18)])}
+      {gap ? [width / 2 - gap / 2, width / 2 + gap / 2].map((x) => <rect key={`g${x}`} x={x - 5} y="2" width="10" height="28" rx="3" fill={FENCE_DARK} stroke={FENCE_LINE} strokeWidth="2" />) : null}
+      {posts.map((x) => <rect key={x} x={x - 5} y="4" width="10" height="26" rx="3" fill={FENCE_DARK} stroke={FENCE_LINE} strokeWidth="2" />)}
+    </svg>
+  );
+}
+function LowSide({ height }: { height: number }) {
+  const count = Math.max(1, Math.round(height / 60));
+  const posts = Array.from({ length: count + 1 }, (_, index) => (index * height) / count);
+  return (
+    <svg width="16" height={height + 10} viewBox={`-8 -5 16 ${height + 10}`} aria-hidden="true">
+      <rect x="-3" y="0" width="6" height={height} rx="3" fill={FENCE_WOOD} stroke={FENCE_LINE} strokeWidth="2" />
+      {posts.map((y) => <rect key={y} x="-6" y={y - 5} width="12" height="12" rx="3" fill={FENCE_DARK} stroke={FENCE_LINE} strokeWidth="2" />)}
+    </svg>
+  );
+}
+// Where each plot's fence goes. Plots right next to each other share a side: the middle plot's
+// fence runs between the two tall plots' fences instead of doubling up beside them.
+export const ROW_FENCES = ROWS.map((row, index) => {
+  const out = (other: (typeof ROWS)[number]) => ({ left: other.x - ROW_FENCE, right: other.x + other.width + ROW_FENCE });
+  const mine = out(row);
+  const covers = (other: (typeof ROWS)[number]) => other.y <= row.y && other.y + other.height >= row.y + row.height;
+  const leftWall = ROWS.find((other, at) => at !== index && covers(other) && Math.abs(out(other).right - mine.left) < 40);
+  const rightWall = ROWS.find((other, at) => at !== index && covers(other) && Math.abs(out(other).left - mine.right) < 40);
+  return {
+    left: leftWall ? out(leftWall).right : mine.left,
+    right: rightWall ? out(rightWall).left : mine.right,
+    top: row.y - ROW_FENCE,
+    bottom: row.y + row.height + ROW_FENCE,
+    leftSide: !leftWall,
+    rightSide: !rightWall,
+  };
+});
+function RowFences() {
+  return (
+    <>
+      {ROW_FENCES.map((fence, index) => {
+        const width = fence.right - fence.left;
+        return (
+          <span key={index}>
+            <div className="garden-fence-run" style={{ left: fence.left - 8, top: fence.top - 30, zIndex: fence.top }}><LowRun width={width} /></div>
+            <div className="garden-fence-run" style={{ left: fence.left - 8, top: fence.bottom - 30, zIndex: fence.bottom }}><LowRun width={width} gap={ROW_GAP} /></div>
+            {fence.leftSide && <div className="garden-fence-run" style={{ left: fence.left - 8, top: fence.top - 5, zIndex: fence.top }}><LowSide height={fence.bottom - fence.top} /></div>}
+            {fence.rightSide && <div className="garden-fence-run" style={{ left: fence.right - 8, top: fence.top - 5, zIndex: fence.top }}><LowSide height={fence.bottom - fence.top} /></div>}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
 // lite: performance mode (a plainer map).
 export const Meadow = memo(function Meadow({ isOwner, lite = false }: { isOwner: boolean; lite?: boolean }) {
   return (
@@ -203,6 +265,7 @@ export const Meadow = memo(function Meadow({ isOwner, lite = false }: { isOwner:
       {lite ? <LiteGround /> : <Ground />}
       <div className="garden-lawn" style={{ left: GARDEN.x, top: GARDEN.y, width: GARDEN.width, height: GARDEN.height }} />
       {ROWS.map((row, index) => <div key={index} className="garden-row" style={{ left: row.x, top: row.y, width: row.width, height: row.height }} />)}
+      <RowFences />
       {(lite ? LITE_DECOR : DECOR).map((item, index) => <DecorSprite key={index} item={item} />)}
       <Fence isOwner={isOwner} />
     </>

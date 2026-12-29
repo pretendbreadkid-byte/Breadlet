@@ -13,6 +13,7 @@ import { ArrowLeft, Box, Boxes, Gauge, FlipHorizontal, Minus, Move, Plus, Chevro
 import { useSettings } from "./settings-tab";
 import { WalkChat, WalkerSprite, useWalkWorld } from "./walk-world";
 import { ADMIN_USERNAME } from "../../lib/admin-access";
+import { playSfx } from "../../lib/sfx";
 import type { Garden3DView } from "./garden-3d";
 import {
   DAILY_EARN_LIMIT, GARDEN_TOKEN_ART, MAX_BASKET, PLANT_GAP, PROPS, SEEDS,
@@ -192,6 +193,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
     const data = await response?.json().catch(() => null);
     setBusy(false);
     if (response?.ok && data) { apply(data); return data; }
+    playSfx("error");
     setToast(data?.error || "That didn't work. Try again.");
     return null;
   };
@@ -234,7 +236,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
     if (!fields.canPlant) return setToast(`Ask ${fields.owner.username} to let you plant here.`);
     if (fields.seeds[selected] < 1) return setToast(`You have no ${selected} seeds. Open Goodybags: 1 in 8 has a bonus seed!`);
     if (!freeSpot(x, y)) return setToast(inRow(x, y) ? "That's too close to another plant." : "Plant it on one of the dirt rows.");
-    void post({ action: "plant", seed: selected, x: Math.round(x), y: Math.round(y) }).then((data) => data && float(x, y, "", "puff"));
+    void post({ action: "plant", seed: selected, x: Math.round(x), y: Math.round(y) }).then((data) => { if (data) { playSfx("plant"); float(x, y, "", "puff"); } });
   };
 
   const interact = (target: Target) => {
@@ -243,6 +245,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
     if (target.kind === "place") {
       void post({ action: "place", kind: target.prop, x: Math.round(target.x), y: Math.round(target.y) }).then((data) => {
         if (!data) return;
+        playSfx("pop");
         float(target.x, target.y - 30, "", "puff");
         if ((data.propBag?.[target.prop] || 0) < 1) { setPlacing(null); setGhost(null); }
       });
@@ -254,7 +257,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
     if ((plant.plantedBy || fields.owner.id) !== player.id) return setToast(`That's ${plant.plantedByName || fields.owner.username}'s ${seed.name}.`);
     if (now < readyAt(plant, seed)) return setToast(`${seed.name} is still growing: ${clock(readyAt(plant, seed) - now)} left.`);
     setDigging(Date.now());
-    void post({ action: "harvest", plant: plant.id }).then((data) => { if (data?.crop) setPicked({ key: Date.now(), crop: data.crop, breadlet: data.breadlet, tokens: data.gardenTokensEarned }); });
+    void post({ action: "harvest", plant: plant.id }).then((data) => { if (data?.crop) playSfx(data.breadlet ? "success" : "reveal"); if (data?.crop) setPicked({ key: Date.now(), crop: data.crop, breadlet: data.breadlet, tokens: data.gardenTokensEarned }); });
   };
 
   // The fence is solid, so walking in or out of the garden goes through the gate.
@@ -363,12 +366,12 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
   useEffect(() => { if (heldId && fields && !held) setHeldId(null); }, [heldId, fields, held]);
   useEffect(() => { if (!held) setGiveTo(null); }, [held]);
   const basketValue = crops.reduce((total, crop) => total + cropValue(crop.seed, crop.size), 0);
-  const sell = (body: Record<string, unknown>) => void post({ action: "sell", ...body }).then((data) => data?.payout && float(me.x, me.y - 90, `+${data.payout}`));
+  const sell = (body: Record<string, unknown>) => void post({ action: "sell", ...body }).then((data) => { if (data?.payout) { playSfx("coin"); float(me.x, me.y - 90, `+${data.payout}`); } });
   const give = (profileId: string) => {
     if (!held) return;
     const friend = others[profileId];
     const seed = held.seed;
-    void post({ action: "give", crop: held.id, profileId }).then((data) => { if (data) { setGiveTo(null); if (friend) float(friend.x, friend.y - 90, "", "crop", seed); } });
+    void post({ action: "give", crop: held.id, profileId }).then((data) => { if (data) { playSfx("pop"); setGiveTo(null); if (friend) float(friend.x, friend.y - 90, "", "crop", seed); } });
   };
 
   // Owners pick who can plant and build: everyone here right now, plus anyone already allowed.
@@ -672,7 +675,8 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
             <p className="garden-props-note">Pick crops to get Garden Tokens: {SEEDS.map((seed) => `${seed.name} ${seed.gardenTokens}`).join(", ")}.</p>
             {!fields.canBuild && <p className="garden-props-note">You can buy props here, but only players {ownerName} lets build can place them in this garden.</p>}
             <div className="garden-shop-list">
-              {PROPS.map((prop) => (
+              {/* Retired props (Tree, Berry Bush) only show up for players who still have some to place. */}
+              {PROPS.filter((prop) => !prop.retired || (fields.propBag[prop.kind] || 0) > 0).map((prop) => (
                 <div key={prop.kind} className="garden-shop-row">
                   <span className="garden-shop-art"><img src={prop.art} alt="" /></span>
                   <span className="garden-shop-info">
@@ -680,7 +684,9 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
                     <small>You have {fields.propBag[prop.kind] || 0}</small>
                   </span>
                   <span className="garden-shop-buy">
-                    <button type="button" disabled={busy || fields.gardenTokens < prop.cost} onClick={() => void post({ action: "buyProp", kind: prop.kind })}><span>Buy</span><img src={GARDEN_TOKEN_ART} alt="Garden Tokens" />{prop.cost}</button>
+                    {prop.retired
+                      ? <button type="button" disabled title="Not sold anymore"><span>Retired</span></button>
+                      : <button type="button" disabled={busy || fields.gardenTokens < prop.cost} onClick={() => void post({ action: "buyProp", kind: prop.kind }).then((data) => { if (data) playSfx("coin"); })}><span>Buy</span><img src={GARDEN_TOKEN_ART} alt="Garden Tokens" />{prop.cost}</button>}
                     <button type="button" disabled={!fields.canBuild || (fields.propBag[prop.kind] || 0) < 1} onClick={() => { setPlacing(prop.kind); setGhost(null); setSelected(null); setHeldId(null); setPanel(null); }}><Hammer size={14} />Place</button>
                     <button type="button" className="garden-trash" disabled={busy || (fields.propBag[prop.kind] || 0) < 1} onClick={() => { if (window.confirm(`Throw away one ${prop.kind} from your bag? You won't get the Garden Tokens back.`)) void post({ action: "discardProp", kind: prop.kind }); }} aria-label={`Throw away one ${prop.kind}`} title="Throw away one"><Trash2 size={15} /></button>
                   </span>

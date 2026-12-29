@@ -8,6 +8,7 @@ import { Send } from "lucide-react";
 import { createClient as createSupabaseClient } from "../../lib/supabase/client";
 import { filterProfanity, hasSevereSlur } from "../../lib/chat-filter";
 import { isStaffLookalike } from "../../lib/admin-access";
+import { playSfx } from "../../lib/sfx";
 
 export type Walker = { id: string; username: string; blook: string; x: number; y: number; facing: 1 | -1; bubble?: { text: string; at: number } };
 export type WalkPlayer = { id: string; username: string; equipped: string; chatMutedUntil?: string; trustLevel?: number };
@@ -154,6 +155,8 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide, view:
     const last = jumpsRef.current[player.id];
     if (last && now - last < JUMP_MS) return; // already in the air
     jumpsRef.current[player.id] = now;
+    playSfx("jump");
+    window.setTimeout(() => playSfx("land"), JUMP_MS);
     void channelRef.current?.send({ type: "broadcast", event: "jump", payload: { id: player.id } });
   }, [player.id]);
   const jumpRef = useRef(jump);

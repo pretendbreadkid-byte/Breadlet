@@ -13,7 +13,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { WalkView } from "./walk-world";
-import { FRONT, GARDEN, GATE, ROWS, SIGN, WALK_AREA, WORLD, seeded } from "./garden-art";
+import { FRONT, GARDEN, GATE, ROWS, ROW_FENCES, ROW_GAP, SIGN, WALK_AREA, WORLD, seeded } from "./garden-art";
 
 type Point = { x: number; y: number };
 export type Garden3DView = WalkView & { pick: (clientX: number, clientY: number) => Point | null };
@@ -29,7 +29,10 @@ const BANDS = [
   { layer: 2, z: FRONT + 3 },         // the front fence and the gate
   { layer: 3, z: SIGN.y },            // the sign
   { layer: 4, z: 99990 },             // bushes in front of everything
+  // The front of each plot's fence (one band per distinct front line).
+  ...Array.from(new Set(ROW_FENCES.map((fence) => fence.bottom))).map((z, index) => ({ layer: 5 + index, z: z + 1 })),
 ];
+const rowFrontLayer = (bottom: number) => BANDS.find((band) => band.layer >= 5 && band.z === bottom + 1)!.layer;
 
 // Block colours. Everything in the 3D Garden is made of square blocks with studs on top.
 const WOOD = "#c98a4e";
@@ -76,24 +79,33 @@ function canvasTexture(width: number, height: number, draw: (ctx: CanvasRenderin
   return texture;
 }
 
-// One stud, grey so it takes on each block's colour: a raised round bump with a light top-left
-// edge and a shadow on the bottom right, and a faint line where blocks meet.
+// One stud, grey so it takes on each block's colour: a rounded square bump with a darker "L" of
+// shadow down its left and bottom edges and a light edge on the top and right, on a flat base.
 function studTexture() {
+  const roundRect = (ctx: CanvasRenderingContext2D, x: number, y: number, size: number, radius: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + size, y, x + size, y + size, radius);
+    ctx.arcTo(x + size, y + size, x, y + size, radius);
+    ctx.arcTo(x, y + size, x, y, radius);
+    ctx.arcTo(x, y, x + size, y, radius);
+    ctx.closePath();
+  };
   const texture = canvasTexture(64, 64, (ctx) => {
-    ctx.fillStyle = "#e8e8e8";
+    ctx.fillStyle = "#eeeeee";
     ctx.fillRect(0, 0, 64, 64);
-    ctx.fillStyle = "#d2d2d2";
-    ctx.fillRect(0, 62, 64, 2);
-    ctx.fillRect(62, 0, 2, 64);
-    ctx.fillStyle = "rgba(0,0,0,.22)";
-    ctx.beginPath(); ctx.arc(35, 36, 19, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#f6f6f6";
-    ctx.beginPath(); ctx.arc(32, 32, 18, 0, Math.PI * 2); ctx.fill();
-    const shine = ctx.createLinearGradient(18, 18, 46, 46);
-    shine.addColorStop(0, "#ffffff");
-    shine.addColorStop(1, "#d9d9d9");
-    ctx.fillStyle = shine;
-    ctx.beginPath(); ctx.arc(32, 32, 14, 0, Math.PI * 2); ctx.fill();
+    // The shadow "L": the same square, nudged left and down.
+    ctx.fillStyle = "#9a9a9a";
+    roundRect(ctx, 13, 19, 34, 7);
+    ctx.fill();
+    // A light rim on the top and right.
+    ctx.fillStyle = "#ffffff";
+    roundRect(ctx, 19, 13, 34, 7);
+    ctx.fill();
+    // The stud's face.
+    ctx.fillStyle = "#f2f2f2";
+    roundRect(ctx, 16, 16, 34, 7);
+    ctx.fill();
   });
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   return texture;
@@ -167,8 +179,8 @@ function buildScene(lite: boolean, signText: string) {
 
   const studs = keep(studTexture());
   const solid = keep(new THREE.MeshLambertMaterial({ vertexColors: true, map: studs }));
-  const groups: Record<number, THREE.BufferGeometry[]> = { 0: [], 1: [], 2: [], 3: [], 4: [] };
-  const put = (layer: number, geometry: THREE.BufferGeometry) => groups[layer].push(geometry);
+  const groups: Record<number, THREE.BufferGeometry[]> = {};
+  const put = (layer: number, geometry: THREE.BufferGeometry) => (groups[layer] ||= []).push(geometry);
 
   // The ground: studded grass far past the edges of the map, fading into the fog.
   const groundStuds = keep(studs.clone());
@@ -193,6 +205,34 @@ function buildScene(lite: boolean, signText: string) {
 
   // The dirt rows: raised blocks.
   ROWS.forEach((row) => slab(row.x, row.y, row.x + row.width, row.y + row.height, ROW_HEIGHT, DIRT));
+
+  // A low fence around each plot, with a gap in the front.
+  const lowPost = (x: number, y: number, layer: number) => {
+    put(layer, block(10, 26, 10, WOOD_DARK, x, 0, y));
+    put(layer, block(14, 5, 14, WOOD, x, 26, y));
+  };
+  const lowRailX = (from: number, to: number, y: number, layer: number) => { if (to - from > 1) [8, 17].forEach((h) => put(layer, block(to - from, 5, 5, WOOD, (from + to) / 2, h, y))); };
+  const lowRailY = (from: number, to: number, x: number) => [8, 17].forEach((h) => put(0, block(5, 5, to - from, WOOD, x, h, (from + to) / 2)));
+  const lowRun = (from: number, to: number, place: (at: number) => void) => {
+    const count = Math.max(1, Math.round((to - from) / 60));
+    for (let index = 0; index <= count; index += 1) place(from + ((to - from) * index) / count);
+  };
+  ROW_FENCES.forEach((fence) => {
+    const front = rowFrontLayer(fence.bottom);
+    const middle = (fence.left + fence.right) / 2, gapLeft = middle - ROW_GAP / 2, gapRight = middle + ROW_GAP / 2;
+    lowRun(fence.left, fence.right, (x) => lowPost(x, fence.top, 0));
+    lowRailX(fence.left, fence.right, fence.top, 0);
+    lowRun(fence.left, fence.right, (x) => { if (Math.abs(x - middle) > ROW_GAP / 2 + 8) lowPost(x, fence.bottom, front); });
+    lowPost(gapLeft, fence.bottom, front);
+    lowPost(gapRight, fence.bottom, front);
+    lowRailX(fence.left, gapLeft, fence.bottom, front);
+    lowRailX(gapRight, fence.right, fence.bottom, front);
+    [fence.leftSide && fence.left, fence.rightSide && fence.right].forEach((x) => {
+      if (x === false) return;
+      lowRun(fence.top, fence.bottom, (y) => lowPost(x, y, 0));
+      lowRailY(fence.top, fence.bottom, x);
+    });
+  });
 
   // The path out of the gate: square tiles in a checker of sandy colours.
   const random = seeded(20261114);

@@ -8,6 +8,7 @@ import { refreshMining } from "./mining-event";
 import { GOLD_RUSH_SECONDS, RUSH_MINUTES } from "../../lib/mining-event";
 import { CHIP_RAIN_MAX, CHIP_RAIN_SECONDS, CHIP_RAIN_VALUE } from "../../lib/casino-event";
 import { GAMES_CHANGED_EVENT } from "./chat-games";
+import { playSfx } from "../../lib/sfx";
 
 // "Admin abuse": live events the owner starts for everyone online (see migration 0058).
 
@@ -125,6 +126,7 @@ function BreadRain({ event, onReward }: { event: AdminEvent; onReward: () => voi
     busy.current = false;
     if (response?.ok) {
       setCount(Number(result?.catches) || count + 1);
+      playSfx("pop");
       pop(x, y, "+10 🍞");
       onReward();
     } else {
@@ -186,6 +188,7 @@ function ChipRain({ event }: { event: AdminEvent }) {
     busy.current = false;
     if (response?.ok) {
       setCount(Number(result?.catches) || count + 1);
+      playSfx("coin");
       pop(x, y, `+${CHIP_RAIN_VALUE} Lucky Chips`);
       // The Event tab reloads your Lucky Chips.
       window.dispatchEvent(new Event(GAMES_CHANGED_EVENT));

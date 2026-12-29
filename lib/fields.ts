@@ -76,7 +76,7 @@ export type Plant = { id: string; seed: SeedName; x: number; y: number; plantedA
 // Harvests go into your basket instead of selling straight away. Sell them one by one or all at once,
 // hold one in your hand, or give it to another player. from: who gave it to you.
 export type Crop = { id: string; seed: SeedName; size: number; from?: string };
-export const MAX_BASKET = 60;
+export const MAX_BASKET = 1000;
 
 // Sizes run 0.6x to 2x, mostly near the small end, so a giant one is a nice surprise.
 export const MIN_SIZE = 0.6;
@@ -98,12 +98,14 @@ export const GARDEN_TOKEN_ART = "/assets/garden/garden-token.svg";
 // or players they let build. width: how wide it's drawn. solid: circles (offset from its feet) you
 // can't walk through.
 export type PropKind = "Rock" | "Chest" | "Green Screen" | "Tree" | "Berry Bush" | "Ice Cream" | "TV";
-export type PropDef = { kind: PropKind; cost: number; art: string; width: number; solid: { dx: number; r: number }[] };
+// retired: no longer sold in the Props shop. Ones already bought stay in gardens and bags, and can
+// still be placed, moved and picked up.
+export type PropDef = { kind: PropKind; cost: number; art: string; width: number; solid: { dx: number; r: number }[]; retired?: boolean };
 export const PROPS: PropDef[] = [
   { kind: "Rock", cost: 10, art: "/assets/breadlets/food-bag/rock.svg", width: 104, solid: [{ dx: -22, r: 21 }, { dx: 22, r: 21 }] },
   { kind: "Chest", cost: 40, art: "/assets/breadlets/artifact-bag/treasure-chest.svg", width: 90, solid: [{ dx: 0, r: 32 }] },
-  { kind: "Berry Bush", cost: 15, art: "/assets/garden/berry-bush.svg", width: 104, solid: [{ dx: -24, r: 21 }, { dx: 24, r: 21 }] },
-  { kind: "Tree", cost: 25, art: "/assets/garden/tree-prop.svg", width: 124, solid: [{ dx: -4, r: 18 }] },
+  { kind: "Berry Bush", cost: 15, art: "/assets/garden/berry-bush.svg", width: 104, solid: [{ dx: -24, r: 21 }, { dx: 24, r: 21 }], retired: true },
+  { kind: "Tree", cost: 25, art: "/assets/garden/tree-prop.svg", width: 124, solid: [{ dx: -4, r: 18 }], retired: true },
   { kind: "Ice Cream", cost: 30, art: "/assets/garden/mintis-icecream.svg", width: 136, solid: [{ dx: -36, r: 18 }, { dx: 0, r: 18 }, { dx: 36, r: 18 }] },
   { kind: "TV", cost: 60, art: "/assets/garden/tv.webp", width: 124, solid: [{ dx: -31, r: 19 }, { dx: 0, r: 19 }, { dx: 31, r: 19 }] },
   { kind: "Green Screen", cost: 75, art: "/assets/garden/green-screen.svg", width: 184, solid: [{ dx: -64, r: 18 }, { dx: -22, r: 18 }, { dx: 22, r: 18 }, { dx: 64, r: 18 }] },

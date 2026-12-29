@@ -439,6 +439,7 @@ export async function POST(request: Request) {
   if (body.action === 'buyProp') {
     const def = propNamed(body.kind);
     if (!def) return fail('Pick a prop.');
+    if (def.retired) return fail(`The ${def.kind} isn't sold anymore. Ones already bought stay in your garden.`, 409);
     // Props cost Garden Tokens (from picking crops), not Tokens.
     const problem = await updateMine((state) => {
       if (state.gardenTokens < def.cost) return `A ${def.kind} costs ${def.cost} Garden Tokens and you have ${state.gardenTokens}. Pick crops to get more.`;

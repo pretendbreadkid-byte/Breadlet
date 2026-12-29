@@ -78,7 +78,7 @@ export function GardenBook({ seedArt, artFor, onClose }: { seedArt: Record<SeedN
     },
     {
       title: "Props",
-      pictures: PROPS.slice(0, 4).map((prop) => ({ src: prop.art, label: prop.kind })),
+      pictures: PROPS.filter((prop) => !prop.retired).slice(0, 4).map((prop) => ({ src: prop.art, label: prop.kind })),
       lines: [
         "Press Props next to the garden name to buy decorations.",
         "Press Place, then click the grass inside the fence (not on the rows). It shows red where it can't go.",

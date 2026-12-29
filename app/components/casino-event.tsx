@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CASINO_ART, CASINO_BADGE, CASINO_BADGE_TOP, CASINO_ENDS_AT, CASINO_PRIZES, CHIP_NAME, HOURLY_CHIPS, casinoOver, casinoRunning, nextRollAt } from "../../lib/casino-event";
 import { CoinFlipStarter, GAMES_CHANGED_EVENT, OpenCoinFlips } from "./chat-games";
+import { playSfx } from "../../lib/sfx";
 
 // Breadlet Casino (lib/casino-event.ts): the Event tab page. Claim Lucky Chips once an hour, flip
 // them against other players, the leaderboard and the prizes.
@@ -58,7 +59,7 @@ export function CasinoEventTab({ isGuest }: { isGuest: boolean }) {
     const response = await fetch("/api/events/casino", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "claim" }) }).catch(() => null);
     const result = await response?.json().catch(() => null);
     setClaiming(false);
-    if (response?.ok && result) setWon(Number(result.won) || HOURLY_CHIPS);
+    if (response?.ok && result) { playSfx("coin"); setWon(Number(result.won) || HOURLY_CHIPS); }
     else setError(result?.error || "The chips slipped off the table. Try again.");
     void load();
   };

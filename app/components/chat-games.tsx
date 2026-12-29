@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { playSfx } from "../../lib/sfx";
 
 // Chat games: the Games menu (Ask the AI, Word Race, Unscramble, Coin Flip) and Coin Flip v2
 // (migration 0129, app/api/games). Coin flips:
@@ -332,6 +333,10 @@ export function CoinFlipPopup({ onFinished }: { onFinished: () => void }) {
     setGame(null);
     setRevealed(false);
   };
+
+  // A win jingle or a sad trombone when the coin lands.
+  const outcome = revealed && game?.result ? (game.result.winnerName === (game.isHost ? game.hostName : game.opponentName) ? "win" : "lose") : null;
+  useEffect(() => { if (outcome) playSfx(outcome === "win" ? "success" : "lose"); }, [outcome, game?.id]);
 
   if (!game) return null;
   // The game's updated_at is when the opponent joined; the host has 30 seconds from then.
