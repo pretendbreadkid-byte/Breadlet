@@ -1,6 +1,6 @@
 "use client";
 
-// The 3D Garden (owner test, v2.3): the ground, dirt rows, fence, gate, sign, trees and sky are
+// The 3D Garden (everyone since v2.6): the ground, dirt rows, fence, gate, sign, trees and sky are
 // real 3D (three.js). Plants, props and Breadlets stay the 2D pictures they always were: they're
 // HTML on top of the 3D view, stood up at their spot and sized by how far away they are
 // (useWalkWorld moves them every frame through the view this sets up).

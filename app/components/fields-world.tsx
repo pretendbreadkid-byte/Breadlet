@@ -12,7 +12,6 @@ import dynamic from "next/dynamic";
 import { ArrowLeft, Box, Boxes, Gauge, FlipHorizontal, Minus, Move, Plus, ChevronDown, ChevronUp, Gift, Hammer, Hand, Link2, ShoppingBasket, Sprout, Trash2, UserPlus } from "lucide-react";
 import { useSettings } from "./settings-tab";
 import { WalkChat, WalkerSprite, useWalkWorld } from "./walk-world";
-import { ADMIN_USERNAME } from "../../lib/admin-access";
 import { playSfx } from "../../lib/sfx";
 import type { Garden3DView } from "./garden-3d";
 import {
@@ -23,7 +22,8 @@ import {
 import { GardenBook, gardenBookSeen } from "./garden-book";
 import { Ambient, CropArt, GARDEN, GATE, Meadow, WALK_AREA, WORLD, gardenCollide, propCircles } from "./garden-art";
 
-// The 3D Garden (owner test): three.js only loads for the owner, when it's switched on.
+// The 3D Garden: on for everyone by default (the 3D button switches back to the flat garden, and
+// it is remembered). three.js only loads while it is on.
 const Garden3D = dynamic(() => import("./garden-3d"), { ssr: false });
 const THREE_KEY = "breadlet-garden-3d";
 const ROW_LIFT = 10; // plants stand on the raised rows in 3D (ROW_HEIGHT in garden-3d.tsx)
@@ -111,11 +111,11 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
   const pendingRef = useRef<Target | null>(null);
   const solidRef = useRef<ReturnType<typeof propCircles>>([]);
 
-  // Owner only for now: the 3D Garden (3D world, 2D plants, props and Breadlets).
-  const canThree = player.username.trim().toLowerCase() === ADMIN_USERNAME;
+  // The 3D Garden (3D world, 2D plants, props and Breadlets). Starts off until the saved choice is
+  // read, so the first frame doesn't flash the wrong one.
   const [threeOn, setThreeOn] = useState(false);
-  useEffect(() => { if (canThree) setThreeOn(window.localStorage.getItem(THREE_KEY) === "1"); }, [canThree]);
-  const three = canThree && threeOn;
+  useEffect(() => { setThreeOn(window.localStorage.getItem(THREE_KEY) !== "0"); }, []);
+  const three = threeOn;
   const toggleThree = () => setThreeOn((on) => { window.localStorage.setItem(THREE_KEY, on ? "0" : "1"); return !on; });
   const view3dRef = useRef<Garden3DView | null>(null);
   const worldRef = useRef<HTMLDivElement>(null);
@@ -515,7 +515,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
         <button type="button" onClick={onExit} className="garden-leave"><ArrowLeft size={18} />Leave</button>
         <button type="button" onClick={() => setBookOpen(true)} className="garden-title garden-title-button" title="Open the gardening book">{fields?.isOwner === false ? `${ownerName}'s Garden` : "My Garden"}</button>
         {fields && <button type="button" onClick={() => setPanel((open) => (open === "props" ? null : "props"))} className="garden-chip garden-chip-button"><Boxes size={16} />Props</button>}
-        {canThree && <button type="button" onClick={toggleThree} className={`garden-chip garden-chip-button${three ? " is-on" : ""}`} aria-pressed={three} title="Owner test: the garden in 3D, with the plants, props and Breadlets still 2D"><Box size={16} />3D</button>}
+        <button type="button" onClick={toggleThree} className={`garden-chip garden-chip-button${three ? " is-on" : ""}`} aria-pressed={three} title={three ? "Switch to the flat garden" : "Switch to the 3D garden"}><Box size={16} />3D</button>
         <button type="button" onClick={() => updateSettings({ gardenPerformance: !lite })} className={`garden-chip garden-chip-button${lite ? " is-on" : ""}`} aria-pressed={lite} title="A plainer map that runs smoother on slower devices"><Gauge size={16} />Performance{lite ? ": on" : ""}</button>
         {fields?.canBuild && props.length > 0 && <button type="button" onClick={() => { setEditing((on) => !on); setEditId(null); setDraft(null); setPlacing(null); }} className={`garden-chip garden-chip-button${editing ? " is-on" : ""}`} aria-pressed={editing}><Move size={16} />{editing ? "Done editing" : "Edit"}</button>}
         {fields && !fields.isOwner && <span className={`garden-chip${fields.canPlant ? " is-good" : ""}`}><Sprout size={16} />{fields.canPlant ? "You can plant" : `Ask ${ownerName} to plant`}</span>}
