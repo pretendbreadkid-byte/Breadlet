@@ -8,9 +8,12 @@
 import { RIPE_ART } from "./crop-growth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Boxes, Gauge, FlipHorizontal, Minus, Move, Plus, ChevronDown, ChevronUp, Gift, Hammer, Hand, Link2, ShoppingBasket, Sprout, Trash2, UserPlus } from "lucide-react";
+import dynamic from "next/dynamic";
+import { ArrowLeft, Box, Boxes, Gauge, FlipHorizontal, Minus, Move, Plus, ChevronDown, ChevronUp, Gift, Hammer, Hand, Link2, ShoppingBasket, Sprout, Trash2, UserPlus } from "lucide-react";
 import { useSettings } from "./settings-tab";
 import { WalkChat, WalkerSprite, useWalkWorld } from "./walk-world";
+import { ADMIN_USERNAME } from "../../lib/admin-access";
+import type { Garden3DView } from "./garden-3d";
 import {
   DAILY_EARN_LIMIT, GARDEN_TOKEN_ART, MAX_BASKET, PLANT_GAP, PROPS, SEEDS,
   MAX_PROP_SCALE, MIN_PROP_SCALE, canPlaceProp, cropValue, readyAt, gardenInviteLink, inRow, propNamed, seedNamed, sizeLabel, cropTitle,
@@ -18,6 +21,11 @@ import {
 } from "../../lib/fields";
 import { GardenBook, gardenBookSeen } from "./garden-book";
 import { Ambient, CropArt, GARDEN, GATE, Meadow, WALK_AREA, WORLD, gardenCollide, propCircles } from "./garden-art";
+
+// The 3D Garden (owner test): three.js only loads for the owner, when it's switched on.
+const Garden3D = dynamic(() => import("./garden-3d"), { ssr: false });
+const THREE_KEY = "breadlet-garden-3d";
+const ROW_LIFT = 8; // plants stand on the raised rows in 3D (ROW_HEIGHT in garden-3d.tsx)
 
 const REACH = 120;
 // How long a visitor waits after the owner leaves before the garden closes on them.
@@ -102,7 +110,17 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
   const pendingRef = useRef<Target | null>(null);
   const solidRef = useRef<ReturnType<typeof propCircles>>([]);
 
-  const { viewportRef, me, others, walkers, connected, camera, cameraNow, walkToPoint, say } = useWalkWorld({
+  // Owner only for now: the 3D Garden (3D world, 2D plants, props and Breadlets).
+  const canThree = player.username.trim().toLowerCase() === ADMIN_USERNAME;
+  const [threeOn, setThreeOn] = useState(false);
+  useEffect(() => { if (canThree) setThreeOn(window.localStorage.getItem(THREE_KEY) === "1"); }, [canThree]);
+  const three = canThree && threeOn;
+  const toggleThree = () => setThreeOn((on) => { window.localStorage.setItem(THREE_KEY, on ? "0" : "1"); return !on; });
+  const view3dRef = useRef<Garden3DView | null>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
+
+  const { viewportRef, me, others, walkers, connected, cameraNow, walkToPoint, say } = useWalkWorld({
+    view: view3dRef,
     room: `garden-${ownerId}`,
     player,
     world: WORLD,
@@ -273,11 +291,20 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
     }
   });
 
-  const worldPoint = (event: React.PointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
+  // Where on the ground a pointer is: straight off the flat map, or found through the 3D camera.
+  const viewportPoint = (clientX: number, clientY: number) => {
+    if (three) return view3dRef.current?.pick(clientX, clientY) || { x: me.x, y: me.y };
+    const rect = viewportRef.current?.getBoundingClientRect();
     const live = cameraNow();
-    return { x: event.clientX - rect.left + live.x, y: event.clientY - rect.top + live.y };
+    return { x: clientX - (rect?.left || 0) + live.x, y: clientY - (rect?.top || 0) + live.y };
   };
+  const worldPoint = (event: React.PointerEvent<HTMLDivElement>) => viewportPoint(event.clientX, event.clientY);
+  // In 3D, things on the ground are pinned (useWalkWorld stands them up every frame); flat, they
+  // just sit at their spot.
+  const at = (x: number, y: number, z = Math.round(y)): React.CSSProperties => (three ? { left: 0, top: 0 } : { left: x, top: y, zIndex: z });
+  const pin = (key: string | number, x: number, y: number, node: React.ReactNode, lift = 0, z = Math.round(y)) => three
+    ? <div key={key} className="garden-3d-pin" data-wx={x} data-wy={y} data-wz={lift} style={{ zIndex: z }}>{node}</div>
+    : node;
   // A click on the ground: place the prop you're holding, plant your seed on a row, or walk.
   const clickGround = (event: React.PointerEvent<HTMLDivElement>) => {
     pendingRef.current = null;
@@ -359,11 +386,6 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
   const alone = Object.keys(others).length === 0;
   const canEditProp = (prop: PlacedProp) => Boolean(fields && (fields.isOwner || (fields.canBuild && prop.by === player.id)));
   const selectedProp = editId ? (draft && draft.id === editId ? draft : props.find((prop) => prop.id === editId)) || null : null;
-  const viewportPoint = (clientX: number, clientY: number) => {
-    const rect = viewportRef.current?.getBoundingClientRect();
-    const live = cameraNow();
-    return { x: clientX - (rect?.left || 0) + live.x, y: clientY - (rect?.top || 0) + live.y };
-  };
   // Saves a moved, resized or flipped prop. If it can't go there, it snaps back.
   const saveDraft = (next: PlacedProp) => {
     setDraft(next);
@@ -388,18 +410,18 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
             const ready = progress >= 1;
             const theirs = (plant.plantedBy || ownerKey) !== player.id;
             const isNearest = nearestPlantId === plant.id;
-            return (
+            return pin(plant.id, plant.x, plant.y, (
               <button key={plant.id} type="button" onPointerDown={(event) => { event.stopPropagation(); setPropMenu(null); act.current.choose({ kind: "plant", id: plant.id }); }}
                 aria-label={ready ? `Pick ${plant.seed}` : `${plant.seed} growing`}
-                className={`garden-plant${ready ? " is-ready" : ""}${isNearest ? " is-near" : ""}${theirs ? " is-theirs" : ""}`} style={{ left: plant.x, top: plant.y, zIndex: Math.round(plant.y) }}>
+                className={`garden-plant${ready ? " is-ready" : ""}${isNearest ? " is-near" : ""}${theirs ? " is-theirs" : ""}`} style={at(plant.x, plant.y)}>
                 <span className="garden-mound" aria-hidden="true" />
                 <CropArt seed={seed.name} progress={progress} size={plant.size} animated={smoothGrowth} regrow={regrow} />
                 {ready && <span className="garden-sparkles" aria-hidden="true"><i /><i /><i /><i /></span>}
                 {!ready && <span className="garden-timer">{theirs ? `${plant.plantedByName || "Friend"} · ` : ""}{clock(readyAt(plant, seed) - now)}</span>}
                 {ready && theirs && <span className="garden-ready">{plant.plantedByName || "Friend"}&apos;s</span>}
               </button>
-            );
-          }), [plants, now, nearestPlantId, ownerKey, player.id, smoothGrowth]);
+            ), ROW_LIFT);
+          }), [plants, now, nearestPlantId, ownerKey, player.id, smoothGrowth, three]);
   const propLayer = useMemo(() => props.map((saved) => {
             const prop = draft && draft.id === saved.id ? draft : saved;
             const def = propNamed(prop.kind);
@@ -408,8 +430,8 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
             const editable = editing && canEditProp(saved);
             const selected = editing && editId === prop.id;
             const bad = selected && !canPlaceProp(prop.kind, prop.x, prop.y, props, prop.id, prop.scale || 1);
-            return (
-              <div key={prop.id} className={`garden-prop${mine || editable ? " is-mine" : ""}${selected ? " is-selected" : ""}${bad ? " is-bad" : ""}`} style={{ left: prop.x, top: prop.y, width: def.width * (prop.scale || 1), zIndex: Math.round(prop.y) }}
+            return pin(prop.id, prop.x, prop.y, (
+              <div key={prop.id} className={`garden-prop${mine || editable ? " is-mine" : ""}${selected ? " is-selected" : ""}${bad ? " is-bad" : ""}`} style={{ ...at(prop.x, prop.y), width: def.width * (prop.scale || 1) }}
                 onPointerDown={(event) => {
                   if (editing) {
                     if (!editable) return;
@@ -424,8 +446,8 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
                 }}>
                 <img src={def.art} alt={prop.kind} draggable={false} style={prop.flip ? { transform: "scaleX(-1)" } : undefined} />
               </div>
-            );
-          }), [props, draft, editing, editId, propMenu, placing, busy, fields]);
+            ));
+          }), [props, draft, editing, editId, propMenu, placing, busy, fields, three]);
   const gardenMoney = <span className="garden-money garden-token-money" title="Garden Tokens"><img src={GARDEN_TOKEN_ART} alt="Garden Tokens" />{(fields?.gardenTokens || 0).toLocaleString()}</span>;
   const money = <span className="garden-money"><img src="/assets/token.svg" alt="" />{tokens.toLocaleString()}</span>;
 
@@ -447,8 +469,9 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
           if (drag?.moved && draft) saveDraft(draft);
         }}
         className={`explore-viewport garden-viewport${placing ? " is-placing" : ""}${lite ? " is-lite" : ""}`}>
-        <div data-walk-world className="garden-world" style={{ width: WORLD.width, height: WORLD.height }}>{/* the camera transform is set every frame by useWalkWorld */}
-          <Meadow isOwner={fields ? fields.isOwner : !gardenId} lite={lite} />
+        {three && <Garden3D viewRef={view3dRef} bandHostRef={worldRef} lite={lite} signText={fields?.isOwner === false ? `${ownerName}'s Garden` : "My Garden"} onFail={() => { setThreeOn(false); setToast("3D needs WebGL, which this device doesn't have."); }} />}
+        <div key={three ? "3d" : "2d"} ref={worldRef} data-walk-world className={`garden-world${three ? " is-3d" : ""}`} style={three ? undefined : { width: WORLD.width, height: WORLD.height }}>{/* the camera transform is set every frame by useWalkWorld */}
+          {!three && <Meadow isOwner={fields ? fields.isOwner : !gardenId} lite={lite} />}
 
           {plantLayer}
 
@@ -456,15 +479,15 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
           {placing && ghost && (() => {
             const def = propNamed(placing)!;
             const ok = canPlaceProp(placing, ghost.x, ghost.y, props);
-            return <div className={`garden-prop garden-prop-ghost${ok ? "" : " is-bad"}`} style={{ left: ghost.x, top: ghost.y, width: def.width, zIndex: 99999 }}><img src={def.art} alt="" draggable={false} /></div>;
+            return pin("ghost", ghost.x, ghost.y, <div className={`garden-prop garden-prop-ghost${ok ? "" : " is-bad"}`} style={{ ...at(ghost.x, ghost.y, 99999), width: def.width }}><img src={def.art} alt="" draggable={false} /></div>, 0, 99999);
           })()}
 
-          {!lite && <Ambient />}
+          {!lite && !three && <Ambient />}
           {walkers.map((walker) => <WalkerSprite key={walker.id} walker={walker} isMe={walker.id === player.id} artFor={artFor} />)}
           {held && !digging && <img data-follow-me data-follow-dx="30" data-follow-dy="-34" src={RIPE_ART[held.seed]} alt="" className="garden-held" style={{ left: 0, top: 0 }} draggable={false} />}
           {digging > 0 && <span key={digging} data-follow-me data-follow-dx="34" data-follow-dy="-30" className="garden-trowel" style={{ left: 0, top: 0 }} aria-hidden="true"><img src="/assets/garden/trowel.webp" alt="" draggable={false} /></span>}
-          {held && Object.values(others).map((walker) => (
-            <div key={walker.id} className="garden-give" style={{ left: walker.x, top: walker.y, zIndex: 3000 + Math.round(walker.y) }}
+          {held && Object.values(others).map((walker) => pin(`give-${walker.id}`, walker.x, walker.y, (
+            <div key={walker.id} className="garden-give" style={at(walker.x, walker.y, 3000 + Math.round(walker.y))}
               onPointerEnter={() => setGiveTo(walker.id)} onPointerLeave={() => setGiveTo((id) => (id === walker.id ? null : id))} onPointerDown={(event) => { event.stopPropagation(); setGiveTo(walker.id); }}>
               <span className="garden-give-hit" aria-hidden="true" />
               {giveTo === walker.id && (
@@ -475,12 +498,12 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
                 </div>
               )}
             </div>
-          ))}
-          {floaters.map((item) => item.kind === "puff"
-            ? <span key={item.id} className="garden-puff" style={{ left: item.x, top: item.y }} aria-hidden="true"><i /><i /><i /><i /><i /></span>
+          ), 0, 3000 + Math.round(walker.y)))}
+          {floaters.map((item) => pin(item.id, item.x, item.y, item.kind === "puff"
+            ? <span key={item.id} className="garden-puff" style={at(item.x, item.y, 100000)} aria-hidden="true"><i /><i /><i /><i /><i /></span>
             : item.kind === "crop" && item.seed
-            ? <span key={item.id} className="garden-floater" style={{ left: item.x, top: item.y }}><img src={RIPE_ART[item.seed as SeedName]} alt="" className="garden-floater-crop" />{item.text}</span>
-            : <span key={item.id} className="garden-floater" style={{ left: item.x, top: item.y }}><span className="garden-burst" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span><img src="/assets/token.svg" alt="" />{item.text}</span>)}
+            ? <span key={item.id} className="garden-floater" style={at(item.x, item.y, 100000)}><img src={RIPE_ART[item.seed as SeedName]} alt="" className="garden-floater-crop" />{item.text}</span>
+            : <span key={item.id} className="garden-floater" style={at(item.x, item.y, 100000)}><span className="garden-burst" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span><img src="/assets/token.svg" alt="" />{item.text}</span>, 0, 100000))}
         </div>
       </div>
 
@@ -488,6 +511,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
         <button type="button" onClick={onExit} className="garden-leave"><ArrowLeft size={18} />Leave</button>
         <button type="button" onClick={() => setBookOpen(true)} className="garden-title garden-title-button" title="Open the gardening book">{fields?.isOwner === false ? `${ownerName}'s Garden` : "My Garden"}</button>
         {fields && <button type="button" onClick={() => setPanel((open) => (open === "props" ? null : "props"))} className="garden-chip garden-chip-button"><Boxes size={16} />Props</button>}
+        {canThree && <button type="button" onClick={toggleThree} className={`garden-chip garden-chip-button${three ? " is-on" : ""}`} aria-pressed={three} title="Owner test: the garden in 3D, with the plants, props and Breadlets still 2D"><Box size={16} />3D</button>}
         <button type="button" onClick={() => updateSettings({ gardenPerformance: !lite })} className={`garden-chip garden-chip-button${lite ? " is-on" : ""}`} aria-pressed={lite} title="A plainer map that runs smoother on slower devices"><Gauge size={16} />Performance{lite ? ": on" : ""}</button>
         {fields?.canBuild && props.length > 0 && <button type="button" onClick={() => { setEditing((on) => !on); setEditId(null); setDraft(null); setPlacing(null); }} className={`garden-chip garden-chip-button${editing ? " is-on" : ""}`} aria-pressed={editing}><Move size={16} />{editing ? "Done editing" : "Edit"}</button>}
         {fields && !fields.isOwner && <span className={`garden-chip${fields.canPlant ? " is-good" : ""}`}><Sprout size={16} />{fields.canPlant ? "You can plant" : `Ask ${ownerName} to plant`}</span>}

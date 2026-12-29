@@ -12,6 +12,13 @@ import { isStaffLookalike } from "../../lib/admin-access";
 export type Walker = { id: string; username: string; blook: string; x: number; y: number; facing: 1 | -1; bubble?: { text: string; at: number } };
 export type WalkPlayer = { id: string; username: string; equipped: string; chatMutedUntil?: string; trustLevel?: number };
 type Point = { x: number; y: number };
+// A 3D view (the owner's 3D Garden): frame() moves the 3D camera and draws the scene, project()
+// turns a spot on the ground (plus a height) into where it is on screen and how big to draw it.
+// When a view is set, sprites stand up in the 3D world instead of sliding over a flat map.
+export type WalkView = {
+  frame: (me: Point, seconds: number) => void;
+  project: (x: number, y: number, lift?: number) => { x: number; y: number; scale: number } | null;
+};
 
 const SPEED = 240; // world pixels per second
 const BUBBLE_MS = 6000;
@@ -20,7 +27,7 @@ const cleanBubble = (text: string) => (hasSevereSlur(text) ? "" : filterProfanit
 
 // collide (optional) turns a step from one point toward another into where you can actually go,
 // so worlds can have solid things you can't walk through.
-export function useWalkWorld({ room, player, world, clamp, spawn, collide }: { room: string; player: WalkPlayer; world: { width: number; height: number }; clamp: (x: number, y: number) => Point; spawn: () => Point; collide?: (from: Point, to: Point) => Point }) {
+export function useWalkWorld({ room, player, world, clamp, spawn, collide, view: viewRef }: { room: string; player: WalkPlayer; world: { width: number; height: number }; clamp: (x: number, y: number) => Point; spawn: () => Point; collide?: (from: Point, to: Point) => Point; view?: { current: WalkView | null } }) {
   const supabase = useMemo(() => createSupabaseClient(), []);
   const viewportRef = useRef<HTMLDivElement>(null);
   const clampRef = useRef(clamp);
@@ -153,20 +160,47 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide }: { r
     const camX = Math.max(0, Math.min(size.width - view.width, mine.x - view.width / 2));
     const camY = Math.max(0, Math.min(size.height - view.height, mine.y - view.height / 2));
     const worldEl = root.querySelector<HTMLElement>("[data-walk-world]");
-    if (worldEl) worldEl.style.transform = `translate3d(${-camX}px, ${-camY}px, 0)`;
+    const view3d = viewRef?.current;
+    if (view3d) {
+      view3d.frame(mine, seconds);
+      if (worldEl && worldEl.style.transform !== "none") worldEl.style.transform = "none";
+    } else if (worldEl) worldEl.style.transform = `translate3d(${-camX}px, ${-camY}px, 0)`;
+    // Puts an element at a ground spot: straight on the flat map, or projected into the 3D view3d.
+    const pin = (element: HTMLElement, x: number, y: number, lift = 0) => {
+      if (!view3d) { element.style.transform = `translate3d(${x}px, ${y}px, 0)`; return true; }
+      const spot = view3d.project(x, y, lift);
+      if (!spot) { element.style.visibility = "hidden"; return false; }
+      element.style.visibility = "";
+      element.style.transformOrigin = "0 0";
+      element.style.transform = `translate3d(${spot.x}px, ${spot.y}px, 0) scale(${spot.scale})`;
+      return true;
+    };
     const place = (element: HTMLElement | null, x: number, y: number, facing: number) => {
       if (!element) return;
-      element.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      pin(element, x, y);
       element.style.zIndex = String(Math.round(y));
       const art = element.querySelector<HTMLElement>("[data-walker-art]");
       if (art) art.style.transform = `translateX(-50%) scaleX(${facing})`;
     };
     place(root.querySelector<HTMLElement>(`[data-walker="${mine.id}"]`), mine.x, mine.y, mine.facing);
     // Things that ride along with you (the crop in your hand): data-follow-dx / data-follow-dy.
+    const mySpot = view3d?.project(mine.x, mine.y);
     root.querySelectorAll<HTMLElement>("[data-follow-me]").forEach((element) => {
-      element.style.left = `${mine.x + Number(element.dataset.followDx || 0) * mine.facing}px`;
-      element.style.top = `${mine.y + Number(element.dataset.followDy || 0)}px`;
+      const dx = Number(element.dataset.followDx || 0) * mine.facing, dy = Number(element.dataset.followDy || 0);
+      if (view3d) {
+        if (!mySpot) return;
+        element.style.left = `${mySpot.x + dx * mySpot.scale}px`;
+        element.style.top = `${mySpot.y + dy * mySpot.scale}px`;
+        element.style.scale = String(mySpot.scale);
+      } else {
+        element.style.left = `${mine.x + dx}px`;
+        element.style.top = `${mine.y + dy}px`;
+      }
       element.style.zIndex = String(Math.round(mine.y) + 1);
+    });
+    // In 3D, things that stay put (plants, props) are pinned with data-wx / data-wy (and data-wz, a height).
+    if (view3d) root.querySelectorAll<HTMLElement>("[data-wx]").forEach((element) => {
+      pin(element, Number(element.dataset.wx), Number(element.dataset.wy), Number(element.dataset.wz || 0));
     });
     // Other players glide toward where they last said they were.
     const blend = 1 - Math.exp(-seconds * 12);
@@ -178,7 +212,7 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide }: { r
       else { shown.x += (target.x - shown.x) * blend; shown.y += (target.y - shown.y) * blend; }
       place(root.querySelector<HTMLElement>(`[data-walker="${CSS.escape(id)}"]`), shown.x, shown.y, target.facing);
     }
-  }, []);
+  }, [viewRef]);
 
   // Movement loop.
   useEffect(() => {

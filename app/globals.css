@@ -3533,6 +3533,12 @@ main.breadlet-blue-theme.breadlet-blue-theme .chat-clan-info span, .chat-clan-in
     radial-gradient(ellipse 460px 320px at 30% 85%, rgba(255, 255, 160, .1), transparent 70%);
   background-size: 170px 150px, 233px 211px, 100% 100%, 100% 100%, 100% 100%, 100% 100%; }
 .garden-viewport { position: absolute; inset: 0; }
+/* The 3D Garden (owner test, garden-3d.tsx): the 3D picture underneath, the 2D sprites stood up on top. */
+.garden-3d-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.garden-world.is-3d { inset: 0; z-index: 0; isolation: isolate; width: 100%; height: 100%; overflow: hidden; background: none; }
+.garden-3d-band { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.garden-3d-pin { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform; }
+.garden-world.is-3d .explore-walker { transform-origin: 0 0; }
 .garden-world { position: absolute; left: 0; top: 0; }
 .garden-decor { position: absolute; pointer-events: none; overflow: visible; }
 .garden-plot { position: absolute; display: grid; width: 200px; height: 140px; transform: translate(-50%, -50%); place-items: center; padding: 0; background: transparent; cursor: pointer; transition: transform .15s ease, filter .15s ease; }

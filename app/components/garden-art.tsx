@@ -9,13 +9,13 @@ import { GARDEN, GATE, ROWS, propNamed, type PlacedProp, type SeedName } from ".
 export { GARDEN, GATE, ROWS };
 
 export const WORLD = { width: 2600, height: 1700 };
-const FRONT = GARDEN.y + GARDEN.height;
+export const FRONT = GARDEN.y + GARDEN.height;
 // Where you can walk: the garden and a strip of meadow around it (no wandering off across the map).
 export const WALK_AREA = { left: GARDEN.x - 190, right: GARDEN.x + GARDEN.width + 190, top: GARDEN.y - 140, bottom: FRONT + 210 };
-const SIGN = { x: GATE.x + 200, y: FRONT + 92 };
+export const SIGN = { x: GATE.x + 200, y: FRONT + 92 };
 
 // Seeded random so the meadow looks the same for everyone in the garden.
-const seeded = (start: number) => {
+export const seeded = (start: number) => {
   let value = start;
   return () => {
     value = (value + 0x6d2b79f5) | 0;
