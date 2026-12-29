@@ -25,7 +25,7 @@ import { Ambient, CropArt, GARDEN, GATE, Meadow, WALK_AREA, WORLD, gardenCollide
 // The 3D Garden (owner test): three.js only loads for the owner, when it's switched on.
 const Garden3D = dynamic(() => import("./garden-3d"), { ssr: false });
 const THREE_KEY = "breadlet-garden-3d";
-const ROW_LIFT = 8; // plants stand on the raised rows in 3D (ROW_HEIGHT in garden-3d.tsx)
+const ROW_LIFT = 10; // plants stand on the raised rows in 3D (ROW_HEIGHT in garden-3d.tsx)
 
 const REACH = 120;
 // How long a visitor waits after the owner leaves before the garden closes on them.
@@ -340,7 +340,8 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
       const number = Number(event.key);
       if (number >= 1 && number <= SEEDS.length) return pickSeed(SEEDS[number - 1].name);
       if (number === SEEDS.length + 1 || event.key.toLowerCase() === "b") return handSlot();
-      if (event.key.toLowerCase() !== "e" && event.key !== " ") return;
+      // E uses things (Space is jump now).
+      if (event.key.toLowerCase() !== "e") return;
       event.preventDefault();
       if (panel || bookOpen) return;
       if (nearestPlant && nearestMine && nearestReady) return interact(nearest!);
@@ -356,7 +357,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
     : canPlantHere ? `Press E or click a row to plant a ${selected} seed`
     : nearestPlant && nearestSeed ? (nearestMine ? `${nearestSeed.name} ready in ${clock(readyAt(nearestPlant, nearestSeed) - now)}` : `${nearestPlant.plantedByName || fields?.owner.username}'s ${nearestSeed.name}`)
     : selected && fields && !fields.canPlant ? `Only players ${fields.owner.username} allows can plant here`
-    : selected ? "Click a dirt row to plant" : "WASD / arrow keys or click to walk";
+    : selected ? "Click a dirt row to plant" : "WASD / arrow keys or click to walk · Space to jump";
 
   // A held crop that got sold or given away leaves your hand.
   useEffect(() => { if (heldId && fields && !held) setHeldId(null); }, [heldId, fields, held]);

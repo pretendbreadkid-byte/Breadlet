@@ -19,7 +19,7 @@ type Point = { x: number; y: number };
 export type Garden3DView = WalkView & { pick: (clientX: number, clientY: number) => Point | null };
 
 // How high the dirt rows stand (plants are drawn on top of them).
-export const ROW_HEIGHT = 8;
+export const ROW_HEIGHT = 10;
 const FOV = 45;
 const PITCH = (40 * Math.PI) / 180;
 
@@ -31,65 +31,72 @@ const BANDS = [
   { layer: 4, z: 99990 },             // bushes in front of everything
 ];
 
-const WOOD = "#d79b5c";
-const WOOD_DARK = "#8a5428";
-const LEAVES = ["#3f9a2e", "#4aa634", "#2f8a2c", "#57b83d"];
-const FLOWERS = ["#ffffff", "#ffd23f", "#ff8fb8", "#ff7a45"];
+// Block colours. Everything in the 3D Garden is made of square blocks with studs on top.
+const WOOD = "#c98a4e";
+const WOOD_DARK = "#7c4a24";
+const LEAVES = ["#3e9c35", "#4bb040", "#2f8a2c", "#58bf45"];
+const FLOWERS = ["#ffffff", "#ffd23f", "#ff8fb8", "#ff7a45", "#c86bff"];
+const GRASS = "#55b83c";
+const LAWN = "#64c447";
+const DIRT = "#8a5a32";
+const PATH = ["#d9b77e", "#c9a06a", "#e3c992"];
+// One stud is 20 garden pixels across.
+const STUD = 20;
+// The plain (no stud) spot of the stud picture, used for the sides of blocks.
+const SIDE_UV = [0.5, 0.05];
 
-// Gives a shape one colour (so many shapes can be merged into one mesh) and lifts it to (x, h, y).
-function piece(geometry: THREE.BufferGeometry, color: string, x: number, h: number, y: number, turn = 0) {
-  const g = geometry.index ? geometry.toNonIndexed() : geometry;
-  if (turn) g.rotateY(turn);
-  g.translate(x, h, y);
+// A block (x, y: where its middle sits on the ground; h: how high its bottom is), in one colour so
+// many blocks can be merged into one mesh. Tops get studs lined up on the world's stud grid.
+function block(width: number, height: number, depth: number, color: string, x: number, bottom: number, y: number) {
+  const g = new THREE.BoxGeometry(width, height, depth).toNonIndexed();
+  g.translate(x, bottom + height / 2, y);
   const tint = new THREE.Color(color);
-  const colors = new Float32Array(g.attributes.position.count * 3);
-  for (let index = 0; index < colors.length; index += 3) { colors[index] = tint.r; colors[index + 1] = tint.g; colors[index + 2] = tint.b; }
+  const count = g.attributes.position.count;
+  const colors = new Float32Array(count * 3);
+  const uvs = new Float32Array(count * 2);
+  const position = g.attributes.position, normal = g.attributes.normal;
+  for (let index = 0; index < count; index += 1) {
+    colors.set([tint.r, tint.g, tint.b], index * 3);
+    if (Math.abs(normal.getY(index)) > 0.5) uvs.set([position.getX(index) / STUD, -position.getZ(index) / STUD], index * 2);
+    else uvs.set(SIDE_UV, index * 2);
+  }
   g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  if (!g.attributes.uv) g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+  g.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
   return g;
 }
 
-function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D) => void, repeat?: number) {
+function canvasTexture(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
+  canvas.width = width;
+  canvas.height = height;
   draw(canvas.getContext("2d")!);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  if (repeat) { texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.repeat.set(repeat, repeat); }
-  texture.anisotropy = 4;
+  texture.anisotropy = 8;
   return texture;
 }
 
-function grassTexture(base: string, salt: number) {
-  return canvasTexture(256, (ctx) => {
-    const random = seeded(salt);
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, 256, 256);
-    for (let index = 0; index < 26; index += 1) {
-      const light = random() < 0.5;
-      ctx.fillStyle = light ? "rgba(141,220,98,.16)" : "rgba(40,120,30,.14)";
-      ctx.beginPath();
-      ctx.ellipse(random() * 256, random() * 256, 20 + random() * 40, 12 + random() * 26, random() * 3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.lineWidth = 2;
-    ctx.lineCap = "round";
-    for (let index = 0; index < 220; index += 1) {
-      const x = random() * 256, y = random() * 256, lean = (random() - 0.5) * 6;
-      ctx.strokeStyle = ["#4aa634", "#6fcf4f", "#3f9a2e", "#7ad85a"][index % 4];
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + lean / 2, y - 4, x + lean, y - 7); ctx.stroke();
-    }
+// One stud, grey so it takes on each block's colour: a raised round bump with a light top-left
+// edge and a shadow on the bottom right, and a faint line where blocks meet.
+function studTexture() {
+  const texture = canvasTexture(64, 64, (ctx) => {
+    ctx.fillStyle = "#e8e8e8";
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.fillStyle = "#d2d2d2";
+    ctx.fillRect(0, 62, 64, 2);
+    ctx.fillRect(62, 0, 2, 64);
+    ctx.fillStyle = "rgba(0,0,0,.22)";
+    ctx.beginPath(); ctx.arc(35, 36, 19, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f6f6f6";
+    ctx.beginPath(); ctx.arc(32, 32, 18, 0, Math.PI * 2); ctx.fill();
+    const shine = ctx.createLinearGradient(18, 18, 46, 46);
+    shine.addColorStop(0, "#ffffff");
+    shine.addColorStop(1, "#d9d9d9");
+    ctx.fillStyle = shine;
+    ctx.beginPath(); ctx.arc(32, 32, 14, 0, Math.PI * 2); ctx.fill();
   });
-}
-
-function dirtTexture() {
-  return canvasTexture(128, (ctx) => {
-    const random = seeded(31);
-    ctx.fillStyle = "#8a5a32";
-    ctx.fillRect(0, 0, 128, 128);
-    for (let y = 8; y < 128; y += 22) { ctx.fillStyle = "rgba(60,32,12,.35)"; ctx.fillRect(0, y, 128, 5); ctx.fillStyle = "rgba(190,130,80,.25)"; ctx.fillRect(0, y + 6, 128, 3); }
-    for (let index = 0; index < 90; index += 1) { ctx.fillStyle = random() < 0.5 ? "rgba(60,32,12,.4)" : "rgba(200,150,100,.35)"; ctx.fillRect(random() * 128, random() * 128, 2, 2); }
-  });
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  return texture;
 }
 
 // The sign's face (150 x 62 in the world, so the picture is the same shape), redrawn once the
@@ -105,8 +112,6 @@ function signTexture(text: string) {
   const draw = () => {
     ctx.fillStyle = WOOD;
     ctx.fillRect(0, 0, 600, 248);
-    ctx.fillStyle = "rgba(90,51,23,.2)";
-    for (let y = 60; y < 248; y += 62) ctx.fillRect(0, y, 600, 5);
     ctx.strokeStyle = "#5a3317";
     ctx.lineWidth = 14;
     ctx.strokeRect(7, 7, 586, 234);
@@ -130,30 +135,14 @@ function signTexture(text: string) {
 }
 
 function skyTexture() {
-  return canvasTexture(256, (ctx) => {
+  return canvasTexture(4, 256, (ctx) => {
     const gradient = ctx.createLinearGradient(0, 0, 0, 256);
     gradient.addColorStop(0, "#ffc98a");
     gradient.addColorStop(0.55, "#ffe2b8");
     gradient.addColorStop(1, "#fff4de");
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillRect(0, 0, 4, 256);
   });
-}
-
-// A rounded rectangle lying flat on the ground (x, y in garden pixels), raised to height.
-function roundedSlab(x: number, y: number, width: number, depth: number, height: number, radius: number) {
-  const shape = new THREE.Shape();
-  const r = Math.min(radius, width / 2, depth / 2);
-  shape.moveTo(r, 0);
-  shape.lineTo(width - r, 0); shape.quadraticCurveTo(width, 0, width, r);
-  shape.lineTo(width, depth - r); shape.quadraticCurveTo(width, depth, width - r, depth);
-  shape.lineTo(r, depth); shape.quadraticCurveTo(0, depth, 0, depth - r);
-  shape.lineTo(0, r); shape.quadraticCurveTo(0, 0, r, 0);
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: true, bevelThickness: 2, bevelSize: 3, bevelSegments: 2, curveSegments: 6 });
-  // The shape is drawn in x/y; turn it so it lies on the ground with its top facing up.
-  geometry.rotateX(Math.PI / 2);
-  geometry.translate(x, height, y);
-  return geometry;
 }
 
 function buildScene(lite: boolean, signText: string) {
@@ -161,12 +150,13 @@ function buildScene(lite: boolean, signText: string) {
   const disposables: { dispose: () => void }[] = [];
   const keep = <T extends { dispose: () => void }>(thing: T) => { disposables.push(thing); return thing; };
   const sky = keep(skyTexture());
-  scene.fog = new THREE.Fog("#ffe8c4", 1500, 4600);
+  scene.fog = new THREE.Fog("#ffe8c4", 1600, 4800);
 
-  const hemi = new THREE.HemisphereLight("#fff4dc", "#4a7a2a", 1.5);
+  // Bright, even light, like a toy world.
+  const hemi = new THREE.HemisphereLight("#fff8ea", "#6a8a4a", 1.9);
   hemi.layers.enableAll();
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight("#fff0d0", 2.4);
+  const sun = new THREE.DirectionalLight("#fff2dc", 2.1);
   sun.layers.enableAll();
   sun.castShadow = !lite;
   sun.shadow.mapSize.set(2048, 2048);
@@ -175,85 +165,54 @@ function buildScene(lite: boolean, signText: string) {
   sun.shadow.bias = -0.0008;
   scene.add(sun, sun.target);
 
-  const solid = keep(new THREE.MeshLambertMaterial({ vertexColors: true }));
-  const add = (geometries: THREE.BufferGeometry[], layer: number, shadows = true) => {
-    if (!geometries.length) return;
-    const merged = keep(mergeGeometries(geometries)!);
-    geometries.forEach((geometry) => geometry.dispose());
-    const mesh = new THREE.Mesh(merged, solid);
-    mesh.layers.set(layer);
-    mesh.castShadow = shadows && !lite;
-    mesh.receiveShadow = !lite;
-    scene.add(mesh);
-  };
+  const studs = keep(studTexture());
+  const solid = keep(new THREE.MeshLambertMaterial({ vertexColors: true, map: studs }));
+  const groups: Record<number, THREE.BufferGeometry[]> = { 0: [], 1: [], 2: [], 3: [], 4: [] };
+  const put = (layer: number, geometry: THREE.BufferGeometry) => groups[layer].push(geometry);
 
-  // The ground: grass far past the edges of the map, fading into the fog.
-  const grass = keep(grassTexture("#5cbd40", 77));
-  grass.repeat.set(9000 / 260, 7000 / 260);
-  grass.wrapS = grass.wrapT = THREE.RepeatWrapping;
-  const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(9000, 7000)), keep(new THREE.MeshLambertMaterial({ map: grass })));
+  // The ground: studded grass far past the edges of the map, fading into the fog.
+  const groundStuds = keep(studs.clone());
+  groundStuds.needsUpdate = true;
+  const GROUND_W = 9000, GROUND_D = 7100;
+  groundStuds.repeat.set(GROUND_W / STUD, GROUND_D / STUD);
+  const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(GROUND_W, GROUND_D)), keep(new THREE.MeshLambertMaterial({ map: groundStuds, color: GRASS })));
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(WORLD.width / 2, 0, WORLD.height / 2);
   ground.receiveShadow = !lite;
   scene.add(ground);
 
-  // The lawn inside the fence (mowed stripes) and the dirt edge around it.
-  const lawnMap = keep(canvasTexture(256, (ctx) => {
-    ctx.fillStyle = "#63c447"; ctx.fillRect(0, 0, 256, 256);
-    ctx.fillStyle = "rgba(255,255,255,.07)"; ctx.fillRect(0, 0, 128, 256);
-  }, 1));
-  lawnMap.repeat.set(GARDEN.width / 280, 1);
-  const flat = (width: number, depth: number, x: number, y: number, lift: number, material: THREE.Material) => {
-    const mesh = new THREE.Mesh(keep(new THREE.PlaneGeometry(width, depth)), material);
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x + width / 2, lift, y + depth / 2);
-    mesh.receiveShadow = !lite;
-    scene.add(mesh);
-    return mesh;
-  };
-  flat(GARDEN.width, GARDEN.height, GARDEN.x, GARDEN.y, 0.8, keep(new THREE.MeshLambertMaterial({ map: lawnMap, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
-  const edge = keep(new THREE.MeshLambertMaterial({ color: "#7a4a22", polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  flat(GARDEN.width, 30, GARDEN.x, GARDEN.y, 1.2, edge);
-  flat(GATE.x - GATE.width / 2 - GARDEN.x, 30, GARDEN.x, FRONT - 30, 1.2, edge);
-  flat(GARDEN.x + GARDEN.width - GATE.x - GATE.width / 2, 30, GATE.x + GATE.width / 2, FRONT - 30, 1.2, edge);
-  flat(30, GARDEN.height, GARDEN.x, GARDEN.y, 1.2, edge);
-  flat(30, GARDEN.height, GARDEN.x + GARDEN.width - 30, GARDEN.y, 1.2, edge);
-  // The path out of the gate, with stepping stones.
-  flat(GATE.width - 20, WALK_AREA.bottom + 600 - FRONT, GATE.x - GATE.width / 2 + 10, FRONT - 30, 1.0, keep(new THREE.MeshLambertMaterial({ color: "#c9a06a", polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
-  const stones: THREE.BufferGeometry[] = [];
-  for (let y = FRONT + 30; y < WALK_AREA.bottom + 560; y += 64) stones.push(piece(new THREE.CylinderGeometry(22, 24, 3, 9), "#e3cfa6", GATE.x + ((y / 64) % 2 ? -18 : 18), 2, y));
-  add(stones, 0, false);
+  // The lawn inside the fence, a slightly lighter green, with a dirt edge.
+  const left = GARDEN.x, right = GARDEN.x + GARDEN.width, gateLeft = GATE.x - GATE.width / 2, gateRight = GATE.x + GATE.width / 2;
+  const slab = (x0: number, y0: number, x1: number, y1: number, height: number, color: string, layer = 0) => put(layer, block(x1 - x0, height, y1 - y0, color, (x0 + x1) / 2, 0, (y0 + y1) / 2));
+  slab(left, GARDEN.y, right, FRONT, 2, LAWN);
+  slab(left, GARDEN.y, right, GARDEN.y + 30, 3, "#7a4a22");
+  slab(left, FRONT - 30, gateLeft, FRONT, 3, "#7a4a22");
+  slab(gateRight, FRONT - 30, right, FRONT, 3, "#7a4a22");
+  slab(left, GARDEN.y, left + 30, FRONT, 3, "#7a4a22");
+  slab(right - 30, GARDEN.y, right, FRONT, 3, "#7a4a22");
 
-  // The dirt rows, raised a little, with furrows.
-  const dirt = keep(dirtTexture());
-  dirt.wrapS = dirt.wrapT = THREE.RepeatWrapping;
-  dirt.repeat.set(1 / 128, 1 / 128);
-  const dirtTop = keep(new THREE.MeshLambertMaterial({ map: dirt }));
-  const dirtSide = keep(new THREE.MeshLambertMaterial({ color: "#6b4122" }));
-  ROWS.forEach((row) => {
-    const mesh = new THREE.Mesh(keep(roundedSlab(row.x, row.y, row.width, row.height, ROW_HEIGHT, 26)), [dirtTop, dirtSide]);
-    mesh.receiveShadow = !lite;
-    mesh.castShadow = !lite;
-    scene.add(mesh);
-  });
+  // The dirt rows: raised blocks.
+  ROWS.forEach((row) => slab(row.x, row.y, row.x + row.width, row.y + row.height, ROW_HEIGHT, DIRT));
 
-  // The fence: posts with pointed caps every ~110px, two rails, and a gap for the gate.
-  const fence: Record<number, THREE.BufferGeometry[]> = { 0: [], 1: [], 2: [] };
+  // The path out of the gate: square tiles in a checker of sandy colours.
+  const random = seeded(20261114);
+  for (let y = FRONT - 30; y < WALK_AREA.bottom + 600; y += 40) {
+    for (let x = gateLeft + 10; x < gateRight - 10; x += 40) {
+      put(0, block(38, 3 + Math.floor(random() * 2), 38, PATH[Math.floor(random() * PATH.length)], x + 20, 0, y + 20));
+    }
+  }
+
+  // The fence: square posts with a flat cap every ~110px, two rails, and a gap for the gate.
   const post = (x: number, y: number, layer: number) => {
-    fence[layer].push(piece(new THREE.BoxGeometry(16, 56, 16), WOOD_DARK, x, 28, y));
-    fence[layer].push(piece(new THREE.ConeGeometry(11.5, 12, 4), WOOD_DARK, x, 62, y, Math.PI / 4));
+    put(layer, block(16, 58, 16, WOOD_DARK, x, 0, y));
+    put(layer, block(22, 8, 22, WOOD, x, 58, y));
   };
-  const railX = (from: number, to: number, y: number, layer: number) => {
-    [20, 40].forEach((h) => fence[layer].push(piece(new THREE.BoxGeometry(to - from, 9, 6), WOOD, (from + to) / 2, h, y)));
-  };
-  const railY = (from: number, to: number, x: number, layer: number) => {
-    [20, 40].forEach((h) => fence[layer].push(piece(new THREE.BoxGeometry(6, 9, to - from), WOOD, x, h, (from + to) / 2)));
-  };
+  const railX = (from: number, to: number, y: number, layer: number) => [16, 36].forEach((h) => put(layer, block(to - from, 10, 8, WOOD, (from + to) / 2, h, y)));
+  const railY = (from: number, to: number, x: number, layer: number) => [16, 36].forEach((h) => put(layer, block(8, 10, to - from, WOOD, x, h, (from + to) / 2)));
   const run = (from: number, to: number, place: (at: number) => void) => {
     const count = Math.max(1, Math.round((to - from) / 110));
     for (let index = 0; index <= count; index += 1) place(from + ((to - from) * index) / count);
   };
-  const left = GARDEN.x, right = GARDEN.x + GARDEN.width, gateLeft = GATE.x - GATE.width / 2, gateRight = GATE.x + GATE.width / 2;
   run(left, right, (x) => post(x, GARDEN.y, 1));
   railX(left, right, GARDEN.y, 1);
   run(left, gateLeft, (x) => { if (x < gateLeft - 20) post(x, FRONT, 2); });
@@ -263,32 +222,29 @@ function buildScene(lite: boolean, signText: string) {
   run(GARDEN.y + 110, FRONT - 110, (y) => { post(left, y, 0); post(right, y, 0); });
   railY(GARDEN.y, FRONT, left, 0);
   railY(GARDEN.y, FRONT, right, 0);
-  // The gateway: two tall posts with knobs and a sign board across the top.
+  // The gateway: two tall posts with block caps and a beam across the top.
   [gateLeft, gateRight].forEach((x) => {
-    fence[2].push(piece(new THREE.BoxGeometry(22, 96, 22), WOOD_DARK, x, 48, FRONT));
-    fence[2].push(piece(new THREE.SphereGeometry(13, 10, 8), WOOD, x, 104, FRONT));
+    put(2, block(24, 96, 24, WOOD_DARK, x, 0, FRONT));
+    put(2, block(30, 14, 30, WOOD, x, 96, FRONT));
   });
-  fence[2].push(piece(new THREE.BoxGeometry(GATE.width + 40, 12, 10), WOOD, GATE.x, 86, FRONT));
-  Object.entries(fence).forEach(([layer, list]) => add(list, Number(layer)));
+  put(2, block(GATE.width + 50, 14, 12, WOOD, GATE.x, 80, FRONT));
 
-  // Flowers along the inside of the fence (the front row is drawn over Breadlets behind it).
-  const random = seeded(20261114);
-  const flowers: Record<number, THREE.BufferGeometry[]> = { 0: [], 2: [] };
+  // Flowers along the inside of the fence: a stem block and a flower cube
+  // (the front row is drawn over Breadlets behind it).
   const flower = (x: number, y: number, layer: number) => {
-    const height = 16 + random() * 10;
-    flowers[layer].push(piece(new THREE.CylinderGeometry(1.6, 1.6, height, 4), "#2f8a2c", x, height / 2, y));
-    flowers[layer].push(piece(new THREE.IcosahedronGeometry(6 + random() * 2, 0), FLOWERS[Math.floor(random() * FLOWERS.length)], x, height + 3, y));
-    flowers[layer].push(piece(new THREE.SphereGeometry(2.6, 6, 4), "#ffd23f", x, height + 4, y + 5));
+    const height = 14 + Math.floor(random() * 3) * 4;
+    put(layer, block(4, height, 4, "#2f8a2c", x, 0, y));
+    put(layer, block(12, 10, 12, FLOWERS[Math.floor(random() * FLOWERS.length)], x, height, y));
+    put(layer, block(5, 2, 5, "#ffd23f", x, height + 10, y));
   };
-  for (let x = GARDEN.x + 46; x < GARDEN.x + GARDEN.width - 30; x += 46 + random() * 30) {
+  for (let x = GARDEN.x + 46; x < GARDEN.x + GARDEN.width - 30; x += 40 + Math.floor(random() * 2) * 20) {
     flower(x, GARDEN.y + 44, 0);
     if (Math.abs(x - GATE.x) > GATE.width / 2 + 24) flower(x + 8, FRONT - 14, 2);
   }
-  Object.entries(flowers).forEach(([layer, list]) => add(list, Number(layer), false));
 
-  // The sign by the gate: a board on two legs with the garden's name.
-  const signLegs = [piece(new THREE.BoxGeometry(10, 70, 10), WOOD_DARK, SIGN.x - 52, 35, SIGN.y), piece(new THREE.BoxGeometry(10, 70, 10), WOOD_DARK, SIGN.x + 52, 35, SIGN.y)];
-  add(signLegs, 3);
+  // The sign by the gate: a board on two block legs with the garden's name.
+  put(3, block(10, 74, 10, WOOD_DARK, SIGN.x - 52, 0, SIGN.y));
+  put(3, block(10, 74, 10, WOOD_DARK, SIGN.x + 52, 0, SIGN.y));
   const words = keep(signTexture(signText));
   const plank = keep(new THREE.MeshLambertMaterial({ color: WOOD }));
   const board = new THREE.Mesh(keep(new THREE.BoxGeometry(150, 62, 10)), [plank, plank, plank, plank, keep(new THREE.MeshLambertMaterial({ map: words })), plank]);
@@ -297,47 +253,51 @@ function buildScene(lite: boolean, signText: string) {
   board.layers.set(3);
   scene.add(board);
 
-  // Trees all around (none in front of the camera), and bushes.
-  const trees: THREE.BufferGeometry[] = [];
-  const bushes: Record<number, THREE.BufferGeometry[]> = { 0: [], 4: [] };
+  // Block trees all around (none in front of the camera), and block bushes.
+  const snap = (value: number) => Math.round(value / STUD) * STUD;
   const tree = (x: number, y: number) => {
-    const height = 60 + random() * 50, size = 55 + random() * 30;
-    trees.push(piece(new THREE.CylinderGeometry(10, 15, height, 7), WOOD_DARK, x, height / 2, y));
-    for (let index = 0; index < 3; index += 1) {
-      trees.push(piece(new THREE.IcosahedronGeometry(size * (1 - index * 0.18), 1), LEAVES[Math.floor(random() * LEAVES.length)], x + (random() - 0.5) * size * 0.6, height + size * 0.5 + index * size * 0.45, y + (random() - 0.5) * size * 0.4));
-    }
+    const trunk = 60 + Math.floor(random() * 4) * 15, size = 80 + Math.floor(random() * 3) * 20;
+    const leaves = () => LEAVES[Math.floor(random() * LEAVES.length)];
+    put(0, block(24, trunk, 24, WOOD_DARK, x, 0, y));
+    put(0, block(size, size * 0.7, size, leaves(), x, trunk, y));
+    put(0, block(size * 0.65, size * 0.45, size * 0.65, leaves(), x + snap((random() - 0.5) * 20), trunk + size * 0.7, y + snap((random() - 0.5) * 20)));
   };
   const bush = (x: number, y: number, layer: number) => {
-    const size = 20 + random() * 14;
-    bushes[layer].push(piece(new THREE.IcosahedronGeometry(size, 1), LEAVES[Math.floor(random() * LEAVES.length)], x, size * 0.6, y));
-    bushes[layer].push(piece(new THREE.IcosahedronGeometry(size * 0.7, 1), LEAVES[Math.floor(random() * LEAVES.length)], x + size * 0.7, size * 0.45, y + 4));
+    const size = 30 + Math.floor(random() * 3) * 10;
+    put(layer, block(size, size * 0.75, size, LEAVES[Math.floor(random() * LEAVES.length)], x, 0, y));
+    if (random() < 0.6) put(layer, block(size * 0.6, size * 0.5, size * 0.6, LEAVES[Math.floor(random() * LEAVES.length)], x + size * 0.55, 0, y + 6));
   };
   const keepClear = (x: number, y: number, pad: number) => x > WALK_AREA.left - pad && x < WALK_AREA.right + pad && y > WALK_AREA.top - pad && y < WALK_AREA.bottom + pad;
   let placed = 0;
   for (let tries = 0; placed < (lite ? 45 : 110) && tries < 3000; tries += 1) {
-    const x = -900 + random() * (WORLD.width + 1800), y = -1100 + random() * (WALK_AREA.bottom + 1300);
+    const x = snap(-900 + random() * (WORLD.width + 1800)), y = snap(-1100 + random() * (WALK_AREA.bottom + 1300));
     if (keepClear(x, y, 140)) continue;
     // Nothing tall south of the walking area and in line with it: it would block the view.
     if (y > WALK_AREA.bottom - 300 && x > WALK_AREA.left - 500 && x < WALK_AREA.right + 500) continue;
     tree(x, y);
     placed += 1;
   }
-  add(trees, 0);
-  for (let index = 0; index < (lite ? 14 : 34); index += 1) {
-    const x = WALK_AREA.left - 120 + random() * (WALK_AREA.right - WALK_AREA.left + 240), y = WALK_AREA.top - 60 - random() * 140;
-    bush(x, y, 0);
-  }
+  for (let index = 0; index < (lite ? 14 : 34); index += 1) bush(snap(WALK_AREA.left - 120 + random() * (WALK_AREA.right - WALK_AREA.left + 240)), snap(WALK_AREA.top - 60 - random() * 140), 0);
   for (let x = WALK_AREA.left + 20; x < WALK_AREA.right; x += 110 + random() * 90) {
     if (Math.abs(x - GATE.x) < 110) continue;
-    bush(x, WALK_AREA.bottom + 50 + random() * 60, 4);
+    bush(snap(x), snap(WALK_AREA.bottom + 50 + random() * 60), 4);
   }
-  Object.entries(bushes).forEach(([layer, list]) => add(list, Number(layer)));
 
-  // A few soft clouds far off.
+  Object.entries(groups).forEach(([layer, list]) => {
+    if (!list.length) return;
+    const mesh = new THREE.Mesh(keep(mergeGeometries(list)!), solid);
+    list.forEach((geometry) => geometry.dispose());
+    mesh.layers.set(Number(layer));
+    mesh.castShadow = !lite;
+    mesh.receiveShadow = !lite;
+    scene.add(mesh);
+  });
+
+  // A few flat block clouds far off.
   const clouds: THREE.BufferGeometry[] = [];
   if (!lite) for (let index = 0; index < 9; index += 1) {
     const x = -1200 + random() * (WORLD.width + 2400), y = -2600 - random() * 900, h = 700 + random() * 400;
-    for (let puff = 0; puff < 4; puff += 1) clouds.push(piece(new THREE.IcosahedronGeometry(80 + random() * 60, 1), "#fffaf0", x + puff * 90, h + random() * 40, y + random() * 60));
+    for (let puff = 0; puff < 3; puff += 1) clouds.push(block(160 + random() * 120, 50 + puff * 10, 100 + random() * 60, "#fffaf0", x + puff * 110, h + (puff === 1 ? 30 : 0), y + random() * 60));
   }
   const cloudMesh = clouds.length ? new THREE.Mesh(keep(mergeGeometries(clouds)!), keep(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))) : null;
   clouds.forEach((geometry) => geometry.dispose());

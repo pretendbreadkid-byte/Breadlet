@@ -23,6 +23,24 @@ export type WalkView = {
 const SPEED = 240; // world pixels per second
 const BUBBLE_MS = 6000;
 
+// Jumping (Space, or the jump button on phones): up and down in JUMP_MS, stretching tall as you
+// take off and squashing flat when you land, then bouncing back.
+const JUMP_MS = 520;
+const LAND_MS = 220;
+const JUMP_HEIGHT = 70;
+export function jumpPose(age: number) {
+  if (age < 0 || age > JUMP_MS + LAND_MS) return null;
+  if (age <= JUMP_MS) {
+    const t = age / JUMP_MS;
+    const stretch = Math.max(0, 1 - t * 2.4); // tall at take-off, back to normal by the top
+    const fall = Math.max(0, (t - 0.75) / 0.25) * 0.12; // a little stretch again coming down
+    return { lift: 4 * t * (1 - t) * JUMP_HEIGHT, sx: 1 - 0.2 * stretch - fall * 0.6, sy: 1 + 0.3 * stretch + fall };
+  }
+  const t = (age - JUMP_MS) / LAND_MS;
+  const sy = 1 - 0.32 * (1 - t) * Math.cos(t * Math.PI * 2);
+  return { lift: 0, sx: 1 + (1 - sy) * 0.9, sy };
+}
+
 const cleanBubble = (text: string) => (hasSevereSlur(text) ? "" : filterProfanity(text.slice(0, 120)));
 
 // collide (optional) turns a step from one point toward another into where you can actually go,
@@ -54,6 +72,8 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide, view:
   const worldSizeRef = useRef(world);
   worldSizeRef.current = world;
   const lastSyncRef = useRef(0);
+  // When each player (you included) last jumped.
+  const jumpsRef = useRef<Record<string, number>>({});
   const [others, setOthers] = useState<Record<string, Walker>>({});
   const [viewport, setViewport] = useState({ width: 800, height: 500 });
   const [connected, setConnected] = useState(false);
@@ -95,6 +115,10 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide, view:
         targetsRef.current[payload.id] = { ...spot, facing };
         setOthers((current) => current[payload.id] ? { ...current, [payload.id]: { ...current[payload.id], ...spot, facing } } : current);
       })
+      .on("broadcast", { event: "jump" }, ({ payload }) => {
+        if (!payload?.id || payload.id === player.id) return;
+        jumpsRef.current[payload.id] = performance.now();
+      })
       .on("broadcast", { event: "chat" }, ({ payload }) => {
         if (!payload?.id || payload.id === player.id) return;
         const text = cleanBubble(String(payload.text || ""));
@@ -125,12 +149,27 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide, view:
     return () => observer.disconnect();
   }, []);
 
-  // Keyboard movement (ignored while typing).
+  const jump = useCallback(() => {
+    const now = performance.now();
+    const last = jumpsRef.current[player.id];
+    if (last && now - last < JUMP_MS) return; // already in the air
+    jumpsRef.current[player.id] = now;
+    void channelRef.current?.send({ type: "broadcast", event: "jump", payload: { id: player.id } });
+  }, [player.id]);
+  const jumpRef = useRef(jump);
+  jumpRef.current = jump;
+
+  // Keyboard movement (ignored while typing). Space jumps.
   useEffect(() => {
     const movementKeys = ["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"];
     const typing = (target: EventTarget | null) => ["INPUT", "TEXTAREA", "SELECT"].includes((target as HTMLElement)?.tagName);
     const down = (event: KeyboardEvent) => {
       if (typing(event.target)) return;
+      if (event.key === " ") {
+        event.preventDefault();
+        if (!event.repeat) jumpRef.current();
+        return;
+      }
       const key = event.key.toLowerCase();
       if (!movementKeys.includes(key)) return;
       event.preventDefault();
@@ -175,14 +214,22 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide, view:
       element.style.transform = `translate3d(${spot.x}px, ${spot.y}px, 0) scale(${spot.scale})`;
       return true;
     };
-    const place = (element: HTMLElement | null, x: number, y: number, facing: number) => {
+    const clockNow = performance.now();
+    const place = (element: HTMLElement | null, x: number, y: number, facing: number, id: string) => {
       if (!element) return;
       pin(element, x, y);
       element.style.zIndex = String(Math.round(y));
       const art = element.querySelector<HTMLElement>("[data-walker-art]");
-      if (art) art.style.transform = `translateX(-50%) scaleX(${facing})`;
+      if (!art) return;
+      const started = jumpsRef.current[id];
+      const pose = started ? jumpPose(clockNow - started) : null;
+      if (started && !pose) delete jumpsRef.current[id];
+      art.style.transformOrigin = "50% 100%";
+      art.style.transform = pose
+        ? `translateX(-50%) translateY(${-pose.lift}px) scale(${facing * pose.sx}, ${pose.sy})`
+        : `translateX(-50%) scaleX(${facing})`;
     };
-    place(root.querySelector<HTMLElement>(`[data-walker="${mine.id}"]`), mine.x, mine.y, mine.facing);
+    place(root.querySelector<HTMLElement>(`[data-walker="${mine.id}"]`), mine.x, mine.y, mine.facing, mine.id);
     // Things that ride along with you (the crop in your hand): data-follow-dx / data-follow-dy.
     const mySpot = view3d?.project(mine.x, mine.y);
     root.querySelectorAll<HTMLElement>("[data-follow-me]").forEach((element) => {
@@ -210,7 +257,7 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide, view:
       const gap = Math.hypot(target.x - shown.x, target.y - shown.y);
       if (gap > 400) { shown.x = target.x; shown.y = target.y; } // a big jump (teleport): don't slide across the map
       else { shown.x += (target.x - shown.x) * blend; shown.y += (target.y - shown.y) * blend; }
-      place(root.querySelector<HTMLElement>(`[data-walker="${CSS.escape(id)}"]`), shown.x, shown.y, target.facing);
+      place(root.querySelector<HTMLElement>(`[data-walker="${CSS.escape(id)}"]`), shown.x, shown.y, target.facing, id);
     }
   }, [viewRef]);
 
@@ -294,11 +341,20 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide, view:
       move(event);
     };
     const drag = (event: PointerEvent) => { if (event.pointerId === pointer) move(event); };
+    // A jump button on the other side.
+    const hop = document.createElement("button");
+    hop.type = "button";
+    hop.className = "walk-jump";
+    hop.textContent = "Jump";
+    hop.setAttribute("aria-label", "Jump");
+    const hopPress = (event: PointerEvent) => { event.preventDefault(); event.stopPropagation(); jumpRef.current(); };
+    hop.addEventListener("pointerdown", hopPress);
+    document.body.appendChild(hop);
     base.addEventListener("pointerdown", press);
     base.addEventListener("pointermove", drag);
     base.addEventListener("pointerup", release);
     base.addEventListener("pointercancel", release);
-    return () => { base.remove(); stickRef.current = { x: 0, y: 0 }; };
+    return () => { base.remove(); hop.remove(); stickRef.current = { x: 0, y: 0 }; };
   }, []);
 
   // Drop chat bubbles after a few seconds.
@@ -351,7 +407,7 @@ export function useWalkWorld({ room, player, world, clamp, spawn, collide, view:
   };
 
   const walkers = [...Object.values(others), me].sort((a, b) => a.y - b.y);
-  return { viewportRef, me, others, walkers, connected, camera, cameraNow, walkTo, walkToPoint, say };
+  return { viewportRef, me, others, walkers, connected, camera, cameraNow, walkTo, walkToPoint, say, jump };
 }
 
 export function WalkerSprite({ walker, isMe, artFor }: { walker: Walker; isMe: boolean; artFor: (name: string) => string }) {

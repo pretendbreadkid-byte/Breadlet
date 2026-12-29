@@ -4618,6 +4618,8 @@ main.breadlet-blue-theme.breadlet-blue-theme .other-popout > *:hover { backgroun
 /* Walking joystick for phones and tablets (walk-world.tsx adds it to every walkable world). */
 .walk-stick { position: fixed; left: 22px; bottom: 96px; z-index: 2147483000; width: 124px; height: 124px; border-radius: 50%; background: rgba(60, 28, 8, .42); border: 3px solid rgba(255, 214, 170, .55); box-shadow: 0 6px 18px rgba(0, 0, 0, .3); touch-action: none; user-select: none; -webkit-user-select: none; display: grid; place-items: center; }
 .walk-stick-knob { width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffc27a, #e0751c 70%); border: 3px solid #fff3e0; box-shadow: 0 4px 10px rgba(0, 0, 0, .35); pointer-events: none; transition: transform .08s ease-out; }
+.walk-jump { position: fixed; right: 22px; bottom: 170px; z-index: 2147483000; width: 84px; height: 84px; border-radius: 50%; border: 3px solid #fff3e0; background: radial-gradient(circle at 35% 30%, #ffc27a, #e0751c 70%); color: #fff; font-family: "DynaPuff", ui-rounded, system-ui, sans-serif; font-size: 1.05rem; font-weight: 900; text-shadow: 0 2px 0 #7a3a0e; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); touch-action: none; user-select: none; -webkit-user-select: none; }
+.walk-jump:active { transform: scale(.92); }
 
 /* Sell picker: choose how many copies of a Breadlet to sell (inside the Breadlet's card). */
 .blook-card { position: relative; }
