@@ -9,7 +9,7 @@ import { RIPE_ART } from "./crop-growth";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { ArrowLeft, Box, Boxes, Gauge, FlipHorizontal, Minus, Move, Plus, ChevronDown, ChevronUp, Gift, Hammer, Hand, Link2, ShoppingBasket, Sprout, Trash2, UserPlus } from "lucide-react";
+import { ArrowLeft, Boxes, Gauge, FlipHorizontal, Minus, Move, Plus, ChevronDown, ChevronUp, Gift, Hammer, Hand, Link2, ShoppingBasket, Sprout, Trash2, UserPlus } from "lucide-react";
 import { useSettings } from "./settings-tab";
 import { WalkChat, WalkerSprite, useWalkWorld } from "./walk-world";
 import { playSfx } from "../../lib/sfx";
@@ -22,10 +22,8 @@ import {
 import { GardenBook, gardenBookSeen } from "./garden-book";
 import { Ambient, CropArt, GARDEN, GATE, Meadow, WALK_AREA, WORLD, gardenCollide, propCircles } from "./garden-art";
 
-// The 3D Garden: on for everyone by default (the 3D button switches back to the flat garden, and
-// it is remembered). three.js only loads while it is on.
+// The garden is always 3D. The flat garden is only used on devices that can't draw 3D (no WebGL).
 const Garden3D = dynamic(() => import("./garden-3d"), { ssr: false });
-const THREE_KEY = "breadlet-garden-3d";
 const ROW_LIFT = 10; // plants stand on the raised rows in 3D (ROW_HEIGHT in garden-3d.tsx)
 
 const REACH = 120;
@@ -111,12 +109,9 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
   const pendingRef = useRef<Target | null>(null);
   const solidRef = useRef<ReturnType<typeof propCircles>>([]);
 
-  // The 3D Garden (3D world, 2D plants, props and Breadlets). Starts off until the saved choice is
-  // read, so the first frame doesn't flash the wrong one.
-  const [threeOn, setThreeOn] = useState(false);
-  useEffect(() => { setThreeOn(window.localStorage.getItem(THREE_KEY) !== "0"); }, []);
+  // The 3D Garden (3D world, 2D plants, props and Breadlets). Turns off only if WebGL is missing.
+  const [threeOn, setThreeOn] = useState(true);
   const three = threeOn;
-  const toggleThree = () => setThreeOn((on) => { window.localStorage.setItem(THREE_KEY, on ? "0" : "1"); return !on; });
   const view3dRef = useRef<Garden3DView | null>(null);
   const worldRef = useRef<HTMLDivElement>(null);
 
@@ -473,7 +468,7 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
           if (drag?.moved && draft) saveDraft(draft);
         }}
         className={`explore-viewport garden-viewport${placing ? " is-placing" : ""}${lite ? " is-lite" : ""}`}>
-        {three && <Garden3D viewRef={view3dRef} bandHostRef={worldRef} lite={lite} signText={fields?.isOwner === false ? `${ownerName}'s Garden` : "My Garden"} onFail={() => { setThreeOn(false); setToast("3D needs WebGL, which this device doesn't have."); }} />}
+        {three && <Garden3D viewRef={view3dRef} bandHostRef={worldRef} lite={lite} signText={fields?.isOwner === false ? `${ownerName}'s Garden` : "My Garden"} onFail={() => { setThreeOn(false); setToast("This device can't show the 3D garden, so here's the flat one."); }} />}
         <div key={three ? "3d" : "2d"} ref={worldRef} data-walk-world className={`garden-world${three ? " is-3d" : ""}`} style={three ? undefined : { width: WORLD.width, height: WORLD.height }}>{/* the camera transform is set every frame by useWalkWorld */}
           {!three && <Meadow isOwner={fields ? fields.isOwner : !gardenId} lite={lite} />}
 
@@ -515,7 +510,6 @@ export function FieldsTab({ player, gardenId, tokens, onBalance, onBreadlet, onE
         <button type="button" onClick={onExit} className="garden-leave"><ArrowLeft size={18} />Leave</button>
         <button type="button" onClick={() => setBookOpen(true)} className="garden-title garden-title-button" title="Open the gardening book">{fields?.isOwner === false ? `${ownerName}'s Garden` : "My Garden"}</button>
         {fields && <button type="button" onClick={() => setPanel((open) => (open === "props" ? null : "props"))} className="garden-chip garden-chip-button"><Boxes size={16} />Props</button>}
-        <button type="button" onClick={toggleThree} className={`garden-chip garden-chip-button${three ? " is-on" : ""}`} aria-pressed={three} title={three ? "Switch to the flat garden" : "Switch to the 3D garden"}><Box size={16} />3D</button>
         <button type="button" onClick={() => updateSettings({ gardenPerformance: !lite })} className={`garden-chip garden-chip-button${lite ? " is-on" : ""}`} aria-pressed={lite} title="A plainer map that runs smoother on slower devices"><Gauge size={16} />Performance{lite ? ": on" : ""}</button>
         {fields?.canBuild && props.length > 0 && <button type="button" onClick={() => { setEditing((on) => !on); setEditId(null); setDraft(null); setPlacing(null); }} className={`garden-chip garden-chip-button${editing ? " is-on" : ""}`} aria-pressed={editing}><Move size={16} />{editing ? "Done editing" : "Edit"}</button>}
         {fields && !fields.isOwner && <span className={`garden-chip${fields.canPlant ? " is-good" : ""}`}><Sprout size={16} />{fields.canPlant ? "You can plant" : `Ask ${ownerName} to plant`}</span>}

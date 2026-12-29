@@ -42,7 +42,7 @@ export function GardenBook({ seedArt, artFor, onClose }: { seedArt: Record<SeedN
         "Get seeds from Goodybags: 1 in 8 bags has a bonus seed. Most are Carrots or Potatoes, and a few are rare ones.",
         "Pick a seed packet on your hotbar (keys 1 to 5). Click the same one again to put it away.",
         "Click anywhere on a dirt row (or press E while standing on one) to plant it. Plants need a little room, so don't plant them right on top of each other.",
-        "Press Space to jump. The 3D button at the top switches between the 3D garden and the flat one.",
+        "Press Space to jump.",
       ],
     },
     ...SEEDS.map((seed): Spread => ({
