@@ -12,39 +12,83 @@ export const dynamic = 'force-dynamic';
 const SITE = 'https://breadlet-1.onrender.com';
 const PING = 1, COMMAND = 2, AUTOCOMPLETE = 4;
 
-const reply = (embed: Record<string, unknown>) => NextResponse.json({ type: 4, data: { embeds: [{ color: DISCORD_COLOR, ...embed }], allowed_mentions: { parse: [] } } });
-const oops = (text: string) => NextResponse.json({ type: 4, data: { content: text, flags: 64, allowed_mentions: { parse: [] } } });
+type Message = Record<string, unknown>;
+const reply = (embed: Record<string, unknown>): Message => ({ embeds: [{ color: DISCORD_COLOR, ...embed }], allowed_mentions: { parse: [] } });
+const oops = (text: string): Message => ({ content: text, allowed_mentions: { parse: [] } });
+const now = () => new Date().toISOString();
+
+// What the last request looked like, shown by GET so problems can be checked without server logs.
+const status = { lastRequestAt: null as string | null, lastSignatureOk: null as boolean | null, lastCommand: null as string | null, lastReplyAt: null as string | null, lastError: null as string | null };
+
+export async function GET() {
+  const key = process.env.DISCORD_PUBLIC_KEY?.trim() || '';
+  return NextResponse.json({
+    publicKeySet: Boolean(key),
+    publicKeyLooksRight: /^[0-9a-f]{64}$/i.test(key),
+    appIdSet: Boolean(process.env.DISCORD_APP_ID?.trim()),
+    botTokenSet: Boolean(process.env.DISCORD_BOT_TOKEN?.trim()),
+    ...status,
+  }, { headers: { 'Cache-Control': 'no-store' } });
+}
+
+// Fills in the "Breadlet is thinking..." message once the answer is ready.
+async function sendFollowUp(interaction: any, message: Message) {
+  const response = await fetch(`https://discord.com/api/v10/webhooks/${interaction.application_id}/${interaction.token}/messages/@original`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(message),
+  });
+  if (!response.ok) throw new Error(`Discord follow-up failed (${response.status}): ${(await response.text()).slice(0, 200)}`);
+  status.lastReplyAt = now();
+}
 const optionOf = (interaction: any, name: string) => String(interaction.data?.options?.find((option: any) => option.name === name)?.value ?? '').trim();
 // Escapes for ilike patterns, so "%" or "_" in a name don't act as wildcards.
 const literal = (text: string) => text.replace(/[\\%_]/g, (match) => `\\${match}`);
 
 export async function POST(request: Request) {
   const body = await request.text();
-  if (!verifyDiscordRequest(body, request.headers.get('x-signature-ed25519'), request.headers.get('x-signature-timestamp'))) {
-    return new NextResponse('Bad request signature.', { status: 401 });
-  }
+  const signed = request.headers.has('x-signature-ed25519');
+  const ok = verifyDiscordRequest(body, request.headers.get('x-signature-ed25519'), request.headers.get('x-signature-timestamp'));
+  // Only Discord sends signatures; don't let random visitors overwrite the status.
+  if (signed) { status.lastRequestAt = now(); status.lastSignatureOk = ok; }
+  if (!ok) return new NextResponse('Bad request signature.', { status: 401 });
   const interaction = JSON.parse(body);
   if (interaction.type === PING) return NextResponse.json({ type: 1 });
 
   const database = createAdminClient();
-  if (!database) return oops('Breadlet is having trouble right now. Try again later.');
+  if (interaction.type === AUTOCOMPLETE) {
+    if (!database) return NextResponse.json({ type: 8, data: { choices: [] } });
+    return autocomplete(database, interaction).catch(() => NextResponse.json({ type: 8, data: { choices: [] } }));
+  }
+  if (interaction.type !== COMMAND) return NextResponse.json({ type: 4, data: oops('Unknown interaction.') });
+  status.lastCommand = String(interaction.data?.name || '');
 
-  if (interaction.type === AUTOCOMPLETE) return autocomplete(database, interaction);
-  if (interaction.type !== COMMAND) return oops('Unknown interaction.');
-
-  try {
-    switch (interaction.data?.name) {
-      case 'quantity': return await quantity(database, optionOf(interaction, 'breadlet'));
-      case 'price': return await price(database, optionOf(interaction, 'breadlet'));
-      case 'profile': return await profile(database, optionOf(interaction, 'player'));
-      case 'leaderboard': return await leaderboard(database);
-      case 'casino': return await casino(database);
-      case 'stock': return stock();
-      default: return oops('That command does not exist.');
+  // Answer straight away with "Breadlet is thinking..." (Discord only waits 3 seconds), then
+  // look it up and edit that message. The server keeps running the lookup after this returns.
+  void (async () => {
+    let message: Message;
+    try {
+      message = database ? await runCommand(database, interaction) : oops('Breadlet is having trouble right now. Try again later.');
+    } catch (reason) {
+      console.error('[DISCORD] command failed:', reason);
+      status.lastError = `${now()} ${String(reason).slice(0, 200)}`;
+      message = oops('Something went wrong looking that up. Try again in a moment.');
     }
-  } catch (reason) {
-    console.error('[DISCORD] command failed:', reason);
-    return oops('Something went wrong looking that up. Try again in a moment.');
+    await sendFollowUp(interaction, message).catch((reason) => {
+      console.error('[DISCORD] follow-up failed:', reason);
+      status.lastError = `${now()} ${String(reason).slice(0, 200)}`;
+    });
+  })();
+  return NextResponse.json({ type: 5 });
+}
+
+async function runCommand(database: any, interaction: any): Promise<Message> {
+  switch (interaction.data?.name) {
+    case 'quantity': return quantity(database, optionOf(interaction, 'breadlet'));
+    case 'price': return price(database, optionOf(interaction, 'breadlet'));
+    case 'profile': return profile(database, optionOf(interaction, 'player'));
+    case 'leaderboard': return leaderboard(database);
+    case 'casino': return casino(database);
+    case 'stock': return stock();
+    default: return oops('That command does not exist.');
   }
 }
 
