@@ -5632,18 +5632,16 @@ main.breadlet-blue-theme.breadlet-blue-theme .shop-new-tag { position: absolute;
 .refer-unique { margin-left: 6px; padding: 2px 9px; border-radius: 999px; vertical-align: middle; font-size: .7rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #3d1a06; background: linear-gradient(180deg, #ffe9a8, #e9bd67); }
 .refer-note b { color: #ffd25a; }
 
-/* Polish (Dec 2026): the name / Tokens / Inbox box sits at the top of each page and scrolls away
-   with it, so it never covers anything. "Claim ready!" sits in it (it used to float over the bottom
-   right of pages). On the shop it sits over the empty right side of the awning instead. */
-.breadlet-blue-theme .game-workspace > .workspace-island.workspace-island { position: relative !important; top: auto; right: auto; margin: 0 0 14px auto; pointer-events: auto; }
+/* Polish (Dec 2026): on desktop the name / Tokens / Inbox box floats in the top-right corner as one
+   short row, and every page (except the shop, where it sits over the awning) starts below it, so it
+   never covers anything. "Claim ready!" sits in the same row. Phones keep it in its own row above
+   the page (see the max-width: 767px rules). */
 @media (min-width: 768px) {
-  .breadlet-blue-theme .game-workspace[data-tab="capsules"] { position: relative; }
-  .breadlet-blue-theme .game-workspace[data-tab="capsules"] > .workspace-island.workspace-island { position: absolute !important; top: 14px; right: 20px; margin: 0; }
-  .breadlet-blue-theme .game-workspace[data-tab="market"] > .workspace-island.workspace-island { margin: 14px 20px 10px auto; }
-}
-@media (max-width: 767px) {
-  .breadlet-blue-theme .game-workspace > .workspace-island.workspace-island { margin: 0 0 10px; }
-  .breadlet-blue-theme .game-workspace:is([data-tab="capsules"], [data-tab="market"]) > .workspace-island.workspace-island { margin: 10px 12px; }
+  .breadlet-blue-theme .workspace-island.workspace-island { position: fixed !important; top: 14px; right: 20px; margin: 0; }
+  .breadlet-blue-theme .workspace-island.workspace-island > div.workspace-summary { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 10px; }
+  .breadlet-blue-theme .workspace-island.workspace-island .workspace-tokens { order: 0; }
+  .breadlet-blue-theme .workspace-island.workspace-island .workspace-account { order: 1; }
+  main.breadlet-blue-theme.breadlet-blue-theme .game-workspace:not([data-tab="capsules"]) { padding-top: 84px !important; }
 }
 main.breadlet-blue-theme.breadlet-blue-theme .workspace-island .claim-ready-pill { position: static; order: -1; flex: 0 0 auto; padding: 7px 14px; box-shadow: 0 3px 0 #13120F; font-size: 14px; white-space: nowrap; }
 main.breadlet-blue-theme.breadlet-blue-theme .workspace-island .claim-ready-pill img { width: 18px; height: 18px; }
