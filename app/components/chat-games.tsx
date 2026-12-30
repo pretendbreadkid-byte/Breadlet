@@ -30,7 +30,7 @@ export const GAMES_CHANGED_EVENT = "breadlet:games-changed";
 const WATCH_MS = 150000;
 
 export const currencyName = (currency: FlipCurrency, amount?: number) =>
-  `${amount == null ? "" : `${amount.toLocaleString()} `}${currency === "chips" ? "Lucky Chips" : "Tokens"}`;
+  `${amount == null ? "" : `${amount.toLocaleString()} `}${currency === "chips" ? "Lucky Chip" : "Token"}${amount === 1 ? "" : "s"}`;
 export const currencyIcon = (currency: FlipCurrency) => (currency === "chips" ? "/assets/events/casino/chips.svg" : "/assets/token.svg");
 // Bot messages that announce a new flip (the wording comes from coinflip_start in migration 0129).
 export const isCoinFlipAnnouncement = (text: string) => /started a coin flip for/i.test(text || "");

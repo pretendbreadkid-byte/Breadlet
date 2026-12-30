@@ -5,6 +5,7 @@ import { banScreenFrom } from '../../../lib/ban-screen';
 import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
 import { TRUST_MAX, TRUST_MIN } from '../../../lib/trust';
+import { passwordProblem } from '../../../lib/password';
 
 async function adminSession() {
   const sessionClient = await createClient();
@@ -146,7 +147,7 @@ export async function POST(request: Request) {
   if (body.action === 'setPassword') {
     const targetId = String(body.targetId || '');
     const password = String(body.password || '');
-    if (password.length < 4 || password.length > 72) return NextResponse.json({ error: 'Use a password with 4 to 72 characters.' }, { status: 400 });
+    if (passwordProblem(password)) return NextResponse.json({ error: passwordProblem(password) }, { status: 400 });
     if (targetId === session.userId) return NextResponse.json({ error: 'Change your own password from your settings.' }, { status: 400 });
     const { data: target } = await session.supabase.from('profiles').select('id, username, stats').eq('id', targetId).maybeSingle();
     if (!target) return NextResponse.json({ error: 'Player not found.' }, { status: 404 });

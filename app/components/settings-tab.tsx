@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MIN_PASSWORD } from "../../lib/password";
 
 export type Settings = {
   incomingTrades: boolean;
@@ -145,9 +146,9 @@ function AccountForms({ username, onRenamed }: { username: string; onRenamed: ()
         <p className="mb-2 text-sm text-[#c9c7c0]">At least 4 characters.</p>
         <div className="grid gap-2">
           <input type="password" autoComplete="current-password" value={passwords.current} onChange={(event) => setPasswords({ ...passwords, current: event.target.value })} placeholder="Current password" aria-label="Current password" className={inputClass} />
-          <input type="password" autoComplete="new-password" value={passwords.next} onChange={(event) => setPasswords({ ...passwords, next: event.target.value })} placeholder="New password" aria-label="New password" className={inputClass} />
+          <input type="password" autoComplete="new-password" value={passwords.next} onChange={(event) => setPasswords({ ...passwords, next: event.target.value })} placeholder={`New password (${MIN_PASSWORD}+ characters)`} aria-label="New password" className={inputClass} />
           <input type="password" autoComplete="new-password" value={passwords.confirm} onChange={(event) => setPasswords({ ...passwords, confirm: event.target.value })} placeholder="Confirm new password" aria-label="Confirm new password" className={inputClass} />
-          <div><button type="button" disabled={busy || !passwords.current || passwords.next.length < 4} onClick={() => void changePassword()} className={saveClass}>Change password</button></div>
+          <div><button type="button" disabled={busy || !passwords.current || passwords.next.length < MIN_PASSWORD} onClick={() => void changePassword()} className={saveClass}>Change password</button></div>
         </div>
         {note(passwordNote)}
       </div>

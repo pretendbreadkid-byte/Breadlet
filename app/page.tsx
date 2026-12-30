@@ -110,6 +110,7 @@ import {
   Shield,
   Trophy,
 } from "lucide-react";
+import { MIN_PASSWORD } from "../lib/password";
 
 type Tab =
   | "profile"
@@ -738,15 +739,8 @@ function MainPage() {
     setRobloxClosed(true);
     try { window.sessionStorage.setItem("breadlet-roblox-promo-closed", "1"); } catch { /* storage blocked */ }
   };
-  // The arrow on the top-right box (name, Tokens, notifications) slides it out of the way.
-  const [topBoxTucked, setTopBoxTucked] = useState(false);
   // A click sound on every button (Settings > Sounds turns it off).
   useEffect(() => installClickSfx(), []);
-  useEffect(() => { try { setTopBoxTucked(window.localStorage.getItem("breadlet-top-box-tucked") === "1"); } catch {} }, []);
-  const toggleTopBox = () => setTopBoxTucked((tucked) => {
-    try { window.localStorage.setItem("breadlet-top-box-tucked", tucked ? "0" : "1"); } catch {}
-    return !tucked;
-  });
   const resetClickCountRef = useRef(0);
   const resetNameRef = useRef("");
   const pendingGuestRef = useRef<Player | null>(null);
@@ -791,6 +785,8 @@ function MainPage() {
   // Settings is a window over the page you're on; Other is a small pop-out from the menu.
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [otherOpen, setOtherOpen] = useState(false);
+  // Where the "More" button was, so its menu opens right beside it.
+  const [otherAnchor, setOtherAnchor] = useState<{ top: number; right?: number; left?: number } | null>(null);
   useEffect(() => {
     if (tab === "settings") { setTab("profile"); setSettingsOpen(true); }
   }, [tab]);
@@ -1309,10 +1305,11 @@ function MainPage() {
       setAuthFeedback(resetBody?.message || resetBody?.error || "Password reset request failed.");
       return;
     }
-    if (username.trim().length < 3 || password.length < 4) {
-      setNotice(
-        "Use a username with 3+ characters and a password with 4+ characters.",
-      );
+    // New accounts need MIN_PASSWORD characters; logging in still accepts older 4+ character passwords.
+    if (username.trim().length < 3 || password.length < (authMode === "signup" ? MIN_PASSWORD : 4)) {
+      setNotice(authMode === "signup"
+        ? `Use a username with 3+ characters and a password with at least ${MIN_PASSWORD} characters.`
+        : "Enter your username and password.");
       return;
     }
     if (supabaseClient) {
@@ -2254,7 +2251,13 @@ function MainPage() {
     if (id === "games") setTab("games");
     else if (id === "inbox") setInboxOpen(true);
     else if (id === "news") setNewsOpen(true);
-    else if (id === "other") setOtherOpen((open) => !open);
+    else if (id === "other") {
+      // From the side menu: open beside its button (to the right of it).
+      const button = Array.from(document.querySelectorAll<HTMLElement>('[data-nav-id="other"]')).find((element) => element.offsetParent);
+      const box = button?.getBoundingClientRect();
+      setOtherAnchor(box ? { top: box.top, left: box.right + 8 } : null);
+      setOtherOpen((open) => !open);
+    }
     else if (id === "settings") setSettingsOpen(true);
     else { setOtherOpen(false); setTab(id); }
   };
@@ -2401,10 +2404,13 @@ function MainPage() {
       {/* Main Workspace Column */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen md:h-screen md:min-h-0 md:overflow-y-auto">
         {/* Top Header Bar */}
-        <div className={`workspace-island pointer-events-none fixed right-3 top-3 z-30 flex w-fit max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-2xl border border-[#3d91cd]/50 bg-[#103f75] px-2 py-2 shadow-xl sm:right-5 sm:top-5 sm:gap-3 sm:px-3${topBoxTucked ? " is-tucked" : ""}`}>
-          <button type="button" className="workspace-tuck pointer-events-auto" onClick={toggleTopBox} aria-expanded={!topBoxTucked} aria-label={topBoxTucked ? "Show your name, Tokens and notifications" : "Hide your name, Tokens and notifications"} title={topBoxTucked ? "Show" : "Hide"}>
-            {topBoxTucked ? <ChevronLeft size={18} strokeWidth={3} /> : <ChevronRight size={18} strokeWidth={3} />}
-          </button>
+        {/* The name / Tokens / Inbox row has its own space at the top (it used to float over pages). */}
+        <div className="workspace-island relative z-30 flex w-fit max-w-[calc(100vw-1.5rem)] shrink-0 items-center gap-2 self-end rounded-2xl border border-[#3d91cd]/50 bg-[#103f75] px-2 py-2 shadow-xl sm:gap-3 sm:px-3">
+          {claimReady && !claimOpen && tab !== "wheel" && tab !== "capsules" && (
+            <button type="button" onClick={() => setClaimOpen(true)} className="claim-ready-pill" title="Your hourly Tokens claim is ready">
+              <img src="/assets/token.svg" alt="" aria-hidden="true" />Claim ready!
+            </button>
+          )}
           <div className="workspace-summary flex min-w-0 items-center gap-2 sm:gap-4">
             {/* Tokens Balance Counter */}
             <div className="workspace-tokens flex items-center gap-2 font-black text-[#ffe2a0]" aria-label={`${player.tokens.toLocaleString()} Tokens`}>
@@ -2493,7 +2499,7 @@ function MainPage() {
                   <hr className="my-1 border-[#3d91cd]/40" />
                   <hr className="my-1 border-[#3d91cd]/40" />
                   <button onClick={() => { setNewsOpen(true); setUserMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold"><Newspaper size={18} />News</button>
-                  <button onClick={() => { setOtherOpen(true); setUserMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold"><MoreHorizontal size={18} />More</button>
+                  <button onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); setOtherAnchor({ top: box.top, right: Math.max(8, window.innerWidth - box.right) }); setOtherOpen(true); setUserMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold"><MoreHorizontal size={18} />More</button>
                   <button
                     onClick={() => {
                       leaveSession();
@@ -2560,11 +2566,6 @@ function MainPage() {
               </div>
             </div>
           )}
-          {claimReady && !claimOpen && tab !== "wheel" && tab !== "capsules" && (
-            <button type="button" onClick={() => setClaimOpen(true)} className={`claim-ready-pill ${tab === "chat" ? "claim-ready-pill-top" : ""}`} title="Your hourly Tokens claim is ready">
-              <img src="/assets/token.svg" alt="" aria-hidden="true" />Claim ready!
-            </button>
-          )}
           {inboxToast && (
             <button type="button" role="status" onClick={() => { setInboxToast(null); setInboxOpen(true); }} className="inbox-toast" title="Open your Inbox">
               <span className="inbox-toast-icon" aria-hidden="true">{inboxIcons[inboxToast.type] || "🔔"}</span>
@@ -2622,7 +2623,7 @@ function MainPage() {
           )}
           {otherOpen && (
             <div className="other-popout-layer" onClick={() => setOtherOpen(false)}>
-              <div className="other-popout" role="menu" aria-label="Other" onClick={(event) => event.stopPropagation()}>
+              <div className={`other-popout${otherAnchor ? " is-anchored" : ""}`} role="menu" aria-label="Other" onClick={(event) => event.stopPropagation()} style={otherAnchor ? { top: Math.max(8, Math.min(otherAnchor.top, window.innerHeight - 280)), right: otherAnchor.right, left: otherAnchor.left == null ? undefined : Math.max(8, Math.min(otherAnchor.left, window.innerWidth - 228)) } : undefined}>
                 {!isGuest && <button type="button" onClick={() => { setOtherOpen(false); setViewedProfile(null); setTourOpen(true); }}><HelpCircle size={18} />Take a tour</button>}
                 <button type="button" onClick={() => { setOtherOpen(false); setTab("resources"); }}><Info size={18} />Resources</button>
                 {!kidMode && <button type="button" onClick={() => { setOtherOpen(false); setSocialsOpen(true); }}><Users size={18} />Socials</button>}
@@ -2996,11 +2997,11 @@ function LoginScreen({
         {!forgotPassword && <input
           id="password"
           required
-          minLength={4}
+          minLength={authMode === "signup" ? MIN_PASSWORD : 4}
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="Create a password"
+          placeholder={authMode === "signup" ? `Create a password (${MIN_PASSWORD}+ characters)` : "Password"}
           className="mt-2 w-full rounded-xl bg-[#0c3b70] px-4 py-3 text-white outline-none focus:border-[#73c8ff]"
         />}
         {!forgotPassword && authMode === "signup" && <label className="auth-terms">
@@ -3177,6 +3178,8 @@ function ProfileTab({
   const [matches, setMatches] = useState<PublicProfile[]>([]);
   const [trades, setTrades] = useState<any[]>([]);
   const [tradesCompletedOnly, setTradesCompletedOnly] = useState(false);
+  // Trade windows that were cancelled or declined before anyone offered anything are hidden by default.
+  const [showEmptyTrades, setShowEmptyTrades] = useState(false);
   const [tradeMessage, setTradeMessage] = useState("");
   const [tradeAlert, setTradeAlert] = useState("");
   const [tradeErrorPopup, setTradeErrorPopup] = useState("");
@@ -3299,6 +3302,8 @@ function ProfileTab({
     await loadTrades();
   };
 
+  const offerIsEmpty = (offer: any) => !(Number(offer?.tokens) > 0) && !(Array.isArray(offer?.blooks) && offer.blooks.length);
+  const closedEmpty = (trade: any) => (trade.status === "cancelled" || trade.status === "declined") && offerIsEmpty(trade.sender_offer_json) && offerIsEmpty(trade.receiver_offer_json);
   const offerSummary = (offer: any) => {
     const blooks = Array.isArray(offer?.blooks) ? offer.blooks : [];
     const tokens = Number(offer?.tokens) || 0;
@@ -3330,14 +3335,15 @@ function ProfileTab({
         <ProfileMetric label="Account Age" value={accountAgeLabel(profileCreatedAt)} icon={<CalendarDays size={38} strokeWidth={2.4} />} />
       </div></section>
       {!viewingOther && <div className="profile-lower-grid">
-        {!isGuest && !kidMode && <section className="profile-list-panel" id="profile-trades"><div className="profile-list-heading"><h2>Trades</h2><div className="flex gap-2"><button aria-pressed={tradesCompletedOnly} onClick={() => setTradesCompletedOnly(!tradesCompletedOnly)}>{tradesCompletedOnly ? "Showing completed" : "Completed only"}</button><button onClick={() => void loadTrades()}>Refresh</button></div></div>{tradeMessage && <p role="status" className="profile-alert-inline">{tradeMessage}</p>}<div className="profile-list-body profile-trade-list">{trades.filter((trade) => !tradesCompletedOnly || trade.status === "completed").map((trade) => {
+        {!isGuest && !kidMode && <section className="profile-list-panel" id="profile-trades"><div className="profile-list-heading"><h2>Trades</h2><div className="flex gap-2"><button aria-pressed={tradesCompletedOnly} onClick={() => setTradesCompletedOnly(!tradesCompletedOnly)}>{tradesCompletedOnly ? "Showing completed" : "Completed only"}</button>{!tradesCompletedOnly && trades.some(closedEmpty) && <button aria-pressed={showEmptyTrades} onClick={() => setShowEmptyTrades(!showEmptyTrades)} title="Trade windows closed before anyone offered anything">{showEmptyTrades ? "Hide empty" : `Show empty (${trades.filter(closedEmpty).length})`}</button>}<button onClick={() => void loadTrades()}>Refresh</button></div></div>{tradeMessage && <p role="status" className="profile-alert-inline">{tradeMessage}</p>}<div className="profile-list-body profile-trade-list">{trades.filter((trade) => (!tradesCompletedOnly || trade.status === "completed") && (showEmptyTrades || !closedEmpty(trade))).map((trade) => {
           const sentByMe = trade.sender_profile_id === player.id;
           const otherName = sentByMe ? trade.receiver_username : trade.sender_username;
+          if (closedEmpty(trade)) return <article key={trade.id} className="profile-trade-row is-empty-trade"><div className="profile-trade-head"><strong>{otherName}</strong>{trade.updated_at && <small className="profile-trade-date">{new Date(trade.updated_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small>}<span className={`profile-trade-status status-${trade.status}`}>{trade.status}</span></div><p>Closed before anyone offered anything.</p></article>;
           const myOffer = sentByMe ? trade.sender_offer_json : trade.receiver_offer_json;
           const theirOffer = sentByMe ? trade.receiver_offer_json : trade.sender_offer_json;
           const confirmed = sentByMe ? trade.sender_confirmed : trade.receiver_confirmed;
           return <article key={trade.id} className="profile-trade-row"><div className="profile-trade-head"><strong>{otherName}</strong>{trade.updated_at && <small className="profile-trade-date">{new Date(trade.updated_at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</small>}<span className={`profile-trade-status status-${trade.status}`}>{trade.status}</span></div><p>You: {offerSummary(myOffer)}</p><p>Them: {offerSummary(theirOffer)}</p><div className="profile-trade-actions">{trade.status === "pending" && <span className="profile-empty">Open in the live trade window</span>}{trade.status === "completed" && <button className="profile-action-primary" onClick={() => { setChatTrade(trade); setTradeMessages([]); }}>Open live chat</button>}</div></article>;
-        })}{!trades.filter((trade) => !tradesCompletedOnly || trade.status === "completed").length && <p className="profile-empty">{tradesCompletedOnly ? "No completed trades yet." : "No trades yet. Find a player to send a trade request."}</p>}</div></section>}
+        })}{!trades.filter((trade) => (!tradesCompletedOnly || trade.status === "completed") && (showEmptyTrades || !closedEmpty(trade))).length && <p className="profile-empty">{tradesCompletedOnly ? "No completed trades yet." : "No trades yet. Find a player to send a trade request."}</p>}</div></section>}
       </div>}
       {friendsView && !kidMode && (
         <div className="modal-layer fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 px-4 py-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setFriendsView(null); }}>
@@ -5351,7 +5357,7 @@ function ChatClanTag({ clan }: { clan: ChatClan }) {
           <span className="chat-clan-info">
             <b>{clan.name}</b>
             {clan.owner && <span><Crown size={14} /> Owned by {clan.owner}</span>}
-            <span><Users size={14} /> {clan.members}{clan.capacity ? `/${clan.capacity}` : ""} members</span>
+            <span><Users size={14} /> {clan.members}{clan.capacity ? `/${clan.capacity}` : ""} {!clan.capacity && clan.members === 1 ? "member" : "members"}</span>
             <span><img src="/assets/token.svg" alt="" /> {clan.treasury.toLocaleString()}</span>
           </span>
         </span>
@@ -7389,7 +7395,7 @@ function ClanTab({
           <div className="clan-profile-content">
             {clan.description && <p className="clan-text-muted mb-3">{clan.description}</p>}
             {clan.tags.length > 0 && <div className="mb-4 flex flex-wrap gap-2">{clan.tags.map((tag) => <span key={tag} className="clan-tag rounded-full px-3 py-1 text-xs font-bold">#{tag}</span>)}</div>}
-            <div className="clan-members-heading"><div><p className="clan-eyebrow text-xs font-black uppercase tracking-widest">The community</p><h2 className="mt-1 text-2xl font-black">Clan members</h2></div><span>{clanMembers.length || clan.members} players</span></div>
+            <div className="clan-members-heading"><div><p className="clan-eyebrow text-xs font-black uppercase tracking-widest">The community</p><h2 className="mt-1 text-2xl font-black">Clan members</h2></div><span>{(clanMembers.length || clan.members).toLocaleString()} {(clanMembers.length || clan.members) === 1 ? "player" : "players"}</span></div>
             <div className="clan-member-grid">
               {clanMembers.map((member) => (
                 <article key={member.profileId || member.username} className="clan-member-card">

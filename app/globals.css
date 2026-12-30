@@ -5030,8 +5030,6 @@ main.breadlet-blue-theme.breadlet-blue-theme .inv-tile { border-radius: 20px; }
    top right has a small see-through arrow that slides it off to the side when it's in the way. */
 @media (min-width: 768px) {
   main.breadlet-blue-theme .game-workspace:not([data-tab="capsules"]):not([data-tab="market"]) { padding-top: 22px !important; }
-  .workspace-island.workspace-island { transition: transform .35s cubic-bezier(.2, .9, .3, 1); }
-  .workspace-island.is-tucked { transform: translateX(calc(100% - 28px)); }
   .workspace-island.is-tucked > :not(.workspace-tuck) { opacity: 0; pointer-events: none !important; transition: opacity .2s; }
 }
 .workspace-tuck { display: grid; width: 26px; height: 46px; flex: none; place-items: center; border: 0; border-radius: 12px; background: rgba(59, 31, 14, .22); padding: 0; opacity: .7; transition: opacity .15s, background .15s; }
@@ -5633,3 +5631,40 @@ main.breadlet-blue-theme.breadlet-blue-theme .shop-new-tag { position: absolute;
 .admin-chip-counter img { width: 26px; height: 26px; }
 .refer-unique { margin-left: 6px; padding: 2px 9px; border-radius: 999px; vertical-align: middle; font-size: .7rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #3d1a06; background: linear-gradient(180deg, #ffe9a8, #e9bd67); }
 .refer-note b { color: #ffd25a; }
+
+/* Polish (Dec 2026): the name / Tokens / Inbox box gets its own row at the top of the page column
+   instead of floating over pages, and "Claim ready!" sits in that row (it used to float over the
+   bottom right of pages). */
+@media (min-width: 768px) {
+  .breadlet-blue-theme .workspace-island.workspace-island { position: relative !important; top: auto; right: auto; margin: 14px 20px 0 auto; pointer-events: auto; }
+}
+main.breadlet-blue-theme.breadlet-blue-theme .workspace-island .claim-ready-pill { position: static; order: -1; flex: 0 0 auto; padding: 7px 14px; box-shadow: 0 3px 0 #13120F; font-size: 14px; white-space: nowrap; }
+main.breadlet-blue-theme.breadlet-blue-theme .workspace-island .claim-ready-pill img { width: 18px; height: 18px; }
+/* Profile stat boxes: the number shrinks to fit its box instead of being cut off ("14,99..."). */
+main.breadlet-blue-theme.breadlet-blue-theme .profile-metric-text { flex: 1 1 auto; container-type: inline-size; }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-metric strong { overflow: visible; text-overflow: clip; font-size: clamp(.9rem, 17cqi, 1.9rem); }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-trade-row.is-empty-trade { opacity: .75; padding-block: 8px; }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-trade-row.is-empty-trade p { font-style: italic; }
+/* The "More" menu opens where its button was (the account menu, top right). */
+main.breadlet-blue-theme.breadlet-blue-theme .other-popout.is-anchored { left: auto; bottom: auto; max-width: calc(100vw - 16px); }
+/* Dropdowns (birthday in Settings and sign-up, admin tools): warm brown with an orange arrow
+   instead of the old blue. The Bazaar filters keep their own style. */
+:is(main, .settings-overlay) select:not(.bazaar-filter-control) {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 2px solid #3c3a34 !important;
+  border-radius: 12px;
+  background: #13120F url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%23ED7117' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center !important;
+  padding: 12px 40px 12px 14px;
+  color: #fff3df !important;
+  font-weight: 800;
+  cursor: pointer;
+}
+:is(main, .settings-overlay) select:not(.bazaar-filter-control):hover { border-color: #ED7117 !important; }
+:is(main, .settings-overlay) select:not(.bazaar-filter-control):focus-visible { border-color: #ED7117 !important; outline: 3px solid rgba(237, 113, 23, .35); outline-offset: 1px; }
+:is(main, .settings-overlay) select:not(.bazaar-filter-control) option { background: #13120F; color: #fff3df; }
+@media (max-width: 1180px) {
+  main.breadlet-blue-theme.breadlet-blue-theme .profile-metric { flex-direction: column; justify-content: center; gap: 4px; text-align: center; }
+  main.breadlet-blue-theme.breadlet-blue-theme .profile-metric-text { width: 100%; text-align: center; }
+  main.breadlet-blue-theme.breadlet-blue-theme .profile-metric-icon { width: 30px; height: 30px; }
+}

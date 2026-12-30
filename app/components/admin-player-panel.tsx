@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { KillButton } from "./staff-player-panel";
 import { Ban, Gauge, History, KeyRound, MicOff, ShieldCheck, Ticket, Trash2 } from "lucide-react";
 import { TRUST_MAX, TRUST_MIN, trustLabel } from "../../lib/trust";
+import { MIN_PASSWORD } from "../../lib/password";
 
 type Offer = { tokens: number; blooks: { name: string; quantity: number }[] };
 type HistoryData = {
@@ -115,7 +116,7 @@ export function AdminPlayerPanel({ target, openPlayerProfile }: { target: { id: 
     void load();
   };
   const setPassword = async () => {
-    if (newPassword.length < 4) { setNotice("The new password needs at least 4 characters."); return; }
+    if (newPassword.length < MIN_PASSWORD) { setNotice(`The new password needs at least ${MIN_PASSWORD} characters.`); return; }
     if (await act({ method: "POST", body: JSON.stringify({ action: "setPassword", targetId: target.id, password: newPassword }) })) {
       setNotice(`${target.username}'s password is now "${newPassword}". Tell them, and ask them to change it after they log in.`);
       setNewPassword("");
@@ -199,7 +200,7 @@ export function AdminPlayerPanel({ target, openPlayerProfile }: { target: { id: 
           <p>Type a new password for {target.username}. It works right away; tell them what it is.</p>
           <input value={newPassword} onChange={(event) => setNewPassword(event.target.value)} maxLength={72} placeholder="New password" autoComplete="off"
             onKeyDown={(event) => { if (event.key === "Enter") void setPassword(); }} />
-          <button type="button" disabled={busy || newPassword.length < 4} onClick={() => void setPassword()}>Save password</button>
+          <button type="button" disabled={busy || newPassword.length < MIN_PASSWORD} onClick={() => void setPassword()}>Save password</button>
         </div>
       )}
       {codeOpen && (

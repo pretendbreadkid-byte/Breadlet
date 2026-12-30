@@ -9,6 +9,7 @@ import { isPin, turnOnKidMode } from '../../../../lib/kid-mode';
 import { cleanBirthday } from '../../../../lib/og-badge';
 import { notify } from '../../../../lib/inbox';
 import { REFERRAL_BREADLET, REFERRAL_GOAL, cleanSignupCode } from '../../../../lib/referral-signup';
+import { passwordProblem } from '../../../../lib/password';
 
 export async function POST(request: Request) {
   const body = await request.json();
@@ -24,9 +25,10 @@ export async function POST(request: Request) {
       { status: 503 },
     );
   }
-  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username) || password.length < 4) {
-    return NextResponse.json({ error: 'Use a 3-20 character username (letters, numbers, underscores) and a password with at least 4 characters.' }, { status: 400 });
+  if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+    return NextResponse.json({ error: 'Use a 3-20 character username (letters, numbers, underscores).' }, { status: 400 });
   }
+  if (passwordProblem(password)) return NextResponse.json({ error: passwordProblem(password) }, { status: 400 });
   if (isStaffLookalike(username)) {
     return NextResponse.json({ error: 'That username looks too much like a staff account. Please pick a different one.' }, { status: 400 });
   }

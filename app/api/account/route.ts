@@ -3,6 +3,7 @@ import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient } from '../../../lib/supabase/admin';
 import { isNameAllowed } from '../../../lib/chat-filter';
 import { ADMIN_USERNAME, ARTIST_USERNAMES, LIMITED_MODERATOR_USERNAMES, MODERATOR_USERNAMES, isStaffLookalike } from '../../../lib/admin-access';
+import { passwordProblem } from '../../../lib/password';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,7 +55,7 @@ export async function PATCH(request: Request) {
   if (body.action === 'password') {
     const currentPassword = String(body.currentPassword || '');
     const newPassword = String(body.newPassword || '');
-    if (newPassword.length < 4) return NextResponse.json({ error: 'Your new password needs at least 4 characters.' }, { status: 400 });
+    if (passwordProblem(newPassword)) return NextResponse.json({ error: passwordProblem(newPassword) }, { status: 400 });
     if (!user.email) return NextResponse.json({ error: 'This account has no login email.' }, { status: 400 });
     const { error: checkError } = await supabase.auth.signInWithPassword({ email: user.email, password: currentPassword });
     if (checkError) return NextResponse.json({ error: 'Your current password is wrong.' }, { status: 401 });
