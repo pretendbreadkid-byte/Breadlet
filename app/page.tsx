@@ -2404,119 +2404,119 @@ function MainPage() {
       {/* Main Workspace Column */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen md:h-screen md:min-h-0 md:overflow-y-auto">
         {/* Top Header Bar */}
-        {/* The name / Tokens / Inbox row has its own space at the top (it used to float over pages). */}
-        <div className="workspace-island relative z-30 flex w-fit max-w-[calc(100vw-1.5rem)] shrink-0 items-center gap-2 self-end rounded-2xl border border-[#3d91cd]/50 bg-[#103f75] px-2 py-2 shadow-xl sm:gap-3 sm:px-3">
-          {claimReady && !claimOpen && tab !== "wheel" && tab !== "capsules" && (
-            <button type="button" onClick={() => setClaimOpen(true)} className="claim-ready-pill" title="Your hourly Tokens claim is ready">
-              <img src="/assets/token.svg" alt="" aria-hidden="true" />Claim ready!
-            </button>
-          )}
-          <div className="workspace-summary flex min-w-0 items-center gap-2 sm:gap-4">
-            {/* Tokens Balance Counter */}
-            <div className="workspace-tokens flex items-center gap-2 font-black text-[#ffe2a0]" aria-label={`${player.tokens.toLocaleString()} Tokens`}>
-              <img src="/assets/token.svg" alt="" className="h-8 w-8" />
-              <span className="text-xl">{player.tokens.toLocaleString()}</span>
-            </div>
 
-            {/* Corner Username Dropdown */}
-            <div ref={userMenuRef} className="workspace-account relative pointer-events-auto">
-              {/* The Inbox bell, beside the name button. */}
-              {!isGuest && (
-                <button type="button" className="workspace-bell pointer-events-auto" onClick={() => setInboxOpen(true)} aria-label={inboxUnreadCount ? `Inbox, ${inboxUnreadCount} unread` : "Inbox"} title="Inbox">
-                  <Bell size={20} strokeWidth={2.4} fill="currentColor" />
-                  {inboxUnreadCount > 0 && <span className="nav-unread-badge">{inboxUnreadCount > 9 ? "9+" : inboxUnreadCount}</span>}
-                </button>
-              )}
-              <button
-                onClick={() => setUserMenuOpen((prev) => !prev)}
-                className="workspace-account-button flex max-w-[calc(100vw-8rem)] items-center gap-2 rounded-xl border border-[#3c3a34] bg-[#13120F] px-2 py-2 font-black text-[#e9bd67] transition hover:bg-[#27251F] sm:max-w-none sm:gap-2.5 sm:px-3.5"
-              >
-                <div className="flex h-6 w-6 items-center justify-center overflow-hidden">
-                  {player.equipped ? <BlookImg name={player.equipped} className="h-full w-full" /> : <img src="/assets/breadlet-icon.svg" alt="" className="h-full w-full object-contain" />}
-                </div>
-                <span title={player.username} className="min-w-0 max-w-[min(52vw,22rem)] whitespace-normal break-words text-left leading-tight [overflow-wrap:anywhere] sm:max-w-[24rem]">{player.username}</span>
-                <ChevronDown size={18} />
+        {/* Dynamic Page Section */}
+        <section data-tab={tab} className={`game-workspace flex-1 overflow-y-auto px-6 pb-6 pt-36 ${tab === "chat" ? "chat-workspace" : ""} ${pageEntering ? "page-entering" : ""}`}>
+          {/* The name / Tokens / Inbox box: at the top of the page, scrolling away with it, so it never covers anything (on the shop it sits over the empty right side of the awning). */}
+          <div className="workspace-island relative z-30 flex w-fit max-w-[calc(100vw-1.5rem)] shrink-0 items-center gap-2 self-end rounded-2xl border border-[#3d91cd]/50 bg-[#103f75] px-2 py-2 shadow-xl sm:gap-3 sm:px-3">
+            {claimReady && !claimOpen && tab !== "wheel" && tab !== "capsules" && (
+              <button type="button" onClick={() => setClaimOpen(true)} className="claim-ready-pill" title="Your hourly Tokens claim is ready">
+                <img src="/assets/token.svg" alt="" aria-hidden="true" />Claim ready!
               </button>
-
-              {userMenuOpen && (
-                <div className="workspace-account-menu absolute right-0 z-50 mt-2 max-h-[calc(100vh-6rem)] w-56 overflow-y-auto rounded-2xl border border-[#3c3a34] bg-[#13120F] p-2 shadow-2xl">
-                  <button
-                    onClick={() => {
-                      setTab("profile");
-                      setUserMenuOpen(false);
-                    }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#bde8ff] hover:bg-[#18558f]"
-                  >
-                    <CircleUserRound size={18} />
-                    Profile
+            )}
+            <div className="workspace-summary flex min-w-0 items-center gap-2 sm:gap-4">
+              {/* Tokens Balance Counter */}
+              <div className="workspace-tokens flex items-center gap-2 font-black text-[#ffe2a0]" aria-label={`${player.tokens.toLocaleString()} Tokens`}>
+                <img src="/assets/token.svg" alt="" className="h-8 w-8" />
+                <span className="text-xl">{player.tokens.toLocaleString()}</span>
+              </div>
+  
+              {/* Corner Username Dropdown */}
+              <div ref={userMenuRef} className="workspace-account relative pointer-events-auto">
+                {/* The Inbox bell, beside the name button. */}
+                {!isGuest && (
+                  <button type="button" className="workspace-bell pointer-events-auto" onClick={() => setInboxOpen(true)} aria-label={inboxUnreadCount ? `Inbox, ${inboxUnreadCount} unread` : "Inbox"} title="Inbox">
+                    <Bell size={20} strokeWidth={2.4} fill="currentColor" />
+                    {inboxUnreadCount > 0 && <span className="nav-unread-badge">{inboxUnreadCount > 9 ? "9+" : inboxUnreadCount}</span>}
                   </button>
-                  <button
-                    onClick={() => {
-                      setSettingsOpen(true);
-                      setUserMenuOpen(false);
-                    }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#bde8ff] hover:bg-[#18558f]"
-                  >
-                    <SettingsIcon size={18} />
-                    Settings
-                  </button>
-                  {!isGuest && !kidMode && (
+                )}
+                <button
+                  onClick={() => setUserMenuOpen((prev) => !prev)}
+                  className="workspace-account-button flex max-w-[calc(100vw-8rem)] items-center gap-2 rounded-xl border border-[#3c3a34] bg-[#13120F] px-2 py-2 font-black text-[#e9bd67] transition hover:bg-[#27251F] sm:max-w-none sm:gap-2.5 sm:px-3.5"
+                >
+                  <div className="flex h-6 w-6 items-center justify-center overflow-hidden">
+                    {player.equipped ? <BlookImg name={player.equipped} className="h-full w-full" /> : <img src="/assets/breadlet-icon.svg" alt="" className="h-full w-full object-contain" />}
+                  </div>
+                  <span title={player.username} className="min-w-0 max-w-[min(52vw,22rem)] whitespace-normal break-words text-left leading-tight [overflow-wrap:anywhere] sm:max-w-[24rem]">{player.username}</span>
+                  <ChevronDown size={18} />
+                </button>
+  
+                {userMenuOpen && (
+                  <div className="workspace-account-menu absolute right-0 z-50 mt-2 max-h-[calc(100vh-6rem)] w-56 overflow-y-auto rounded-2xl border border-[#3c3a34] bg-[#13120F] p-2 shadow-2xl">
                     <button
                       onClick={() => {
-                        setTab("referrals");
+                        setTab("profile");
                         setUserMenuOpen(false);
                       }}
                       className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#bde8ff] hover:bg-[#18558f]"
                     >
-                      <Gift size={18} />
-                      Refer a Friend
+                      <CircleUserRound size={18} />
+                      Profile
                     </button>
-                  )}
-                  {adminUnlocked && (
                     <button
                       onClick={() => {
-                        setTab("admin");
+                        setSettingsOpen(true);
                         setUserMenuOpen(false);
                       }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#ffe2a0] hover:bg-[#18558f]"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#bde8ff] hover:bg-[#18558f]"
                     >
-                      <Crown size={18} />
-                      Admin Panel
+                      <SettingsIcon size={18} />
+                      Settings
                     </button>
-                  )}
-                  {!isGuest && player.username.toLowerCase() === ADMIN_USERNAME && (
+                    {!isGuest && !kidMode && (
+                      <button
+                        onClick={() => {
+                          setTab("referrals");
+                          setUserMenuOpen(false);
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#bde8ff] hover:bg-[#18558f]"
+                      >
+                        <Gift size={18} />
+                        Refer a Friend
+                      </button>
+                    )}
+                    {adminUnlocked && (
+                      <button
+                        onClick={() => {
+                          setTab("admin");
+                          setUserMenuOpen(false);
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#ffe2a0] hover:bg-[#18558f]"
+                      >
+                        <Crown size={18} />
+                        Admin Panel
+                      </button>
+                    )}
+                    {!isGuest && player.username.toLowerCase() === ADMIN_USERNAME && (
+                      <button
+                        onClick={() => {
+                          setCreatorOpen(true);
+                          setUserMenuOpen(false);
+                        }}
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#ffe2a0] hover:bg-[#18558f]"
+                      >
+                        <Sparkles size={18} />
+                        Creator
+                      </button>
+                    )}
+                    <hr className="my-1 border-[#3d91cd]/40" />
+                    <hr className="my-1 border-[#3d91cd]/40" />
+                    <button onClick={() => { setNewsOpen(true); setUserMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold"><Newspaper size={18} />News</button>
+                    <button onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); setOtherAnchor({ top: box.top, right: Math.max(8, window.innerWidth - box.right) }); setOtherOpen(true); setUserMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold"><MoreHorizontal size={18} />More</button>
                     <button
                       onClick={() => {
-                        setCreatorOpen(true);
-                        setUserMenuOpen(false);
+                        leaveSession();
                       }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#ffe2a0] hover:bg-[#18558f]"
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-red-300 hover:bg-red-900/30"
                     >
-                      <Sparkles size={18} />
-                      Creator
+                      <LogOut size={18} />
+                      Log out
                     </button>
-                  )}
-                  <hr className="my-1 border-[#3d91cd]/40" />
-                  <hr className="my-1 border-[#3d91cd]/40" />
-                  <button onClick={() => { setNewsOpen(true); setUserMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold"><Newspaper size={18} />News</button>
-                  <button onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); setOtherAnchor({ top: box.top, right: Math.max(8, window.innerWidth - box.right) }); setOtherOpen(true); setUserMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold"><MoreHorizontal size={18} />More</button>
-                  <button
-                    onClick={() => {
-                      leaveSession();
-                    }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-red-300 hover:bg-red-900/30"
-                  >
-                    <LogOut size={18} />
-                    Log out
-                  </button>
-                </div>
-              )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-
-        {/* Dynamic Page Section */}
-        <section data-tab={tab} className={`game-workspace flex-1 overflow-y-auto px-6 pb-6 pt-36 ${tab === "chat" ? "chat-workspace" : ""} ${pageEntering ? "page-entering" : ""}`}>
           {tab !== "capsules" && <BreadDrift className="page-drift" />}
           {navLayout === "home" && homeOpen && (
             <div className="layout-home">

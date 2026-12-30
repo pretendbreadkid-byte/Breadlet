@@ -5632,11 +5632,18 @@ main.breadlet-blue-theme.breadlet-blue-theme .shop-new-tag { position: absolute;
 .refer-unique { margin-left: 6px; padding: 2px 9px; border-radius: 999px; vertical-align: middle; font-size: .7rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #3d1a06; background: linear-gradient(180deg, #ffe9a8, #e9bd67); }
 .refer-note b { color: #ffd25a; }
 
-/* Polish (Dec 2026): the name / Tokens / Inbox box gets its own row at the top of the page column
-   instead of floating over pages, and "Claim ready!" sits in that row (it used to float over the
-   bottom right of pages). */
+/* Polish (Dec 2026): the name / Tokens / Inbox box sits at the top of each page and scrolls away
+   with it, so it never covers anything. "Claim ready!" sits in it (it used to float over the bottom
+   right of pages). On the shop it sits over the empty right side of the awning instead. */
+.breadlet-blue-theme .game-workspace > .workspace-island.workspace-island { position: relative !important; top: auto; right: auto; margin: 0 0 14px auto; pointer-events: auto; }
 @media (min-width: 768px) {
-  .breadlet-blue-theme .workspace-island.workspace-island { position: relative !important; top: auto; right: auto; margin: 14px 20px 0 auto; pointer-events: auto; }
+  .breadlet-blue-theme .game-workspace[data-tab="capsules"] { position: relative; }
+  .breadlet-blue-theme .game-workspace[data-tab="capsules"] > .workspace-island.workspace-island { position: absolute !important; top: 14px; right: 20px; margin: 0; }
+  .breadlet-blue-theme .game-workspace[data-tab="market"] > .workspace-island.workspace-island { margin: 14px 20px 10px auto; }
+}
+@media (max-width: 767px) {
+  .breadlet-blue-theme .game-workspace > .workspace-island.workspace-island { margin: 0 0 10px; }
+  .breadlet-blue-theme .game-workspace:is([data-tab="capsules"], [data-tab="market"]) > .workspace-island.workspace-island { margin: 10px 12px; }
 }
 main.breadlet-blue-theme.breadlet-blue-theme .workspace-island .claim-ready-pill { position: static; order: -1; flex: 0 0 auto; padding: 7px 14px; box-shadow: 0 3px 0 #13120F; font-size: 14px; white-space: nowrap; }
 main.breadlet-blue-theme.breadlet-blue-theme .workspace-island .claim-ready-pill img { width: 18px; height: 18px; }
