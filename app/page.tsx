@@ -2211,6 +2211,8 @@ function MainPage() {
       />
     );
   const nav: NavItem[] = [
+    // Your profile, at the top (it holds the Inbox, Settings, Refer a Friend, Applications and Log out).
+    { id: "profile", label: "Profile", icon: player.equipped ? <BlookImg name={player.equipped} className="h-5 w-5" /> : <CircleUserRound size={20} /> },
     { id: "event", label: "Event", icon: <RoundStarIcon size={20} /> },
     {
       id: "capsules",
@@ -2244,7 +2246,7 @@ function MainPage() {
   // Settings > Layout groups (Grouped sidebar) and the tabs that fit on the Bottom bar.
   const groupOf: Record<string, string> = { event: "Play", capsules: "Play", games: "Play", inventory: "Collection", crafting: "Collection", chat: "Social", inbox: "Social", clan: "Social", leaderboard: "Social", market: "Market" };
   const navGroups = ["Play", "Collection", "Social", "Market", "More"].map((title) => ({ title, items: visibleNav.filter((item) => (groupOf[item.id] || "More") === title) }));
-  const bottomMain = visibleNav.filter((item) => ["capsules", "inventory", "market", "chat"].includes(item.id)).slice(0, 4);
+  const bottomMain = visibleNav.filter((item) => ["profile", "capsules", "inventory", "market", "chat"].includes(item.id)).slice(0, 5);
   const bottomMainFallback = bottomMain.length >= 3 ? bottomMain : visibleNav.slice(0, 4);
   const bottomMore = visibleNav.filter((item) => !bottomMainFallback.includes(item));
   const goTab = (id: Tab) => {
@@ -2252,6 +2254,7 @@ function MainPage() {
     setMoreOpen(false);
     // The Garden button goes straight to your garden (Butterfly Catching was removed).
     if (id === "games") setTab("games");
+    else if (id === "profile") { setViewedProfile(null); setOtherOpen(false); setTab("profile"); }
     else if (id === "inbox") setInboxOpen(true);
     else if (id === "news") setNewsOpen(true);
     else if (id === "other") {
@@ -2272,6 +2275,19 @@ function MainPage() {
       {!kidMode && <button type="button" onClick={() => { setSocialsOpen(true); setMoreOpen(false); }}><Users size={18} />Socials</button>}
       {!kidMode && <button type="button" onClick={() => { setProjectsOpen(true); setMoreOpen(false); }}><GitBranch size={18} />Other projects</button>}
       <button type="button" onClick={leaveSession}><LogOut size={18} />{isGuest ? "End session" : "Log out"}</button>
+    </div>
+  );
+  // The buttons that used to be in the name dropdown, now on your own profile.
+  const accountLinks = (
+    <div className="profile-account-links">
+      <button type="button" onClick={() => setSettingsOpen(true)}><SettingsIcon size={17} />Settings</button>
+      {!isGuest && !kidMode && <button type="button" onClick={() => setTab("referrals")}><Gift size={17} />Refer a Friend</button>}
+      {!isGuest && !kidMode && <button type="button" onClick={() => setTab("applications")}><FileText size={17} />Applications</button>}
+      <button type="button" onClick={() => setNewsOpen(true)}><Newspaper size={17} />News</button>
+      <button type="button" onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); setOtherAnchor({ top: box.bottom + 6, left: box.left }); setOtherOpen(true); }}><MoreHorizontal size={17} />More</button>
+      {adminUnlocked && <button type="button" className="is-staff" onClick={() => setTab("admin")}><Crown size={17} />Admin Panel</button>}
+      {!isGuest && player.username.toLowerCase() === ADMIN_USERNAME && <button type="button" className="is-staff" onClick={() => setCreatorOpen(true)}><Sparkles size={17} />Creator</button>}
+      <button type="button" className="is-logout" onClick={leaveSession}><LogOut size={17} />{isGuest ? "End session" : "Log out"}</button>
     </div>
   );
   openShopCapsuleRef.current = (capsule) => { if (autoOpen) void startAutoOpen(capsule); else setCapsuleToConfirm(capsule); };
@@ -2408,129 +2424,6 @@ function MainPage() {
       <div className="flex-1 flex flex-col min-w-0 min-h-screen md:h-screen md:min-h-0 md:overflow-y-auto">
         {/* Top Header Bar */}
 
-        {/* The name / Tokens / Inbox box floats in the top-right corner (one short row on desktop); pages get top padding so it never covers them. */}
-        <div className="workspace-island relative z-30 flex w-fit max-w-[calc(100vw-1.5rem)] shrink-0 items-center gap-2 self-end rounded-2xl border border-[#3d91cd]/50 bg-[#103f75] px-2 py-2 shadow-xl sm:gap-3 sm:px-3">
-          {claimReady && !claimOpen && tab !== "wheel" && tab !== "capsules" && (
-            <button type="button" onClick={() => setClaimOpen(true)} className="claim-ready-pill" title="Your hourly Tokens claim is ready">
-              <img src="/assets/token.svg" alt="" aria-hidden="true" />Claim ready!
-            </button>
-          )}
-          <div className="workspace-summary flex min-w-0 items-center gap-2 sm:gap-4">
-            {/* Tokens Balance Counter */}
-            <div className="workspace-tokens flex items-center gap-2 font-black text-[#ffe2a0]" aria-label={`${player.tokens.toLocaleString()} Tokens`}>
-              <img src="/assets/token.svg" alt="" className="h-8 w-8" />
-              <span className="text-xl">{player.tokens.toLocaleString()}</span>
-            </div>
-
-            {/* Corner Username Dropdown */}
-            <div ref={userMenuRef} className="workspace-account relative pointer-events-auto">
-              {/* The Inbox bell, beside the name button. */}
-              {!isGuest && (
-                <button type="button" className="workspace-bell pointer-events-auto" onClick={() => setInboxOpen(true)} aria-label={inboxUnreadCount ? `Inbox, ${inboxUnreadCount} unread` : "Inbox"} title="Inbox">
-                  <Bell size={20} strokeWidth={2.4} fill="currentColor" />
-                  {inboxUnreadCount > 0 && <span className="nav-unread-badge">{inboxUnreadCount > 9 ? "9+" : inboxUnreadCount}</span>}
-                </button>
-              )}
-              <button
-                onClick={() => setUserMenuOpen((prev) => !prev)}
-                className="workspace-account-button flex max-w-[calc(100vw-8rem)] items-center gap-2 rounded-xl border border-[#3c3a34] bg-[#13120F] px-2 py-2 font-black text-[#e9bd67] transition hover:bg-[#27251F] sm:max-w-none sm:gap-2.5 sm:px-3.5"
-              >
-                <div className="flex h-6 w-6 items-center justify-center overflow-hidden">
-                  {player.equipped ? <BlookImg name={player.equipped} className="h-full w-full" /> : <img src="/assets/breadlet-icon.svg" alt="" className="h-full w-full object-contain" />}
-                </div>
-                <span title={player.username} className="min-w-0 max-w-[min(52vw,22rem)] whitespace-normal break-words text-left leading-tight [overflow-wrap:anywhere] sm:max-w-[24rem]">{player.username}</span>
-                <ChevronDown size={18} />
-              </button>
-
-              {userMenuOpen && (
-                <div className="workspace-account-menu absolute right-0 z-50 mt-2 max-h-[calc(100vh-6rem)] w-56 overflow-y-auto rounded-2xl border border-[#3c3a34] bg-[#13120F] p-2 shadow-2xl">
-                  <button
-                    onClick={() => {
-                      setTab("profile");
-                      setUserMenuOpen(false);
-                    }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#bde8ff] hover:bg-[#18558f]"
-                  >
-                    <CircleUserRound size={18} />
-                    Profile
-                  </button>
-                  <button
-                    onClick={() => {
-                      setSettingsOpen(true);
-                      setUserMenuOpen(false);
-                    }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#bde8ff] hover:bg-[#18558f]"
-                  >
-                    <SettingsIcon size={18} />
-                    Settings
-                  </button>
-                  {!isGuest && !kidMode && (
-                    <button
-                      onClick={() => {
-                        setTab("referrals");
-                        setUserMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#bde8ff] hover:bg-[#18558f]"
-                    >
-                      <Gift size={18} />
-                      Refer a Friend
-                    </button>
-                  )}
-                  {!isGuest && !kidMode && (
-                    <button
-                      onClick={() => {
-                        setTab("applications");
-                        setUserMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#bde8ff] hover:bg-[#18558f]"
-                    >
-                      <FileText size={18} />
-                      Applications
-                    </button>
-                  )}
-                  {adminUnlocked && (
-                    <button
-                      onClick={() => {
-                        setTab("admin");
-                        setUserMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#ffe2a0] hover:bg-[#18558f]"
-                    >
-                      <Crown size={18} />
-                      Admin Panel
-                    </button>
-                  )}
-                  {!isGuest && player.username.toLowerCase() === ADMIN_USERNAME && (
-                    <button
-                      onClick={() => {
-                        setCreatorOpen(true);
-                        setUserMenuOpen(false);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#ffe2a0] hover:bg-[#18558f]"
-                    >
-                      <Sparkles size={18} />
-                      Creator
-                    </button>
-                  )}
-                  <hr className="my-1 border-[#3d91cd]/40" />
-                  <hr className="my-1 border-[#3d91cd]/40" />
-                  <button onClick={() => { setNewsOpen(true); setUserMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold"><Newspaper size={18} />News</button>
-                  <button onClick={(event) => { const box = event.currentTarget.getBoundingClientRect(); setOtherAnchor({ top: box.top, right: Math.max(8, window.innerWidth - box.right) }); setOtherOpen(true); setUserMenuOpen(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold"><MoreHorizontal size={18} />More</button>
-                  <button
-                    onClick={() => {
-                      leaveSession();
-                    }}
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-red-300 hover:bg-red-900/30"
-                  >
-                    <LogOut size={18} />
-                    Log out
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
         {/* Dynamic Page Section */}
         <section data-tab={tab} className={`game-workspace flex-1 overflow-y-auto px-6 pb-6 pt-36 ${tab === "chat" ? "chat-workspace" : ""} ${pageEntering ? "page-entering" : ""}`}>
           {tab !== "capsules" && <BreadDrift className="page-drift" />}
@@ -2589,11 +2482,14 @@ function MainPage() {
             </button>
           )}
           {inboxOpen && <InboxModal unreadCount={inboxUnreadCount} markRead={markNotificationsRead} close={() => setInboxOpen(false)} openMention={(messageId) => { setInboxOpen(false); setChatJump(messageId); setTab("chat"); }} openProfile={(name) => { setInboxOpen(false); void openPlayerProfile(name); }} />}
-          {tab === "profile" && <ProfileTab isAdmin={adminUnlocked} isBanMod={!isGuest && BAN_MODERATOR_USERNAMES.includes(player.username.toLowerCase())} player={player} setTab={setTab} openClaim={() => setClaimOpen(true)} showBadge={setBadgeInfo} savePlayer={save} addFriend={addFriend} isGuest={isGuest} kidMode={kidMode} onlineProfileIds={onlineProfileIds} presenceReady={presenceReady} viewedProfile={viewedProfile} openPlayerProfile={openPlayerProfile} closeViewedProfile={() => setViewedProfile(null)} inboxUnreadCount={inboxUnreadCount} openInbox={() => setInboxOpen(true)} refreshStats={() => refreshPlayerFromServer({ full: true })} savePrefs={savePrefs} toggleBlock={toggleBlock} />}
+          {tab === "profile" && <ProfileTab isAdmin={adminUnlocked} isBanMod={!isGuest && BAN_MODERATOR_USERNAMES.includes(player.username.toLowerCase())} player={player} setTab={setTab} openClaim={() => setClaimOpen(true)} showBadge={setBadgeInfo} savePlayer={save} addFriend={addFriend} isGuest={isGuest} kidMode={kidMode} onlineProfileIds={onlineProfileIds} presenceReady={presenceReady} viewedProfile={viewedProfile} openPlayerProfile={openPlayerProfile} closeViewedProfile={() => setViewedProfile(null)} inboxUnreadCount={inboxUnreadCount} openInbox={() => setInboxOpen(true)} accountLinks={accountLinks} refreshStats={() => refreshPlayerFromServer({ full: true })} savePrefs={savePrefs} toggleBlock={toggleBlock} />}
           {tab === "wheel" && <WheelTab player={player} isGuest={isGuest} onClaim={() => setClaimOpen(true)} />}
           {claimOpen && <ClaimPopup player={player} isGuest={isGuest} spin={spinWheel} onClose={closeClaim} />}
           {tab === "capsules" && (
             <CapsulesTab
+              tokens={player.tokens}
+              claimReady={claimReady && !claimOpen}
+              openClaim={() => setClaimOpen(true)}
               forcedStock={forcedStock}
               openCapsule={(capsule) => { lastShopCapsuleRef.current = capsule; if (autoOpen) void startAutoOpen(capsule); else setCapsuleToConfirm(capsule); }}
               showOdds={setOddsCapsule}
@@ -2615,6 +2511,8 @@ function MainPage() {
           )}
           {tab === "market" && !kidMode && (
             <Bazaar
+              claimReady={claimReady && !claimOpen}
+              openClaim={() => setClaimOpen(true)}
               player={player}
               createListing={createListing}
               cancelListing={cancelListing}
@@ -3158,6 +3056,7 @@ function ProfileTab({
   closeViewedProfile,
   inboxUnreadCount,
   openInbox,
+  accountLinks,
   refreshStats,
   savePrefs,
   toggleBlock,
@@ -3183,6 +3082,7 @@ function ProfileTab({
   closeViewedProfile: () => void;
   inboxUnreadCount: number;
   openInbox: () => void;
+  accountLinks?: React.ReactNode;
   refreshStats: () => void | Promise<void>;
 }) {
   // Opening your profile reloads the counts it shows (bags opened, messages, trades).
@@ -3343,6 +3243,7 @@ function ProfileTab({
         </section>
         <section className="profile-badges-panel"><div className="profile-section-label">Badges</div><div className="profile-badge-row">{displayedBadges.length ? displayedBadges.map((badge) => <button key={badge} title={badge} onClick={() => showBadge(badge)}><img src={badgeIconFor(badge)} alt={badge} /></button>) : <span className="profile-empty">No badges yet</span>}</div><div className="profile-token-rank">{["1M Tokens", "100K Tokens", "10K Tokens"].find((badge) => displayedBadges.includes(badge)) || "Token milestones: 10K · 100K · 1M"}</div>{!viewingOther && !isGuest && <button onClick={() => savePrefs({ hideBadges: !player.hideBadges })} className="profile-hide-badges" aria-pressed={Boolean(player.hideBadges)}>{player.hideBadges ? "Badges hidden from others · Show them" : "Hide my badges"}</button>}</section>
       </div>
+      {!viewingOther && accountLinks}
       {isAdmin && viewingOther && viewedProfile && <AdminPlayerPanel target={{ id: viewedProfile.id, username: viewedProfile.username }} openPlayerProfile={openPlayerProfile} />}
       {!isAdmin && isBanMod && viewingOther && viewedProfile && <StaffPlayerPanel target={{ id: viewedProfile.id, username: viewedProfile.username }} />}
       <section className="profile-stats-panel"><div className="profile-section-label">Stats</div><div className="profile-stats-grid">
@@ -3514,7 +3415,28 @@ Everyone gets up to ${LUCK_POTION_LUCK}x luck on Legendary and rarer pulls for $
   );
 }
 
+// Your Tokens, shown in the header of Ted's Shop and the Bazaar (with "Claim ready!" when the
+// hourly claim is ready).
+function TokenChip({ tokens, claimReady, openClaim }: { tokens: number; claimReady?: boolean; openClaim?: () => void }) {
+  return (
+    <div className="token-chip-row">
+      {claimReady && openClaim && (
+        <button type="button" onClick={openClaim} className="claim-ready-pill" title="Your hourly Tokens claim is ready">
+          <img src="/assets/token.svg" alt="" aria-hidden="true" />Claim ready!
+        </button>
+      )}
+      <div className="token-chip" aria-label={`${tokens.toLocaleString()} Tokens`}>
+        <img src="/assets/token.svg" alt="" />
+        <span>{tokens.toLocaleString()}</span>
+      </div>
+    </div>
+  );
+}
+
 function CapsulesTab({
+  tokens,
+  claimReady,
+  openClaim,
   openCapsule,
   showOdds,
   quickOpen,
@@ -3530,6 +3452,9 @@ function CapsulesTab({
   buyLimited,
   onPotionBought,
 }: {
+  tokens: number;
+  claimReady: boolean;
+  openClaim: () => void;
   onPotionBought: () => void;
   shopBought: string[];
   buyLimited: (item: LimitedShopItem) => Promise<string>;
@@ -3669,6 +3594,7 @@ function CapsulesTab({
         <button type="button" aria-pressed={autoOpen} onClick={() => setAutoOpen(!autoOpen)} title="Keeps opening the pack you pick until you run out of Tokens or click the screen" className="shop-switch"><span className="shop-switch-track"><Repeat size={13} aria-hidden="true" /></span>Auto open</button>
         <div className="shop-header-right">
           {!isGuest && <ReferralCodeButton />}
+          <TokenChip tokens={tokens} claimReady={claimReady} openClaim={openClaim} />
         </div>
       </div>
       <div className="shop-cabinets">
@@ -4699,6 +4625,8 @@ const stallColors: Record<string, string> = {
 };
 
 function Bazaar({
+  claimReady,
+  openClaim,
   player,
   createListing,
   cancelListing,
@@ -4709,6 +4637,8 @@ function Bazaar({
   toggleWish,
   refreshPlayer,
 }: {
+  claimReady?: boolean;
+  openClaim?: () => void;
   refreshPlayer?: () => void;
   toggleWish: (name: string) => void;
   player: Player;
@@ -4847,7 +4777,7 @@ function Bazaar({
   return (
     <div className="bazaar-market bazaar-scene min-h-full">
       <div className="shop-awning bazaar-awning" aria-hidden="true" />
-      <div className="bazaar-header"><h1 className="bazaar-shop-title">Bazaar</h1></div>
+      <div className="bazaar-header"><h1 className="bazaar-shop-title">Bazaar</h1><TokenChip tokens={player.tokens} claimReady={claimReady} openClaim={openClaim} /></div>
       <div className="bazaar-toolbar">
         <label className="bazaar-search-field">
           <Search size={18} aria-hidden="true" />

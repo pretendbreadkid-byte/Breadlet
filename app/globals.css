@@ -5632,19 +5632,19 @@ main.breadlet-blue-theme.breadlet-blue-theme .shop-new-tag { position: absolute;
 .refer-unique { margin-left: 6px; padding: 2px 9px; border-radius: 999px; vertical-align: middle; font-size: .7rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #3d1a06; background: linear-gradient(180deg, #ffe9a8, #e9bd67); }
 .refer-note b { color: #ffd25a; }
 
-/* Polish (Dec 2026): on desktop the name / Tokens / Inbox box floats in the top-right corner as one
-   short row, and every page (except the shop, where it sits over the awning) starts below it, so it
-   never covers anything. "Claim ready!" sits in the same row. Phones keep it in its own row above
-   the page (see the max-width: 767px rules). */
-@media (min-width: 768px) {
-  .breadlet-blue-theme .workspace-island.workspace-island { position: fixed !important; top: 14px; right: 20px; margin: 0; }
-  .breadlet-blue-theme .workspace-island.workspace-island > div.workspace-summary { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 10px; }
-  .breadlet-blue-theme .workspace-island.workspace-island .workspace-tokens { order: 0; }
-  .breadlet-blue-theme .workspace-island.workspace-island .workspace-account { order: 1; }
-  main.breadlet-blue-theme.breadlet-blue-theme .game-workspace:not([data-tab="capsules"]) { padding-top: 84px !important; }
-}
-main.breadlet-blue-theme.breadlet-blue-theme .workspace-island .claim-ready-pill { position: static; order: -1; flex: 0 0 auto; padding: 7px 14px; box-shadow: 0 3px 0 #13120F; font-size: 14px; white-space: nowrap; }
-main.breadlet-blue-theme.breadlet-blue-theme .workspace-island .claim-ready-pill img { width: 18px; height: 18px; }
+/* v3.2: the name / Tokens / Inbox box is gone. Profile is the first sidebar button; Tokens show in
+   the header of Ted's Shop and the Bazaar (TokenChip); the old dropdown's buttons are on the profile. */
+main.breadlet-blue-theme.breadlet-blue-theme .token-chip-row { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+main.breadlet-blue-theme.breadlet-blue-theme .token-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border-radius: 14px; border: 2px solid #7d3406; background: #9a420a; color: #ffe2a0; font-weight: 900; font-size: 20px; line-height: 1; box-shadow: 0 3px 0 rgba(0, 0, 0, .25); white-space: nowrap; }
+main.breadlet-blue-theme.breadlet-blue-theme .token-chip img { width: 28px; height: 28px; }
+main.breadlet-blue-theme.breadlet-blue-theme .token-chip-row .claim-ready-pill { position: static; padding: 7px 14px; box-shadow: 0 3px 0 #13120F; font-size: 14px; white-space: nowrap; }
+main.breadlet-blue-theme.breadlet-blue-theme .token-chip-row .claim-ready-pill img { width: 18px; height: 18px; }
+main.breadlet-blue-theme.breadlet-blue-theme .bazaar-scene .bazaar-header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding-right: 0 !important; }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-account-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 4px; }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-account-links button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 14px; border: 2px solid #13120F; background: #13120F; color: #fff3df; font-weight: 900; font-size: 14px; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); transition: background .15s, border-color .15s; }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-account-links button:hover { border-color: #ED7117; background: #27251F; }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-account-links button.is-staff { color: #ffe2a0; }
+main.breadlet-blue-theme.breadlet-blue-theme .profile-account-links button.is-logout { color: #ff9a85; margin-left: auto; }
 /* Profile stat boxes: the number shrinks to fit its box instead of being cut off ("14,99..."). */
 main.breadlet-blue-theme.breadlet-blue-theme .profile-metric-text { flex: 1 1 auto; container-type: inline-size; }
 main.breadlet-blue-theme.breadlet-blue-theme .profile-metric strong { overflow: visible; text-overflow: clip; font-size: clamp(.9rem, 17cqi, 1.9rem); }
