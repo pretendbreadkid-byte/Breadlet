@@ -365,6 +365,7 @@ const artFor = (name: string) =>
     Igloo: "/assets/breadlets/winter-bag/igloo.svg",
     Chimney: "/assets/breadlets/winter-bag/chimney.svg",
     "American Flag": "/assets/breadlets/other/american-flag.svg",
+    "New Years Top Hat": "/assets/breadlets/other/new-years-top-hat.svg",
     ...Object.fromEntries(BREAKING_BAD_BREADLETS.map((breadlet) => [breadlet.name, breadlet.art])),
     Shuriken: "/assets/breadlets/combat-bag/shuriken.svg",
     "Albino Crow": "/assets/breadlets/remix-bag/albino-crow.svg",
@@ -3360,7 +3361,7 @@ function TradeChatModal({
 
 function rarityFor(name: string) {
   const baseName = name.replace(/^Shiny /, "");
-  if (["Ted", "Walter White", "Discord Ted", "Skeleton Pirate", "Festive Skeleton Pirate", "American Flag", ...BREAKING_BAD_NAMES].includes(baseName)) return "Unique";
+  if (["Ted", "Walter White", "Discord Ted", "Skeleton Pirate", "Festive Skeleton Pirate", "American Flag", "New Years Top Hat", ...BREAKING_BAD_NAMES].includes(baseName)) return "Unique";
   if (baseName === "Gnome") return "Breadled";
   const craftedRarity = craftedRarityFor(baseName);
   if (craftRecipes.some((recipe) => recipe.name === baseName)) return craftedRarity;

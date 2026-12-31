@@ -18,6 +18,14 @@ export const LIMITED_SHOP: LimitedShopItem[] = [
     // Through November 13, 2026 (US Eastern).
     endsAt: "2026-11-14T05:00:00.000Z",
   },
+  {
+    name: "New Years Top Hat",
+    price: 1000,
+    art: "/assets/breadlets/other/new-years-top-hat.svg",
+    prompt: "Buy the New Years Top Hat to ring in 2027!",
+    // Through January 2, 2027 (US Central). One per player (migration 0134).
+    endsAt: "2027-01-03T06:00:00.000Z",
+  },
 ];
 
 export const LIMITED_SHOP_NAMES = LIMITED_SHOP.map((item) => item.name);
