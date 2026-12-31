@@ -31,8 +31,8 @@ export const MINING_ART = {
 
 export const MINING_BADGE = "Miner";
 export const MINING_PRIZES = [
-  { name: "Gold Coin", top: 3, art: "/assets/breadlets/mining/gold-coin.svg" },
-  { name: "Silver Coin", top: 30, art: "/assets/breadlets/mining/silver-coin.svg" },
+  { name: "Gold Coin", top: 3, art: "/assets/breadlets/mining/gold-coin-2.svg" },
+  { name: "Silver Coin", top: 30, art: "/assets/breadlets/mining/silver-coin-2.svg" },
   { name: "Pickaxe", top: 100, art: "/assets/breadlets/mining/pickaxe.svg" },
 ] as const;
 export const BADGE_TOP = 500;

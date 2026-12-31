@@ -670,8 +670,8 @@ export const legacyCapsules: Capsule[] = [
       ["Silver Coin", "Unique"],
       ["Pickaxe", "Unique"],
     ], {
-      "Gold Coin": "/assets/breadlets/mining/gold-coin.svg",
-      "Silver Coin": "/assets/breadlets/mining/silver-coin.svg",
+      "Gold Coin": "/assets/breadlets/mining/gold-coin-2.svg",
+      "Silver Coin": "/assets/breadlets/mining/silver-coin-2.svg",
       Pickaxe: "/assets/breadlets/mining/pickaxe.svg",
     }),
   },

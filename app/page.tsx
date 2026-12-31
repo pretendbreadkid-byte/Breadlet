@@ -500,8 +500,8 @@ const artFor = (name: string) =>
     "Caramel Apple": "/assets/breadlets/fall-bag/caramel-apple.svg",
     "Pilgrim Ted": "/assets/breadlets/fall-bag/pilgrim-ted.webp",
     // Breadlet Goes Mining prizes
-    "Gold Coin": "/assets/breadlets/mining/gold-coin.svg",
-    "Silver Coin": "/assets/breadlets/mining/silver-coin.svg",
+    "Gold Coin": "/assets/breadlets/mining/gold-coin-2.svg",
+    "Silver Coin": "/assets/breadlets/mining/silver-coin-2.svg",
     Pickaxe: "/assets/breadlets/mining/pickaxe.svg",
     // Breadlet Casino prizes
     "Slot Machine": "/assets/breadlets/casino/slot-machine.svg",
