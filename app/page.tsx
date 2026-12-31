@@ -2212,7 +2212,7 @@ function MainPage() {
     );
   const nav: NavItem[] = [
     // Your profile, at the top (it holds the Inbox, Settings, Refer a Friend, Applications and Log out).
-    { id: "profile", label: "Profile", icon: player.equipped ? <BlookImg name={player.equipped} className="h-5 w-5" /> : <CircleUserRound size={20} /> },
+    { id: "profile", label: "Profile", icon: <CircleUserRound size={20} strokeWidth={2.4} /> },
     { id: "event", label: "Event", icon: <RoundStarIcon size={20} /> },
     {
       id: "capsules",
