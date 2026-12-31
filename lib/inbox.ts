@@ -5,7 +5,7 @@
 // recovery_request: account help for the admin (app/api/auth/recovery-help).
 // event_prize: you won something in an event (app/api/events/mining).
 // economy_report: the admin's /checkeconomy report (lib/economy-check.ts).
-export const INBOX_TYPES = ['mention', 'bazaar_sale', 'trade_completed', 'referral', 'wishlist', 'clan_request', 'clan_joined', 'recovery_request', 'event_prize', 'economy_report'] as const;
+export const INBOX_TYPES = ['mention', 'bazaar_sale', 'trade_completed', 'referral', 'wishlist', 'clan_request', 'clan_joined', 'recovery_request', 'event_prize', 'economy_report', 'application'] as const;
 export type InboxType = (typeof INBOX_TYPES)[number];
 
 export async function notify(admin: any, profileIds: string | string[], type: InboxType, payload: { title: string; message: string; from?: string; messageId?: string }) {

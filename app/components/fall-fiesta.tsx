@@ -6,7 +6,7 @@ import { MiningEventTab } from "./mining-event";
 import { CasinoEventTab } from "./casino-event";
 import { casinoShown } from "../../lib/casino-event";
 import { miningShown } from "../../lib/mining-event";
-import { BATTLE_PASS_TIERS, BREAKING_BAD_BADGE, BREAKING_BAD_BREADLETS, CRYSTAL_ART, GLOBAL_BATCH_GOAL } from "../../lib/breaking-bad";
+import { BATTLE_PASS_TIERS, BREAKING_BAD_BADGE, BREAKING_BAD_BREADLETS, BREAKING_BAD_STARTS_AT, CRYSTAL_ART, GLOBAL_BATCH_GOAL } from "../../lib/breaking-bad";
 
 // Breadlet Fall Fiesta: the hourly leaf shower over the whole game, and the Event tab's leaf shop.
 
@@ -201,6 +201,7 @@ function BreakingBadEventTab({ isGuest, onBought }: { isGuest: boolean; onBought
       <section className="event-upcoming event-bb-full" aria-labelledby="event-bb-title">
         <p id="event-bb-title" className="event-upcoming-tag">Coming next</p>
         <img src="/assets/breaking-bad/logo.svg" alt="Breadlet Breaks Bad" className="event-upcoming-logo" />
+        <BreakingBadCountdown />
         <div className="event-upcoming-badge"><img src={BREAKING_BAD_BADGE.art} alt="" /><span>Event badge</span></div>
         <h3>Breadlets so far</h3>
         <ul>
@@ -211,6 +212,21 @@ function BreakingBadEventTab({ isGuest, onBought }: { isGuest: boolean; onBought
       </section>
       {redeemOpen && <LeafRedeem onClose={() => setRedeemOpen(false)} onBought={onBought} />}
     </div>
+  );
+}
+
+// Counts down to the start of Breadlet Breaks Bad (lib/breaking-bad.ts).
+function BreakingBadCountdown() {
+  const now = useNow();
+  const left = Math.max(0, BREAKING_BAD_STARTS_AT - now);
+  if (!left) return <p className="event-bb-countdown"><small>Breadlet Breaks Bad</small><b>Starting now!</b></p>;
+  const total = Math.ceil(left / 1000);
+  const days = Math.floor(total / 86400), hours = Math.floor((total % 86400) / 3600), minutes = Math.floor((total % 3600) / 60), seconds = total % 60;
+  return (
+    <p className="event-bb-countdown">
+      <small>Starts January 20 in</small>
+      <b>{days}d {hours}h {minutes}m {String(seconds).padStart(2, "0")}s</b>
+    </p>
   );
 }
 
@@ -357,6 +373,7 @@ function FallFiestaEventTab({ isGuest, onBought, now }: { isGuest: boolean; onBo
       <section className="event-upcoming" aria-labelledby="event-upcoming-title">
         <p id="event-upcoming-title" className="event-upcoming-tag">Upcoming event</p>
         <img src="/assets/breaking-bad/logo.svg" alt="Breadlet Breaks Bad" className="event-upcoming-logo" />
+        <BreakingBadCountdown />
         <div className="event-upcoming-badge"><img src={BREAKING_BAD_BADGE.art} alt="" /><span>Event badge</span></div>
         <h3>Breadlets so far</h3>
         <ul>

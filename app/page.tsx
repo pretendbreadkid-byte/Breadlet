@@ -29,6 +29,7 @@ import { RobloxPromoPopup } from "./components/roblox-promo-popup";
 import { robloxPromoLive } from "../lib/roblox-promo";
 import { ReferralCodeButton } from "./components/referral-code";
 import { ReferAFriendTab } from "./components/refer-a-friend";
+import { ApplicationsTab } from "./components/applications-tab";
 import { gifInMessage } from "../lib/chat-gifs";
 import { FIESTA_SHOP } from "../lib/fall-fiesta";
 import { TermsGate, TermsModal } from "./components/terms";
@@ -88,6 +89,7 @@ import {
   GitBranch,
   Package,
   Gift,
+  FileText,
   Info,
   Settings as SettingsIcon,
   Wallet,
@@ -124,6 +126,7 @@ type Tab =
   | "resources"
   | "bank"
   | "referrals"
+  | "applications"
   | "clan"
   | "crafting"
   | "settings"
@@ -197,7 +200,7 @@ type PublicProfile = {
 type NavItem = { id: Tab; label: string; icon: React.ReactNode };
 type PlayerNotification = { id: string; type: string; payload: { title?: string; message?: string; quantity?: number; from?: string; messageId?: string; username?: string }; is_read?: boolean; created_at?: string };
 
-const inboxIcons: Record<string, string> = { mention: "💬", bazaar_sale: "🛒", trade_completed: "🤝", referral: "🎟️", economy_report: "📊", wishlist: "⭐", admin_gift: "🎁", summary: "📬", recovery_request: "🔑", clan_request: "🛡️", clan_joined: "🛡️" };
+const inboxIcons: Record<string, string> = { mention: "💬", bazaar_sale: "🛒", trade_completed: "🤝", referral: "🎟️", economy_report: "📊", wishlist: "⭐", admin_gift: "🎁", summary: "📬", recovery_request: "🔑", application: "📝", clan_request: "🛡️", clan_joined: "🛡️" };
 
 // A short two-note chime for new Inbox notifications (Web Audio, so no sound file to load).
 function playChime() {
@@ -2473,6 +2476,18 @@ function MainPage() {
                       Refer a Friend
                     </button>
                   )}
+                  {!isGuest && !kidMode && (
+                    <button
+                      onClick={() => {
+                        setTab("applications");
+                        setUserMenuOpen(false);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-bold text-[#bde8ff] hover:bg-[#18558f]"
+                    >
+                      <FileText size={18} />
+                      Applications
+                    </button>
+                  )}
                   {adminUnlocked && (
                     <button
                       onClick={() => {
@@ -2643,6 +2658,7 @@ function MainPage() {
           )}
           {tab === "resources" && <ResourcesTab open={(resource) => setTab(resource)} />}
           {tab === "referrals" && !kidMode && <ReferAFriendTab isGuest={isGuest} />}
+          {tab === "applications" && !kidMode && <ApplicationsTab isGuest={isGuest} />}
           {tab === "bank" && <TokenBankTab isGuest={isGuest} />}
           {tab === "event" && <EventTab isGuest={isGuest} onBought={() => void refreshPlayerFromServer({ full: true })} />}
           {tab === "games" && !kidMode && !isGuest && player.id && <FieldsTab player={{ id: player.id, username: player.username, equipped: player.equipped, chatMutedUntil: player.chatMutedUntil }} gardenId={gardenVisit && gardenVisit !== player.id ? gardenVisit : undefined} tokens={player.tokens} onBalance={(tokens) => setPlayer((current) => current ? { ...current, tokens } : current)} onBreadlet={() => void refreshPlayerFromServer()} onExit={leaveGarden} artFor={artFor} />}
@@ -5073,7 +5089,7 @@ function BlookListingsModal({
 }
 
 // Tabs a kid account never sees (Settings > Kid mode).
-const KID_HIDDEN_TABS: Tab[] = ["chat", "market", "clan", "explore", "games", "referrals"];
+const KID_HIDDEN_TABS: Tab[] = ["chat", "market", "clan", "explore", "games", "referrals", "applications"];
 const REVEAL_TIER: Record<string, number> = { Common: 0, Uncommon: 1, Rare: 2, Epic: 3, Legendary: 4, Mythic: 5, Secret: 6, Unique: 6, Breadled: 6, Chroma: 6 };
 const REVEAL_GLOW: Record<string, string> = { Common: "#cbd5e1", Uncommon: "#4ade80", Rare: "#38bdf8", Epic: "#c084fc", Legendary: "#fbbf24", Mythic: "#f472b6", Secret: "#818cf8", Unique: "#fb923c", Breadled: "#f43f5e", Chroma: "#22d3ee" };
 

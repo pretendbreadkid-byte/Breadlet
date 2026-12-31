@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CASINO_ART, CASINO_BADGE, CASINO_BADGE_TOP, CASINO_ENDS_AT, CASINO_PRIZES, CHIP_NAME, HOURLY_CHIPS, casinoOver, casinoRunning, nextRollAt } from "../../lib/casino-event";
 import { CoinFlipStarter, GAMES_CHANGED_EVENT, OpenCoinFlips } from "./chat-games";
 import { playSfx } from "../../lib/sfx";
+import { BREAKING_BAD_STARTS_AT } from "../../lib/breaking-bad";
 
 // Breadlet Casino (lib/casino-event.ts): the Event tab page. Claim Lucky Chips once an hour, flip
 // them against other players, the leaderboard and the prizes.
@@ -75,8 +76,13 @@ export function CasinoEventTab({ isGuest }: { isGuest: boolean }) {
         <img src={CASINO_ART.logo} alt="Breadlet Casino" className="casino-logo" />
         <p className="casino-tagline">Claim {CHIP_NAME} every hour. Flip them. Top the table.</p>
         <div className="casino-timer">
-          {over ? <b>The casino has closed!</b> : <><small>Event ends in</small><b>{clock(CASINO_ENDS_AT - now)}</b></>}
+          {over ? <><small>The casino has closed!</small><b>Prizes given out</b></> : <><small>Event ends in</small><b>{clock(CASINO_ENDS_AT - now)}</b></>}
         </div>
+        {over && now < BREAKING_BAD_STARTS_AT && (
+          <div className="casino-timer casino-next">
+            <small>Breadlet Breaks Bad starts in</small><b>{clock(BREAKING_BAD_STARTS_AT - now)}</b>
+          </div>
+        )}
       </header>
 
       <div className="casino-top">
@@ -89,7 +95,7 @@ export function CasinoEventTab({ isGuest }: { isGuest: boolean }) {
           </div>
           {won !== null && <span key={won} className="casino-won">+{won} {CHIP_NAME}</span>}
           {isGuest ? <p className="casino-roll-note">Log in to claim {CHIP_NAME}.</p>
-            : over ? <p className="casino-roll-note">The tables are closed. Thanks for playing!</p>
+            : over ? <p className="casino-roll-note">The tables are closed and the prizes are in the winners&apos; collections. Thanks for playing!</p>
             : !state ? <p className="casino-roll-note">Counting the chips…</p>
             : !state.ready ? <p className="casino-roll-note">The casino is still being set up. Check back soon!</p>
             : (
@@ -159,7 +165,7 @@ export function CasinoEventTab({ isGuest }: { isGuest: boolean }) {
           <li>Once every hour (it resets on the hour), come here and claim {HOURLY_CHIPS} {CHIP_NAME}.</li>
           <li>Start a coin flip here or from the Games button by the chat box, or press Accept on someone else&apos;s. You&apos;ll always see a warning first: you can lose your whole bet.</li>
           <li>The player who started the flip picks heads or tails. The winner takes both bets.</li>
-          <li>Whoever has the most {CHIP_NAME} when the event ends wins. Ties go to whoever got there first.</li>
+          <li>Whoever has the most {CHIP_NAME} when the event ends (midnight Central at the end of December 30) wins. Ties go to whoever got there first. Prizes are given out as soon as it ends.</li>
         </ol>
       </section>
     </div>

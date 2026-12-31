@@ -9,6 +9,10 @@ export const BREAKING_BAD_BREADLETS = [
   { name: "Battle Scarred Mike", art: "/assets/breadlets/breaking-bad/battle-scarred-mike.svg" },
 ];
 
+// When the event starts: midnight Central at the start of January 20, 2027. Until then the Event
+// tab counts down to it.
+export const BREAKING_BAD_STARTS_AT = Date.parse("2027-01-20T06:00:00Z");
+
 export const BREAKING_BAD_BADGE = { name: "Breadlet Breaks Bad", art: "/assets/badges/breadlet-breaks-bad.svg" };
 
 export const BREAKING_BAD_NAMES = BREAKING_BAD_BREADLETS.map((breadlet) => breadlet.name);

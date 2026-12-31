@@ -6,8 +6,9 @@
 // (It started on Dec 18 with an hourly dice roll; that was swapped for the claim in v1.8.)
 
 export const CASINO_STARTS_AT = Date.parse("2026-12-18T00:00:00Z");
-// Ends at midnight Central on New Year's Eve (the start of January 1, 2027).
-export const CASINO_ENDS_AT = Date.parse("2027-01-01T06:00:00Z");
+// Ends at midnight Central at the end of December 30, 2026 (moved up from New Year's Eve in v3.1).
+// The first time anyone opens the Event tab after that, the prizes are handed out.
+export const CASINO_ENDS_AT = Date.parse("2026-12-31T06:00:00Z");
 // The Event tab keeps showing the final leaderboard for a week after it ends.
 export const CASINO_SHOWN_UNTIL = CASINO_ENDS_AT + 7 * 24 * 3600000;
 
