@@ -30,7 +30,6 @@ import { robloxPromoLive } from "../lib/roblox-promo";
 import { ReferralCodeButton } from "./components/referral-code";
 import { ReferAFriendTab } from "./components/refer-a-friend";
 import { ApplicationsTab } from "./components/applications-tab";
-import { NewYearBanner } from "./components/new-year";
 import { gifInMessage } from "../lib/chat-gifs";
 import { FIESTA_SHOP } from "../lib/fall-fiesta";
 import { TermsGate, TermsModal } from "./components/terms";
@@ -2427,8 +2426,6 @@ function MainPage() {
       {/* Main Workspace Column */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen md:h-screen md:min-h-0 md:overflow-y-auto">
         {/* Top Header Bar */}
-
-        <NewYearBanner onAwarded={() => { if (!isGuest) void refreshPlayerFromServer({ full: true }); }} />
 
         {/* Dynamic Page Section */}
         <section data-tab={tab} className={`game-workspace flex-1 overflow-y-auto px-6 pb-6 pt-36 ${tab === "chat" ? "chat-workspace" : ""} ${pageEntering ? "page-entering" : ""}`}>
