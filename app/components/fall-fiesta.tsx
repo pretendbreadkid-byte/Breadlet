@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { FIESTA_SHOP, LEAVES_PER_SHOWER, LEFTOVER_BLOOKBERRY_PRICE, LEFTOVER_BUCKS_PER_LEAF, LEFTOVER_CLAN_THEME_PRICE, SHOWER_MINUTES, fiestaOver, showerAt } from "../../lib/fall-fiesta";
 import { MiningEventTab } from "./mining-event";
 import { CasinoEventTab } from "./casino-event";
+import { EventsHub } from "./events-hub";
 import { casinoShown } from "../../lib/casino-event";
 import { miningShown } from "../../lib/mining-event";
 import { BATTLE_PASS_TIERS, BREAKING_BAD_BADGE, BREAKING_BAD_BREADLETS, BREAKING_BAD_STARTS_AT, CRYSTAL_ART, GLOBAL_BATCH_GOAL } from "../../lib/breaking-bad";
@@ -169,14 +170,11 @@ const steps = [
 // The next event, Breadlet Breaks Bad: Breadlets revealed so far (lib/breaking-bad.ts).
 const UPCOMING_BREADLETS = BREAKING_BAD_BREADLETS;
 
+// The Event tab: the Events page (no event running right now), with Past events, Past rewards and
+// an Event countdown button that opens the Breadlet Breaks Bad page (app/components/events-hub.tsx).
+// The old event pages (Casino, Mining, Fall Fiesta) are kept below in case they're wanted again.
 export function EventTab({ isGuest, onBought }: { isGuest: boolean; onBought: () => void }) {
-  const now = useNow();
-  // Breadlet Casino runs the Event tab while it's on (and for a week after, with the results).
-  if (casinoShown(now)) return <WithRedeem onBought={onBought} isGuest={isGuest}><CasinoEventTab isGuest={isGuest} /></WithRedeem>;
-  // Before that, Breadlet Goes Mining (and a week after it ended, with the results).
-  if (miningShown(now)) return <WithRedeem onBought={onBought} isGuest={isGuest}><MiningEventTab isGuest={isGuest} /></WithRedeem>;
-  if (fiestaOver(now)) return <BreakingBadEventTab isGuest={isGuest} onBought={onBought} />;
-  return <FallFiestaEventTab isGuest={isGuest} onBought={onBought} now={now} />;
+  return <EventsHub countdown={<BreakingBadEventTab isGuest={isGuest} onBought={onBought} />} />;
 }
 
 // An event page with the "Redeem leaves" button kept for leftover Fall Fiesta leaves.
