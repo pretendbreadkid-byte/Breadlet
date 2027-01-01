@@ -30,6 +30,7 @@ import { robloxPromoLive } from "../lib/roblox-promo";
 import { ReferralCodeButton } from "./components/referral-code";
 import { ReferAFriendTab } from "./components/refer-a-friend";
 import { ApplicationsTab } from "./components/applications-tab";
+import { NewYearBanner } from "./components/new-year";
 import { gifInMessage } from "../lib/chat-gifs";
 import { FIESTA_SHOP } from "../lib/fall-fiesta";
 import { TermsGate, TermsModal } from "./components/terms";
@@ -264,6 +265,7 @@ const guestSessionPlayerKey = "breadlet-guest-session-player";
 const firstFiftyKey = "breadlet-first-fifty-count";
 const badgeDescriptions: Record<string, string> = {
   "First 50": "Awarded to the first 50 players to join Breadlet.",
+  "2026": "Was playing Breadlet when 2026 turned into 2027. Happy New Year!",
   Verified: "A verified badge for trusted, well-known community members.",
   BlookTuber: "Awarded to YouTubers who create Breadlet content or similar collectible-game content.",
   "10K Tokens": "Reach a balance of 10,000 Tokens.",
@@ -296,6 +298,7 @@ const tokenBadgesFor = (tokens: number) => [
 const chatBadgesFor = (who: { badges: string[]; tokens: number; hideBadges?: boolean }) => who.hideBadges ? [] : onlyTopTokenBadge(Array.from(new Set([...who.badges, ...tokenBadgesFor(who.tokens)])));
 const badgeIconFor = (badge: string) => ({
   "First 50": "/assets/badges/first-50.svg",
+  "2026": "/assets/badges/2026.svg",
   Verified: "/assets/badges/verified.svg",
   BlookTuber: "/assets/badges/blooktuber.svg?v=2",
   "10K Tokens": "/assets/badges/10k-tokens.svg?v=2",
@@ -2424,6 +2427,8 @@ function MainPage() {
       {/* Main Workspace Column */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen md:h-screen md:min-h-0 md:overflow-y-auto">
         {/* Top Header Bar */}
+
+        <NewYearBanner onAwarded={() => { if (!isGuest) void refreshPlayerFromServer({ full: true }); }} />
 
         {/* Dynamic Page Section */}
         <section data-tab={tab} className={`game-workspace flex-1 overflow-y-auto px-6 pb-6 pt-36 ${tab === "chat" ? "chat-workspace" : ""} ${pageEntering ? "page-entering" : ""}`}>

@@ -14,7 +14,8 @@ import { playSfx } from "../../lib/sfx";
 
 type EventKind = "disco" | "barrel_roll" | "announcement" | "bread_rain" | "leaf_shower"
   | "upside_down" | "earthquake" | "snowstorm" | "confetti" | "lights_out" | "ted_jumpscare" | "parade"
-  | "mining_rush" | "gold_rush" | "chip_rain";
+  | "mining_rush" | "gold_rush" | "chip_rain"
+  | "fireworks" | "balloons" | "shrink_ray" | "dizzy" | "comic_sans" | "mirror";
 type AdminEvent = { id: string; kind: EventKind; message: string; created_at: string; ends_at: string };
 
 const MAX_CATCHES = 5;
@@ -63,11 +64,15 @@ export function AdminEventsLayer({ onReward }: { onReward: () => void }) {
   const motion = !reducedMotion();
   const upsideDown = live("upside_down");
   const earthquake = live("earthquake") && motion;
+  const shrink = live("shrink_ray");
+  const dizzy = live("dizzy") && motion;
+  const comic = live("comic_sans");
+  const mirror = live("mirror");
   useEffect(() => {
-    document.documentElement.classList.toggle("admin-upside-down", upsideDown);
-    document.documentElement.classList.toggle("admin-earthquake", earthquake);
-    return () => document.documentElement.classList.remove("admin-upside-down", "admin-earthquake");
-  }, [upsideDown, earthquake]);
+    const classes: [string, boolean][] = [["admin-upside-down", upsideDown], ["admin-earthquake", earthquake], ["admin-shrink", shrink], ["admin-dizzy", dizzy], ["admin-comic", comic], ["admin-mirror", mirror]];
+    classes.forEach(([name, on]) => document.documentElement.classList.toggle(name, on));
+    return () => document.documentElement.classList.remove(...classes.map(([name]) => name));
+  }, [upsideDown, earthquake, shrink, dizzy, comic, mirror]);
 
   const disco = live("disco") && motion;
   const confetti = events.find((event) => event.kind === "confetti");
@@ -76,6 +81,8 @@ export function AdminEventsLayer({ onReward }: { onReward: () => void }) {
   const announcement = [...events].reverse().find((event) => event.kind === "announcement");
   const rain = events.find((event) => event.kind === "bread_rain");
   const chipRain = events.find((event) => event.kind === "chip_rain");
+  const fireworks = events.find((event) => event.kind === "fireworks");
+  const balloons = events.find((event) => event.kind === "balloons");
 
   return (
     <>
@@ -93,6 +100,8 @@ export function AdminEventsLayer({ onReward }: { onReward: () => void }) {
       {live("lights_out") && <LightsOut />}
       {jumpscare && <div key={jumpscare.id} className="admin-jumpscare" aria-hidden="true"><img src="/assets/breadlets/other/ted.svg" alt="" /><span>BOO!</span></div>}
       {parade && <Parade key={parade.id} />}
+      {fireworks && <Fireworks key={fireworks.id} long />}
+      {balloons && <Balloons key={balloons.id} />}
     </>
   );
 }
@@ -232,11 +241,49 @@ function Snowstorm() {
 }
 
 const CONFETTI_COLORS = ["#ff4d6d", "#ffd23f", "#3bceac", "#4cc9f0", "#b388ff", "#ff8c42"];
-function Confetti() {
+export function Confetti() {
   const pieces = useMemo(() => Array.from({ length: 140 }, (_, index) => ({ id: index, left: Math.random() * 100, color: CONFETTI_COLORS[index % CONFETTI_COLORS.length], delay: Math.random() * 0.8, duration: 2.6 + Math.random() * 2.4, spin: (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 720), drift: (Math.random() - 0.5) * 260, wide: Math.random() < 0.5 })), []);
   return (
     <div className="admin-confetti" aria-hidden="true">
       {pieces.map((piece) => <i key={piece.id} style={{ left: `${piece.left}%`, background: piece.color, width: piece.wide ? 12 : 7, height: piece.wide ? 7 : 14, animationDelay: `${piece.delay}s`, animationDuration: `${piece.duration}s`, "--spin": `${piece.spin}deg`, "--drift": `${piece.drift}px` } as React.CSSProperties} />)}
+    </div>
+  );
+}
+
+// Fireworks: bursts of sparks all over the screen (one round, or repeating for the admin abuse).
+const SPARK_COLORS = ["#ffd23f", "#ff4d6d", "#ffffff", "#ff8c42", "#3bceac", "#b388ff"];
+export function Fireworks({ long = false }: { long?: boolean }) {
+  const bursts = useMemo(() => Array.from({ length: long ? 14 : 6 }, (_, index) => ({
+    id: index, left: 10 + Math.random() * 80, top: 12 + Math.random() * 45, delay: index * (long ? 1.3 : 0.45) + Math.random() * 0.4,
+    color: SPARK_COLORS[index % SPARK_COLORS.length], size: 110 + Math.random() * 90,
+  })), [long]);
+  return (
+    <div className="admin-fireworks" aria-hidden="true">
+      {bursts.map((burst) => (
+        <span key={burst.id} className="admin-firework" style={{ left: `${burst.left}%`, top: `${burst.top}%`, animationDelay: `${burst.delay}s`, "--size": `${burst.size}px`, "--color": burst.color } as React.CSSProperties}>
+          {Array.from({ length: 14 }, (_, spark) => <i key={spark} style={{ "--angle": `${spark * (360 / 14)}deg`, animationDelay: `${burst.delay}s` } as React.CSSProperties} />)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// Balloons float up the screen; click one to pop it (just for fun, no reward).
+const BALLOON_COLORS = ["#ff4d6d", "#ffd23f", "#3bceac", "#ff8c42", "#b388ff", "#ED7117"];
+function Balloons() {
+  const balloons = useMemo(() => Array.from({ length: 24 }, (_, index) => ({
+    id: index, left: 2 + Math.random() * 92, delay: Math.random() * 10, duration: 7 + Math.random() * 5,
+    color: BALLOON_COLORS[index % BALLOON_COLORS.length], size: 46 + Math.random() * 30, sway: (Math.random() - 0.5) * 80,
+  })), []);
+  const [popped, setPopped] = useState<number[]>([]);
+  return (
+    <div className="admin-balloons">
+      {balloons.filter((balloon) => !popped.includes(balloon.id)).map((balloon) => (
+        <button key={balloon.id} type="button" aria-label="Pop balloon" className="admin-balloon"
+          onClick={() => { playSfx("pop"); setPopped((current) => [...current, balloon.id]); }}
+          style={{ left: `${balloon.left}%`, width: balloon.size, height: balloon.size * 1.2, background: balloon.color, animationDelay: `${balloon.delay}s`, animationDuration: `${balloon.duration}s`, "--sway": `${balloon.sway}px` } as React.CSSProperties} />
+      ))}
+      <p className="admin-rain-counter">🎈 Balloons! Pop as many as you can · {popped.length} popped</p>
     </div>
   );
 }
@@ -288,6 +335,14 @@ const EVENT_GROUPS: { title: string; buttons: EventButton[] }[] = [
     { kind: "snowstorm", emoji: "❄️", label: "Snowstorm", detail: "Snow falls for 60s", tone: "ice" },
     { kind: "parade", emoji: "🎺", label: "Breadlet Parade", detail: "Breadlets march across the screen", tone: "gold" },
     { kind: "ted_jumpscare", emoji: "👻", label: "Ted Jumpscare", detail: "Ted pops up. BOO!", tone: "dark" },
+    { kind: "fireworks", emoji: "🎆", label: "Fireworks", detail: "Fireworks go off for 20s", tone: "purple" },
+    { kind: "balloons", emoji: "🎈", label: "Balloons", detail: "Poppable balloons float up for 20s", tone: "pink" },
+  ] },
+  { title: "Pranks", buttons: [
+    { kind: "shrink_ray", emoji: "🔬", label: "Shrink Ray", detail: "The whole site shrinks for 15s", tone: "green" },
+    { kind: "dizzy", emoji: "😵‍💫", label: "Dizzy", detail: "Screens wobble and blur for 12s", tone: "purple" },
+    { kind: "comic_sans", emoji: "🤡", label: "Comic Sans", detail: "Every word turns Comic Sans for 30s", tone: "gold" },
+    { kind: "mirror", emoji: "🪞", label: "Mirror World", detail: "The site flips left to right for 15s", tone: "ice" },
   ] },
 ];
 

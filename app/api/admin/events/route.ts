@@ -12,6 +12,7 @@ const DURATIONS: Record<string, number> = {
   disco: 60, barrel_roll: 3, announcement: 10, bread_rain: 45, leaf_shower: SHOWER_MINUTES * 60,
   mining_rush: RUSH_MINUTES * 60, gold_rush: GOLD_RUSH_SECONDS, chip_rain: CHIP_RAIN_SECONDS,
   upside_down: 15, earthquake: 8, snowstorm: 60, confetti: 6, lights_out: 30, ted_jumpscare: 4, parade: 14,
+  fireworks: 20, balloons: 20, shrink_ray: 15, dizzy: 12, comic_sans: 30, mirror: 15,
 };
 
 // Starts an admin abuse event for everyone online. Owner only.
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
 
   const endsAt = new Date(Date.now() + DURATIONS[kind] * 1000).toISOString();
   const { data, error } = await database.from('admin_events').insert({ kind, message, created_by: user.id, ends_at: endsAt }).select('id, kind, message, created_at, ends_at').single();
-  if (error?.code === '23514') return NextResponse.json({ error: kind === 'chip_rain' ? 'Run migration 0130 in Supabase to enable Chip Rain.' : kind.endsWith('_rush') ? 'Run migration 0120 in Supabase to enable mining rushes.' : 'Run migration 0085 in Supabase to enable the new admin abuses.' }, { status: 503 });
+  if (error?.code === '23514') return NextResponse.json({ error: kind === 'chip_rain' ? 'Run migration 0130 in Supabase to enable Chip Rain.' : kind.endsWith('_rush') ? 'Run migration 0120 in Supabase to enable mining rushes.' : 'Run migration 0135 in Supabase to enable the new admin abuses.' }, { status: 503 });
   if (error) return NextResponse.json({ error: error.code === '42P01' ? 'Run migration 0058 in Supabase to enable admin events.' : error.message }, { status: 500 });
   return NextResponse.json(data);
 }

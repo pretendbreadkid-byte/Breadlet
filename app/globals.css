@@ -5746,3 +5746,42 @@ main.breadlet-blue-theme.breadlet-blue-theme .events-rewards { display: grid; gr
 main.breadlet-blue-theme.breadlet-blue-theme .events-rewards li { display: grid; justify-items: center; gap: 4px; padding: 12px 8px; border-radius: 16px; background: rgba(0, 0, 0, .25); text-align: center; }
 main.breadlet-blue-theme.breadlet-blue-theme .events-rewards img { width: 72px; height: 72px; object-fit: contain; }
 main.breadlet-blue-theme.breadlet-blue-theme .events-rewards b { font-size: .9rem; font-weight: 900; }
+
+/* New Year 2027 countdown (v2.05, app/components/new-year.tsx). */
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-banner { position: relative; z-index: 25; flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 18px; margin: 10px 16px 0; padding: 12px 22px; border-radius: 22px; border: 3px solid #13120F; background: radial-gradient(140% 120% at 50% 0%, #4a4563 0%, #2a2740 60%, #1b1929 100%); color: #fff3df; box-shadow: 0 6px 0 rgba(0, 0, 0, .35); text-align: center; overflow: hidden; }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-banner::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(255, 210, 63, .55) 1px, transparent 1.6px); background-size: 26px 26px; opacity: .35; pointer-events: none; }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-label { position: relative; font-family: "Titan One", inherit; font-size: clamp(1.2rem, 3vw, 1.8rem); color: #ffb703; text-shadow: 0 3px 0 #13120F; }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-clock { position: relative; font-family: "Titan One", inherit; font-size: clamp(2.4rem, 7vw, 4.2rem); line-height: 1; font-weight: 400; font-variant-numeric: tabular-nums; color: #fff3df; text-shadow: 0 5px 0 #13120F, 0 0 24px rgba(255, 183, 3, .45); }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-clock i { font-style: normal; color: #ffb703; animation: new-year-blink 1s steps(2, start) infinite; }
+@keyframes new-year-blink { to { opacity: .25; } }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-note { position: relative; display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: .95rem; color: rgba(255, 243, 223, .85); }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-note img { width: 26px; height: 26px; }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-banner.is-final { background: radial-gradient(140% 120% at 50% 0%, #e63946 0%, #8f1d27 70%, #4a0d14 100%); }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-final { position: relative; font-family: "Titan One", inherit; font-size: clamp(3.5rem, 12vw, 6rem); line-height: 1; font-weight: 400; color: #fff; text-shadow: 0 6px 0 #13120F; animation: new-year-pulse 1s ease-out infinite; }
+@keyframes new-year-pulse { from { transform: scale(1.25); } to { transform: scale(1); } }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-banner.is-party { background: radial-gradient(140% 120% at 50% 0%, #ffb703 0%, #ED7117 60%, #a94a0a 100%); }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-banner.is-party img { position: relative; width: 64px; height: 64px; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .35)); }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-banner.is-party div { position: relative; display: grid; gap: 2px; text-align: left; }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-banner.is-party b { font-family: "Titan One", inherit; font-size: clamp(1.8rem, 5vw, 2.8rem); font-weight: 400; color: #fff; text-shadow: 0 4px 0 #13120F; }
+main.breadlet-blue-theme.breadlet-blue-theme .new-year-banner.is-party span { font-weight: 800; color: #fff3df; }
+body.in-trade .new-year-banner { display: none !important; }
+
+/* New admin abuses (v2.05): fireworks, balloons, shrink ray, dizzy, Comic Sans, mirror. */
+.admin-fireworks, .admin-balloons { position: fixed; inset: 0; z-index: 2147482100; overflow: hidden; pointer-events: none; }
+.admin-balloons { pointer-events: none; }
+.admin-firework { position: absolute; width: 0; height: 0; }
+.admin-firework i { position: absolute; left: 0; top: 0; width: 7px; height: 7px; margin: -3.5px; border-radius: 999px; background: var(--color); box-shadow: 0 0 10px var(--color); opacity: 0; animation: admin-spark 1.4s cubic-bezier(.15, .7, .3, 1) both; }
+@keyframes admin-spark {
+  0% { opacity: 1; transform: rotate(var(--angle)) translateX(0) scale(1.4); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateX(calc(var(--size) / 2)) translateY(30px) scale(.4); }
+}
+.admin-balloon { position: absolute; bottom: -160px; border: 0; border-radius: 50% 50% 46% 46%; box-shadow: inset -8px -10px 0 rgba(0, 0, 0, .18), inset 8px 8px 0 rgba(255, 255, 255, .25); pointer-events: auto; cursor: pointer; animation: admin-balloon-rise linear both; }
+.admin-balloon::after { content: ""; position: absolute; left: 50%; top: 100%; width: 2px; height: 46px; background: rgba(255, 255, 255, .7); }
+@keyframes admin-balloon-rise { from { transform: translate(0, 0); } 50% { transform: translate(var(--sway), -60vh); } to { transform: translate(0, -125vh); } }
+html.admin-shrink body { transform: scale(.55); transform-origin: 50% 35%; transition: transform .8s cubic-bezier(.5, -0.3, .5, 1.3); }
+html.admin-dizzy body { animation: admin-dizzy 2.4s ease-in-out infinite; }
+@keyframes admin-dizzy { 0%, 100% { transform: rotate(-2.5deg) skewX(3deg); filter: blur(1.2px) hue-rotate(0deg); } 50% { transform: rotate(2.5deg) skewX(-3deg); filter: blur(2.4px) hue-rotate(40deg); } }
+html.admin-comic body, html.admin-comic body * { font-family: "Comic Sans MS", "Comic Sans", "Chalkboard SE", cursive !important; }
+html.admin-mirror body { transform: scaleX(-1); transition: transform .6s ease; }
+@media (prefers-reduced-motion: reduce) { .admin-firework i, .admin-balloon { animation-duration: 0s !important; } }
